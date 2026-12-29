@@ -1,0 +1,4 @@
+#Iconly
+1. On use que les duotone avec deux variantes : une pour inactif et une quand l'icone est inactive 
+2. On use de la variante inactif quand l'icone n'est pas cliquable ex : [icon + nom]
+3. 

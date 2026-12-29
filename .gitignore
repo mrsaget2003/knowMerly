@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.json.key
+service-account*.json
+*.pem
+
+# WhatsApp (WAHA)
+.sessions/
+
+# Rust
+target/
+
+# Node / Next.js
+node_modules/
+.next/
+.vercel/
+
+# Système
+.DS_Store
+Thumbs.db
+
+# General Sans : la licence Fontshare (ITF FFL) interdit de redistribuer
+# les fichiers dans un dépôt public. À garder en local.
+public/fonts/GeneralSans_Complete/

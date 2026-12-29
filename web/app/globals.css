@@ -1,0 +1,42 @@
+/* Couleurs : docs/docs/design.md */
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --surface: #f5f5f5;
+  --text: #0a0a0a;
+  --text-secondary: #525252;
+  --accent: #2b5970;
+  --on-accent: #ffffff;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --surface: #171717;
+    --text: #fafafa;
+    --text-secondary: #a3a3a3;
+    --accent: #7cc4e8;
+    --on-accent: #0a0a0a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: var(--text);
+  background: var(--background);
+  font-family: var(--font-body), system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title), Georgia, serif;
+}

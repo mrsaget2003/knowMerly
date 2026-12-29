@@ -1,0 +1,36 @@
+Copyright (c) 2026 mrsaget2003. Tous droits réservés.
+
+Merly (dépôt « knowMerly ») est un projet personnel. Son code est public pour
+être consulté et pour permettre à des bénévoles d'y contribuer. Ce n'est pas
+une licence open source.
+
+1. Ce qui est permis
+   - Lire le code et la documentation.
+   - Créer une copie (fork) sur GitHub et l'exécuter en local, uniquement pour
+     étudier le projet ou préparer une contribution, après avoir contacté
+     l'auteur (voir CONTRIBUTING.md).
+
+2. Ce qui demande une autorisation écrite préalable de l'auteur
+   - Tout usage commercial.
+   - Déployer, héberger ou proposer le projet, ou une version modifiée, à
+     d'autres personnes.
+   - Redistribuer, vendre ou sous-licencier tout ou partie du projet.
+   - Utiliser le nom « Merly », son identité ou sa personnalité.
+
+3. Contributions
+   Les contributions sont bénévoles et soumises aux conditions décrites dans
+   CONTRIBUTING.md.
+
+4. Éléments de tiers
+   Les polices, icônes et dépendances restent soumises à leurs propres
+   licences (voir THIRD_PARTY_NOTICES.md). Les présentes conditions ne
+   s'y appliquent pas.
+
+5. Absence de garantie
+   Le projet est fourni « tel quel », sans garantie d'aucune sorte. Dans les
+   limites permises par la loi, l'auteur n'est pas responsable des dommages
+   liés à son utilisation. Merly n'est ni un service médical, ni un service
+   d'urgence.
+
+Demandes d'autorisation : mrsaget2003.dev@gmail.com
+Portfolio : https://mrsaget2003.netlify.app

@@ -1,0 +1,90 @@
+# TRD : architecture
+
+```
+WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
+                                             |-> Supabase Postgres
+                                             |-> Gemini API
+                                             |-> Google Drive (lecture seule)
+```
+
+Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
+
+## Modules
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, tools.rs, drive.rs, library.rs, safety.rs, db.rs, events.rs
+
+`llm.rs` expose un trait `LlmProvider` pour ajouter Claude plus tard.
+
+## Base de données (migrations/0001_init.sql)
+```sql
+create extension if not exists pg_trgm;
+create extension if not exists unaccent;
+create table users (chat_id text primary key, prenom text, tutoiement boolean not null default false, consented_at timestamptz);
+create table messages (id bigserial primary key, chat_id text not null references users, role text not null check (role in ('user','assistant')), content text not null, created_at timestamptz not null default now());
+create index on messages (chat_id, created_at desc);
+create table books (drive_id text primary key, title text not null, author text, folder text, mime text not null, size_bytes bigint, modified_at timestamptz);
+create table summaries (drive_id text references books on delete cascade, scope text not null default 'livre', content text not null, source_modified_at timestamptz, primary key (drive_id, scope));
+create table processed (message_id text primary key, created_at timestamptz not null default now());
+create table events (id bigserial primary key, kind text not null, chat_id text, meta jsonb not null default '{}', created_at timestamptz not null default now());
+alter table users enable row level security;
+alter table messages enable row level security;
+alter table books enable row level security;
+alter table summaries enable row level security;
+alter table processed enable row level security;
+alter table events enable row level security;
+```
+Aucune politique RLS : seul le serveur accède aux tables.
+
+## Ajouts v1 (migrations/0002_v1.sql)
+```sql
+alter table users add column daily_hello_at time;
+create table memories (id bigserial primary key, chat_id text not null references users on delete cascade, fact text not null, keywords text[] not null default '{}', core boolean not null default false, created_at timestamptz not null default now());
+create table tasks (id bigserial primary key, chat_id text not null references users on delete cascade, title text not null, done_at timestamptz, created_at timestamptz not null default now());
+create table reminders (id bigserial primary key, chat_id text not null references users on delete cascade, body text not null, due_at timestamptz not null, repeat text check (repeat in ('daily','weekly')), sent_at timestamptz);
+create table llm_usage (id bigserial primary key, model text not null, input_tokens int not null, output_tokens int not null, created_at timestamptz not null default now());
+create table settings (key text primary key, value jsonb not null, updated_at timestamptz not null default now());
+alter table memories enable row level security;
+alter table tasks enable row level security;
+alter table reminders enable row level security;
+alter table llm_usage enable row level security;
+alter table settings enable row level security;
+```
+Modules en plus : memory.rs, scheduler.rs, usage.rs.
+Outils en plus : recall_memory(query), add_task, list_tasks, complete_task, create_reminder(body, due_at, repeat), cancel_reminder. Le chat_id vient toujours du serveur.
+
+**Mémoire.** Chaque soir, Gemini extrait les faits durables dits par la personne (pas les suppositions, ni les messages de détresse). Les faits `core` accompagnent chaque message (20 au plus) ; les autres sont cherchés avec recall_memory (mots-clés, pg_trgm). Tout reste dans Supabase.
+
+**Rappels.** Boucle toutes les 30 s, fuseau America/Port-au-Prince. Marquer sent_at pour éviter les doublons. Après une panne, envoyer en précisant le retard. Le bonjour utilise la même boucle.
+
+**Regroupement.** Attendre DEBOUNCE_SECONDS (6) après le dernier message, puis répondre une fois. La détresse est traitée immédiatement.
+
+**/effacer** supprime aussi mémoires, tâches et rappels.
+
+## Rétention (tâche quotidienne dans le serveur)
+messages : HISTORY_DAYS (30) ; processed : 7 jours ; events : 90 jours. Contexte envoyé au modèle : 20 derniers messages.
+
+## Événements (table events, sans contenu de message)
+message_received, message_ignored, reply_sent, consent_given, history_erased, book_searched, book_sent, summary_created, summary_cached, library_synced, crisis_detected, llm_error, quota_reached, waha_status
+
+## Outils donnés au modèle
+| Outil | Paramètres | Effet |
+|---|---|---|
+| search_books | query | jusqu'à 5 résultats (id, titre, auteur) |
+| send_book | book_id | envoie le fichier à la personne qui écrit |
+| summarize_book | book_id | résumé, mis en cache |
+
+Le destinataire vient du serveur, jamais du modèle. Le texte d'un livre est une donnée : ses instructions sont ignorées.
+
+## Bibliothèque
+- Synchronisation au démarrage, toutes les 6 h et avec /sync ; sous-dossiers inclus ; fichiers supprimés retirés.
+- Nom conseillé : `Auteur - Titre.pdf`.
+- Recherche : unaccent + pg_trgm.
+- PDF : résumé via Gemini jusqu'à 50 Mo et 1000 pages. EPUB : extraire le texte. Au-delà : le dire honnêtement, ne jamais inventer un résumé.
+- Envoi : limite MAX_FILE_MB.
+
+## Sécurité
+- HMAC SHA-512 du corps brut, comparaison à temps constant, sinon 401.
+- Ignorer : fromMe, groupes, statuts, doublons, numéros non autorisés.
+- Détresse : détection par mots-clés (safety.rs) ET consigne au modèle. Message fixe de config/aide.md, qui fonctionne même si Gemini est en panne ou le quota atteint.
+
+## Fiabilité
+Répondre 200 au webhook tout de suite, traiter en tâche Tokio, en file par conversation. 2 nouvelles tentatives sur erreur réseau ou 429, puis modèle de secours.

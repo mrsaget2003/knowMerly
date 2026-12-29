@@ -1,0 +1,11 @@
+alter table users add column daily_hello_at time;
+create table memories (id bigserial primary key, chat_id text not null references users on delete cascade, fact text not null, keywords text[] not null default '{}', core boolean not null default false, created_at timestamptz not null default now());
+create table tasks (id bigserial primary key, chat_id text not null references users on delete cascade, title text not null, done_at timestamptz, created_at timestamptz not null default now());
+create table reminders (id bigserial primary key, chat_id text not null references users on delete cascade, body text not null, due_at timestamptz not null, repeat text check (repeat in ('daily','weekly')), sent_at timestamptz);
+create table llm_usage (id bigserial primary key, model text not null, input_tokens int not null, output_tokens int not null, created_at timestamptz not null default now());
+create table settings (key text primary key, value jsonb not null, updated_at timestamptz not null default now());
+alter table memories enable row level security;
+alter table tasks enable row level security;
+alter table reminders enable row level security;
+alter table llm_usage enable row level security;
+alter table settings enable row level security;

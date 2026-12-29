@@ -1,0 +1,15 @@
+create extension if not exists pg_trgm;
+create extension if not exists unaccent;
+create table users (chat_id text primary key, prenom text, tutoiement boolean not null default false, consented_at timestamptz);
+create table messages (id bigserial primary key, chat_id text not null references users, role text not null check (role in ('user','assistant')), content text not null, created_at timestamptz not null default now());
+create index on messages (chat_id, created_at desc);
+create table books (drive_id text primary key, title text not null, author text, folder text, mime text not null, size_bytes bigint, modified_at timestamptz);
+create table summaries (drive_id text references books on delete cascade, scope text not null default 'livre', content text not null, source_modified_at timestamptz, primary key (drive_id, scope));
+create table processed (message_id text primary key, created_at timestamptz not null default now());
+create table events (id bigserial primary key, kind text not null, chat_id text, meta jsonb not null default '{}', created_at timestamptz not null default now());
+alter table users enable row level security;
+alter table messages enable row level security;
+alter table books enable row level security;
+alter table summaries enable row level security;
+alter table processed enable row level security;
+alter table events enable row level security;
