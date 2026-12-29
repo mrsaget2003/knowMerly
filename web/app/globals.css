@@ -1,25 +1,27 @@
-/* Couleurs : docs/docs/design.md */
+/* Couleurs : docs/docs/design.md. Le thème suit l'appareil, ou data-theme si la personne choisit. */
 :root {
   color-scheme: light dark;
-  --background: #ffffff;
-  --surface: #f5f5f5;
-  --text: #0a0a0a;
-  --text-secondary: #525252;
-  --accent: #2b5970;
-  --on-accent: #ffffff;
+  --background: light-dark(#ffffff, #0a0a0a);
+  --surface: light-dark(#f5f5f5, #171717);
+  --text: light-dark(#0a0a0a, #fafafa);
+  --text-secondary: light-dark(#525252, #a3a3a3);
+  --accent: light-dark(#2b5970, #7cc4e8);
+  --on-accent: light-dark(#ffffff, #0a0a0a);
+  --tint: light-dark(#dceaf3, #10232e);
+  --line: light-dark(#0a0a0a14, #fafafa1a);
+  --line-strong: light-dark(#0a0a0a29, #fafafa33);
   --radius-sm: 8px;
   --radius-md: 12px;
+  --container: min(1200px, 100vw - 40px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --surface: #171717;
-    --text: #fafafa;
-    --text-secondary: #a3a3a3;
-    --accent: #7cc4e8;
-    --on-accent: #0a0a0a;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 * {
@@ -28,15 +30,155 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   color: var(--text);
   background: var(--background);
   font-family: var(--font-body), system-ui, sans-serif;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--font-title), Georgia, serif;
+  font-weight: 400;
+}
+
+h2 {
+  font-size: clamp(2rem, 1.3rem + 2.4vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 24px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--accent), var(--text) 12%);
+}
+
+.container {
+  width: var(--container);
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Cadre : deux filets verticaux, des filets horizontaux et un « + » à chaque croisement. */
+.rails {
+  position: relative;
+}
+
+.rails::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--container);
+  margin-inline: auto;
+  border-inline: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.rule {
+  position: relative;
+  height: 1px;
+  background: var(--line);
+}
+
+.rule::before,
+.rule::after {
+  --bar: no-repeat linear-gradient(var(--text-secondary), var(--text-secondary)) center;
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: calc((100% - var(--container)) / 2 - 4px);
+  width: 9px;
+  height: 9px;
+  background: var(--bar) / 9px 1px, var(--bar) / 1px 9px;
+}
+
+.rule::after {
+  left: auto;
+  right: calc((100% - var(--container)) / 2 - 4px);
+}
+
+/* Une section qui monte sur la précédente avec un bord en arc. */
+.arc {
+  position: relative;
+  z-index: 1;
+  background: var(--section, var(--background));
+}
+
+.arc::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4vw 0 auto;
+  height: 16vw;
+  background: inherit;
+  clip-path: ellipse(75% 100% at 50% 100%);
+}
+
+[data-motion="off"] {
+  scroll-behavior: auto;
+}
+
+[data-motion="off"] *,
+[data-motion="off"] ::before,
+[data-motion="off"] ::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-intro="on"] body {
+  overflow: hidden;
 }

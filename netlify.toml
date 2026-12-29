@@ -1,0 +1,8 @@
+# Site pilote : https://knowmerly.netlify.app
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"

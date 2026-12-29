@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { bootScript } from "./_landing/boot";
+import { siteUrl } from "./site";
 import "./globals.css";
 
 const fraunces = localFont({
@@ -13,9 +15,16 @@ const generalSans = localFont({
   weight: "200 700",
 });
 
+const title = "Merly, une confidente IA sur WhatsApp";
+const description = "Mieux comprendre, se sentir écouté. Merly vous écoute, retrouve vos livres et vous rappelle ce qui compte. Pilote privé.";
+
 export const metadata: Metadata = {
-  title: "Merly",
-  description: "Mieux comprendre, se sentir écouté.",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  alternates: { canonical: "/" },
+  openGraph: { title, description, url: "/", siteName: "Merly", locale: "fr_FR", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
@@ -24,7 +33,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" className={`${fraunces.variable} ${generalSans.variable}`}>
+    <html lang="fr" className={`${fraunces.variable} ${generalSans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -6,9 +6,10 @@
 | Texte | #FAFAFA | #0A0A0A |
 | Secondaire | #A3A3A3 | #525252 |
 | Accent 10 % | #7CC4E8 | #2B5970 |
+| Section teintée (accueil) | #10232E | #DCEAF3 |
 | Texte sur accent | #0A0A0A | #FFFFFF |
 
-Fraunces pour les titres, General Sans pour le texte (fichiers WOFF2 dans public/fonts/, copies des versions variables pour le site dans web/app/fonts/). Rayons 8 et 12 px, zones tactiles 44 px, contraste 4,5:1, ni ombres ni dégradés.
+Fraunces pour les titres, General Sans pour le texte (fichiers WOFF2 dans public/fonts/, copies des versions variables pour le site dans web/app/fonts/). Rayons 8 et 12 px, zones tactiles 44 px, contraste 4,5:1, ni ombres ni dégradés. Le thème suit l'appareil ; le site permet d'en choisir un autre.
 Sur WhatsApp, l'identité passe par le nom, la photo et la voix.
 
 ## Logo : « Le creux »
@@ -37,6 +38,8 @@ Une petite lumière tenue au creux d'une main : aide, espoir, tendresse, calme. 
 | Texte | General Sans | 16 / 24 px | 400 |
 | Bouton, libellé | General Sans | 16 / 24 px | 600 |
 | Note | General Sans | 14 / 20 px | 400 |
+
+Page d'accueil : le titre et les intertitres passent en Fraunces 400, jusqu'à 72 px et 48 px, pour rester légers en grande taille.
 
 ## Espacements
 4, 8, 12, 16, 24, 32, 48 et 80 px.

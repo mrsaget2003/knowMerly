@@ -1,0 +1,172 @@
+.figure {
+  padding-bottom: 80px;
+}
+
+.board {
+  position: relative;
+  height: 420px;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lines path {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.lines .pulse {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.lines [data-active] .pulse {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.6s var(--ease);
+}
+
+.tabs {
+  position: absolute;
+  inset: 0;
+}
+
+.tabs button {
+  position: absolute;
+  min-height: 44px;
+  padding: 8px 16px;
+  translate: 0 -50%;
+  background: var(--background);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  border-color: var(--accent);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+
+.tabs button:nth-child(-n + 3) {
+  right: calc(100% * 1000 / 1200);
+}
+
+.tabs button:nth-child(n + 4) {
+  left: calc(100% * 1000 / 1200);
+}
+
+.tabs button:nth-child(3n + 1) {
+  top: 90px;
+}
+
+.tabs button:nth-child(3n + 2) {
+  top: 210px;
+}
+
+.tabs button:nth-child(3n) {
+  top: 330px;
+}
+
+.window {
+  position: absolute;
+  inset: 40px calc(100% * 380 / 1200);
+  display: grid;
+  align-items: center;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.window ol {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.window li {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--background);
+  justify-self: start;
+  animation: arrive 0.45s var(--ease) both;
+}
+
+.window li[data-who="vous"] {
+  justify-self: end;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.window li:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.window li:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.figure figcaption {
+  display: flex;
+  gap: 24px;
+  max-width: 30em;
+  margin-top: 32px;
+  padding-left: 16px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.figure figcaption span {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@media (max-width: 900px) {
+  .board {
+    height: auto;
+    padding: 0 16px;
+  }
+
+  .lines {
+    display: none;
+  }
+
+  .tabs {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .tabs button {
+    position: static;
+    translate: none;
+  }
+
+  .window {
+    position: static;
+    min-height: 290px;
+    padding: 16px;
+  }
+}

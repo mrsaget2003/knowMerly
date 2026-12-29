@@ -11,7 +11,9 @@ Charger d'abord `knowmerly-overview` (faits et mots) et `knowmerly-ui` (règles 
 
 En quelques secondes, faire comprendre ce qu'est Merly et faire ressentir de l'aide et de l'espoir, dans le calme. Une idée par section, une seule action principale répétée.
 
-**L'action principale dépend de l'ouverture du projet.** Le pilote est privé : pas de « Commencer sur WhatsApp » tant que les inscriptions ne sont pas ouvertes. Demander la destination avant de construire le bouton ; ne pas créer de liste d'attente sans dire où vont les adresses.
+**Action principale : « Commencer sur WhatsApp ».** Le lien vient de `NEXT_PUBLIC_WHATSAPP_NUMBER`. Tant que le numéro est vide, le bouton mène à `#commencer`, qui explique le pilote privé. Garder la mention « Pilote privé, sur invitation. » près du bouton. Ne pas créer de liste d'attente sans dire où vont les adresses.
+
+Adresse : `NEXT_PUBLIC_SITE_URL`, par défaut `https://knowmerly.netlify.app`.
 
 ## Partir d'un template
 
@@ -21,18 +23,23 @@ En quelques secondes, faire comprendre ce qu'est Merly et faire ressentir de l'a
 4. Retirer ce que Merly ne peut pas remplir honnêtement : témoignages, logos clients, compteurs, prix.
 5. Annoncer en quelques lignes ce qui est gardé, changé et retiré, puis construire.
 
-## Structure de départ
+## Page actuelle
 
-À adapter au template, pas à remplir de force.
+Composition et rythme inspirés de savvia.studio (choix du créateur). Code, textes et dessins sont ceux de Merly : ne jamais reprendre les siens. Composants dans `web/app/_landing/`.
 
-| Section | Idée | Contenu |
+| Section | Composant | Idée |
 |---|---|---|
-| Hero | Quelqu'un vous écoute | La signature en titre, une phrase, une action, le symbole ou une conversation d'exemple |
-| Conversation | Voilà à quoi cela ressemble | Un court échange, présenté comme un exemple |
-| Au quotidien | Elle aide concrètement | Un livre retrouvé, un rappel, un souvenir : montrés, pas listés en icônes |
-| Vos limites, les siennes | Dire la vérité rassure | C'est une IA, ce qu'elle ne fait pas, qui peut lire, comment effacer |
-| Questions | Lever les doutes | 4 à 6 questions, réponses courtes |
-| Fin | Un dernier geste calme | L'action répétée, contact, ressources d'aide |
+| Entrée | `Intro` | « Tracez un cercle. », une fois par visite, toujours possible à passer |
+| Hero | `HeroTree` | L'arbre dont les branches tiennent la lumière du logo ; racines au défilement |
+| Scène | `Scene` | On recule de l'écran du téléphone à la fenêtre sur les mornes ; conversation d'exemple |
+| Phrases et schéma | `Statements`, `Diagram` | Quatre phrases, puis six exemples à choisir |
+| Au quotidien | `Gallery` | Six cartes décalées et trois faits |
+| Trois façons | `Ways` | Écouter, Retrouver, Rappeler |
+| Limites | `page.tsx` | Le logo annoté, ce que Merly ne remplace pas, lignes d'aide |
+| Questions | `Faq` | Réponses écrites à l'avance, recherche dans le navigateur |
+| Fin | `Footer`, `Hills` | Contact, liens, mornes tramés |
+
+L'arbre se redessine avec `node scripts/generate-tree.mjs` dans `web/`.
 
 ## Hero
 
@@ -42,8 +49,9 @@ En quelques secondes, faire comprendre ce qu'est Merly et faire ressentir de l'a
 
 ## Mouvement
 
-- Un seul moment fort, par exemple le point qui vient se poser dans la courbe à l'ouverture, une fois, en moins d'une seconde.
-- Pas de parallaxe, de particules, de curseur personnalisé ni de défilement détourné. Sur mobile, encore moins.
+- `data-motion="off"` (réglage de l'appareil ou bouton de la barre) coupe tout : pas d'entrée, scène fixe, arbre complet.
+- Le défilement reste celui du navigateur. Une seule scène épinglée.
+- Les cartes ne bougent qu'au survol. Pas de curseur personnalisé, pas de son.
 
 ## Mise en page
 

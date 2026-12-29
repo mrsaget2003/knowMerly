@@ -1,0 +1,62 @@
+.hero {
+  position: relative;
+  padding-top: 72px;
+}
+
+.text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(40px, 7svh, 80px) 24px 40px;
+  text-align: center;
+}
+
+.text h1 {
+  max-width: 15em;
+  font-size: clamp(2.6rem, 1.4rem + 4.2vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 34em;
+  margin: 24px 0 32px;
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.note {
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: clip;
+}
+
+/* Le sol : 650 / 890 de la hauteur du dessin. */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: calc(24px + (100% - 24px) * 0.7303) 0 auto;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.tree {
+  display: block;
+  width: min(calc(100vw - 24px), 580px);
+  height: auto;
+  margin-top: 24px;
+  color: var(--text);
+  outline: 0 solid var(--accent);
+  touch-action: pan-y;
+}

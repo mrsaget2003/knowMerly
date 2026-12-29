@@ -1,0 +1,122 @@
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  transition: translate 0.35s var(--ease), background-color 0.2s;
+}
+
+.header[data-floating] {
+  background: var(--background);
+}
+
+.header[data-hidden]:not(:focus-within) {
+  translate: 0 -100%;
+}
+
+.bar {
+  position: relative;
+  width: var(--container);
+  height: 72px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
+
+.logo svg {
+  height: 34px;
+  width: auto;
+}
+
+.tools {
+  display: flex;
+  margin-right: -11px;
+}
+
+.tool {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.tool:focus-visible {
+  outline-offset: -3px;
+}
+
+.tool:hover {
+  color: var(--accent);
+}
+
+.dots {
+  display: grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 6px;
+  transition: rotate 0.35s var(--ease), gap 0.35s var(--ease);
+}
+
+.dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dots[data-open] {
+  rotate: 45deg;
+  gap: 3px;
+}
+
+.menu {
+  position: absolute;
+  top: 68px;
+  right: 0;
+  width: min(320px, 100%);
+  padding: 16px 24px 24px;
+  background: var(--background);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.menu:not([hidden]) {
+  animation: open 0.25s var(--ease);
+}
+
+.menu ul {
+  list-style: none;
+  margin-bottom: 16px;
+}
+
+.menu li a {
+  display: block;
+  padding: 8px 0;
+  font: 400 1.5rem/1.35 var(--font-title), Georgia, serif;
+  text-decoration: none;
+}
+
+.menu li a:hover {
+  color: var(--accent);
+}
+
+.menu li + li {
+  border-top: 1px solid var(--line);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
