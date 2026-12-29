@@ -10,3 +10,47 @@
 
 Fraunces pour les titres, General Sans pour le texte (fichiers WOFF2 dans public/fonts/, copies des versions variables pour le site dans web/app/fonts/). Rayons 8 et 12 px, zones tactiles 44 px, contraste 4,5:1, ni ombres ni dégradés.
 Sur WhatsApp, l'identité passe par le nom, la photo et la voix.
+
+## Logo : « Le creux »
+Une petite lumière tenue au creux d'une main : aide, espoir, tendresse, calme. Fichiers dans `branding/logos/creux/`.
+
+| Fichier | Usage |
+|---|---|
+| `logo-bleu`, `symbole-bleu` | fond clair (version de référence) |
+| `logo-deux-tons`, `symbole-deux-tons` | fond Bleu Merly ou noir |
+| `logo-blanc`, `logo-noir` et leurs symboles | impression en une couleur |
+| `symbole-petit` | moins de 32 px, traits épaissis |
+| `gabarit-illustrator` | base pour créer des variantes, avec cercles de construction |
+
+- Espace libre autour du logo : au moins le diamètre du point.
+- Taille minimale : 16 px pour le symbole, 96 px de large pour le logo avec le nom.
+- Ne pas redresser l'inclinaison, déformer, ajouter d'ombre, de dégradé ou de visage, ni coller le point à la courbe.
+- Pas de point #7CC4E8 sur fond clair (contraste 1,9:1).
+- Photo WhatsApp : `branding/whatsapp/photo-principale.png`. Le symbole reste dans la zone visible du rond.
+
+## Typographie
+| Rôle | Police | Taille / interligne | Graisse |
+|---|---|---|---|
+| Titre 1 | Fraunces | 48 / 52 px (mobile 36 / 40) | 600 |
+| Titre 2 | Fraunces | 32 / 38 px | 600 |
+| Titre 3 | Fraunces | 22 / 28 px | 600 |
+| Texte | General Sans | 16 / 24 px | 400 |
+| Bouton, libellé | General Sans | 16 / 24 px | 600 |
+| Note | General Sans | 14 / 20 px | 400 |
+
+## Espacements
+4, 8, 12, 16, 24, 32, 48 et 80 px.
+
+## Composants de base
+| État | Bouton principal | Bouton secondaire | Champ |
+|---|---|---|---|
+| Normal | fond accent, texte sur accent | contour accent, texte accent | fond surface, contour secondaire |
+| Survol | accent mélangé à 12 % de couleur texte | fond surface | contour texte |
+| Focus clavier | contour accent 3 px, écart 3 px | idem | idem |
+| Désactivé | fond surface, texte secondaire, attribut `disabled` | idem | idem |
+| Erreur | sans objet | sans objet | message écrit sous le champ, relié par `aria-describedby` |
+
+Hauteur minimale 44 px, rayon 8 px (12 px pour les cartes). Un seul bouton principal par écran.
+
+## Icônes
+Solar, versions duotone seulement : `bold-duotone` pour l'état actif, `line-duotone` pour l'état inactif ou une icône décorative à côté d'un nom.

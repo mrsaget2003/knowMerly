@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+<g id="Fond"><rect width="1000" height="1000" fill="#FFFFFF"/></g>
+<g id="Courbe"><path fill="#2B5970" d="M796.5 379.63A320 320 0 1 1 189.38 576.89A40 40 0 0 1 265.27 552.24A240 240 0 0 0 720.61 404.29A40 40 0 0 1 796.5 379.63Z"/></g>
+<g id="Point"><circle fill="#2B5970" cx="480.22" cy="439.13" r="112"/></g>
+<g id="Guides" fill="none" stroke="#E5484D" stroke-width="1.5"><circle cx="500.00" cy="500.00" r="320.00"/><circle cx="487.64" cy="461.96" r="240.00"/><circle cx="500" cy="500" r="320" stroke-dasharray="10 8"/><circle cx="500" cy="500" r="500" stroke-dasharray="4 8"/><path d="M500 0V1000M0 500H1000"/></g>
+</svg>
