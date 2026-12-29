@@ -46,7 +46,7 @@ Le site pilote est prévu sur Netlify (`knowmerly.netlify.app`), réglé par [`n
 
 ### Skills Claude Code
 
-Seuls les skills `knowmerly-*` sont dans le dépôt. Au démarrage, Claude Code installe les autres en local depuis leurs dépôts d'origine, listés dans [`.claude/skills-sources.json`](.claude/skills-sources.json) et figés sur un commit. La première fois, comptez environ 200 Mo et quelques minutes. Les skills déjà présents ne sont jamais remplacés.
+Le dépôt contient les skills `knowmerly-*` et 26 skills tiers dont le dépôt d'origine n'est pas connu ou n'existe plus sous cette forme. Ils restent la propriété de leurs auteurs. Au démarrage, Claude Code installe les autres en local depuis leurs dépôts d'origine, listés dans [`.claude/skills-sources.json`](.claude/skills-sources.json) et figés sur un commit. La première fois, comptez environ 200 Mo et quelques minutes. Les skills déjà présents ne sont jamais remplacés.
 
 ```sh
 node .claude/hooks/install-skills.mjs     # installer ou reprendre à la main

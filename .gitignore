@@ -28,7 +28,7 @@ Thumbs.db
 public/fonts/**/*.ttf
 public/fonts/**/*.otf
 
-# Claude Code : seuls les skills propres à Merly sont versionnés.
+# Claude Code : sont versionnés les skills propres à Merly et ceux qui n'ont pas de dépôt source.
 # Les autres sont installés en local depuis .claude/skills-sources.json.
 .claude/*
 !.claude/settings.json
@@ -37,3 +37,29 @@ public/fonts/**/*.otf
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/knowmerly-*/
+!.claude/skills/aeo-visibility/
+!.claude/skills/animate/
+!.claude/skills/animation-performance/
+!.claude/skills/auth/
+!.claude/skills/database/
+!.claude/skills/design-review/
+!.claude/skills/figma-to-section/
+!.claude/skills/find-animation-opportunities/
+!.claude/skills/headless-cms/
+!.claude/skills/interrupt-ui/
+!.claude/skills/motion-design/
+!.claude/skills/motion-system/
+!.claude/skills/optimize-3d-scene/
+!.claude/skills/qa-verify/
+!.claude/skills/remove-animations/
+!.claude/skills/review-animations/
+!.claude/skills/saga-better-ui/
+!.claude/skills/schema-markup/
+!.claude/skills/seo-ahrefs/
+!.claude/skills/seo-profound/
+!.claude/skills/seo-seranking/
+!.claude/skills/ship-check/
+!.claude/skills/site-migration/
+!.claude/skills/stack-adapt/
+!.claude/skills/ui-skills/
+!.claude/skills/webgpu-threejs-tsl/
