@@ -24,3 +24,10 @@ Thumbs.db
 # Polices : seuls les WOFF2 sont versionnés, les originaux restent en local
 public/fonts/**/*.ttf
 public/fonts/**/*.otf
+
+# Claude Code : seuls les skills propres à Merly sont versionnés.
+# Les autres sont des copies tierces ou viennent d'autres projets.
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/knowmerly-*/
