@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Acces } from "./_landing/Acces";
+import { Ambiance } from "./_landing/Ambiance";
 import { bootScript } from "./_landing/boot";
+import { Footer } from "./_landing/Footer";
+import { Header } from "./_landing/Header";
 import { siteUrl } from "./site";
 import "./globals.css";
 
@@ -20,10 +24,9 @@ const description = "Mieux comprendre, se sentir écouté. Merly vous écoute, r
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title,
+  title: { default: title, template: "%s | Merly" },
   description,
-  alternates: { canonical: "/" },
-  openGraph: { title, description, url: "/", siteName: "Merly", locale: "fr_FR", type: "website" },
+  openGraph: { siteName: "Merly", locale: "fr_FR", type: "website" },
   twitter: { card: "summary_large_image" },
 };
 
@@ -37,7 +40,16 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <a href="#contenu" className="passer">
+          Aller au contenu
+        </a>
+        <Header />
+        <main id="contenu">{children}</main>
+        <Footer />
+        <Acces />
+        <Ambiance />
+      </body>
     </html>
   );
 }

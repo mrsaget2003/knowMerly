@@ -1,0 +1,49 @@
+## Qui s’en occupe
+
+Merly est un projet personnel, tenu par une seule personne. Pour toute question ou demande : [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com?subject=Mes%20donn%C3%A9es).
+
+## La demande d’accès
+
+Vous donnez votre prénom, votre nom, ce que vous faites en ce moment, ce que vous aimeriez trouver et votre e-mail. Ils servent seulement à étudier votre demande et à vous répondre.
+
+Le dernier bouton du formulaire vous dit où ils vont :
+
+- « Envoyer ma demande » : ils sont enregistrés dans un tableur Google privé du créateur, qui reçoit aussi un e-mail. Une demande sans suite est effacée au bout de 12 mois, ou dès que vous le demandez.
+- « Préparer l’e-mail » : le site n’enregistre rien. Il ouvre un e-mail dans votre messagerie, que vous choisissez d’envoyer ou non.
+
+## Les questions posées ici
+
+Quand la note sous le champ dit que les réponses sont écrites par une IA, votre question est envoyée à Gemini, de Google. Avec l’offre gratuite de Gemini, Google peut utiliser les échanges et des personnes chez Google peuvent les lire. N’écrivez donc rien de personnel.
+
+Le site n’enregistre pas vos questions, seulement leur nombre. Si une phrase parle de se faire du mal, il essaie de la reconnaître sur votre appareil et montre les lignes d’aide sans rien envoyer.
+
+Sans cette note, vos questions restent sur votre appareil, sauf si vous choisissez de les envoyer par e-mail.
+
+## La mesure d’audience
+
+Quand elle est active, elle compte les pages vues, les boutons utilisés et le type d’écran : téléphone, tablette ou ordinateur. Il n’y a ni cookie, ni identifiant, ni publicité. Ces compteurs sont effacés après 12 mois.
+
+Rien n’est compté si votre navigateur envoie le signal « Global Privacy Control » ou « Do Not Track ».
+
+## Sur votre appareil
+
+Votre navigateur garde vos réglages : thème, animations et sons. Ils ne sont envoyés nulle part. Effacer les données du site les supprime.
+
+## Les services utilisés
+
+Comme pour tout site, l’hébergeur, Netlify, reçoit des données techniques comme votre adresse IP. Google les reçoit aussi quand vous envoyez une demande ou une question à son service. Leurs serveurs peuvent se trouver hors de votre pays.
+
+## Dans le pilote WhatsApp
+
+Avant le premier échange, chaque personne invitée sera informée de ceci et devra l’accepter :
+
+- Merly est une IA.
+- Avec Gemini gratuit, des personnes chez Google peuvent lire les échanges.
+- Le créateur a techniquement accès à la base de données.
+- `/effacer` supprime votre historique.
+
+Aucune conversation ne servira d’exemple ou de publicité.
+
+## Voir, corriger, effacer
+
+Écrivez à [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com?subject=Mes%20donn%C3%A9es) depuis l’adresse que vous avez donnée. Rien n’est vendu ni partagé pour de la publicité.

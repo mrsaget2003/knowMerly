@@ -4,7 +4,7 @@
 
 Une confidente IA sur WhatsApp, avec une bibliothèque Google Drive. Pilote privé, écrit en Rust avec Gemini.
 
-Le projet démarre : l'API expose seulement `GET /health` et le site contient seulement la page d'accueil. La suite est décrite dans le [plan](docs/docs/BUILD_PLAN.md).
+Le projet démarre : l'API expose seulement `GET /health` et le site contient la page d'accueil, la documentation et la demande d'accès. La suite est décrite dans le [plan](docs/docs/BUILD_PLAN.md).
 
 ## Stack
 
@@ -13,6 +13,7 @@ Le projet démarre : l'API expose seulement `GET /health` et le site contient se
 | API | Rust, axum, tokio, sqlx | `src/` |
 | Base de données | PostgreSQL (Supabase) | `migrations/` |
 | Site et tableau de bord | Next.js, TypeScript | `web/` |
+| Demandes d'accès et mesures du site | Google Apps Script | `backend/appscript/` |
 | WhatsApp | WAHA | prévu |
 | IA | Gemini | prévu |
 
@@ -40,9 +41,20 @@ npm install
 npm run dev
 ```
 
-Ouvrir http://localhost:3000. L'adresse publique et le numéro WhatsApp se règlent dans `web/.env.local`, à partir de [`web/.env.example`](web/.env.example). Sans numéro, « Commencer sur WhatsApp » mène à la section qui explique le pilote privé.
+Ouvrir http://localhost:3000. L'adresse publique et le numéro WhatsApp se règlent dans `web/.env.local`, à partir de [`web/.env.example`](web/.env.example). Sans numéro, « Commencer sur WhatsApp » ouvre la demande d'accès.
 
-Le site pilote est prévu sur Netlify (`knowmerly.netlify.app`), réglé par [`netlify.toml`](netlify.toml).
+- Images et musique : `public/images/webapp/<section>/` et `public/audio/`. `npm run dev` et `npm run build` les copient dans `web/public/` et préparent les icônes.
+- Documentation, nouveautés, politiques et crédits : les textes sont dans `web/data/legal/md/`, les titres et l'ordre dans `web/data/legal/legal.json`.
+
+Le site pilote est prévu sur Netlify (`knowmerly.netlify.app`), réglé par [`netlify.toml`](netlify.toml). Le domaine prévu ensuite est `knowmerly.com`.
+
+### Demandes d'accès et mesures
+
+L'installation du script Google est décrite dans [`backend/appscript/README.md`](backend/appscript/README.md). Sans lui, le site marche quand même : la demande d'accès prépare un e-mail.
+
+```sh
+node --test backend/appscript/code.test.mjs
+```
 
 ### Skills Claude Code
 

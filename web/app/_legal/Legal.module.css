@@ -1,0 +1,128 @@
+.page {
+  padding: 168px 0 160px;
+}
+
+.head h1 {
+  max-width: 16ch;
+  font-size: clamp(2.25rem, 1.2rem + 6vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.head p {
+  max-width: 56ch;
+  margin-top: 24px;
+  font-size: 1.25rem;
+  text-wrap: pretty;
+}
+
+.head .date {
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 68ch);
+  gap: 48px 96px;
+  align-items: start;
+  margin-top: 88px;
+}
+
+.toc {
+  position: sticky;
+  top: 112px;
+}
+
+.toc ul {
+  list-style: none;
+}
+
+.toc a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.toc svg {
+  color: var(--accent);
+}
+
+.text section {
+  scroll-margin-top: 112px;
+}
+
+.text section + section {
+  margin-top: 72px;
+}
+
+.text h2 {
+  font-size: clamp(1.625rem, 1.3rem + 1vw, 2.125rem);
+}
+
+.text h3 {
+  margin-top: 32px;
+  font: 600 1.0625rem / 1.4 var(--font-body), system-ui, sans-serif;
+}
+
+.text :is(p, ul, ol, pre) {
+  margin-top: 16px;
+  text-wrap: pretty;
+}
+
+.text h3 + :is(p, ul, ol) {
+  margin-top: 8px;
+}
+
+.text :is(ul, ol) {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.25em;
+}
+
+.text li::marker {
+  color: var(--accent);
+}
+
+.text code {
+  padding: 2px 7px;
+  background: var(--surface);
+  border-radius: 8px;
+  corner-shape: squircle;
+  font-size: 0.9375em;
+}
+
+.text pre {
+  overflow-x: auto;
+  padding: 20px 24px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  corner-shape: squircle;
+  line-height: 1.7;
+}
+
+.text pre code {
+  padding: 0;
+  background: none;
+}
+
+@media (max-width: 900px) {
+  .page {
+    padding: 128px 0 96px;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 48px;
+  }
+
+  .toc {
+    position: static;
+    padding-block: 12px;
+    border-block: 1px solid var(--line-strong);
+  }
+}

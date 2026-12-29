@@ -2,12 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 
-type Pref = "theme" | "motion";
+type Pref = "theme" | "motion" | "sons";
 const root = () => document.documentElement;
 
 function subscribe(notify: () => void) {
   const observer = new MutationObserver(notify);
-  observer.observe(root(), { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
+  observer.observe(root(), { attributes: true, attributeFilter: ["data-theme", "data-motion", "data-sons"] });
   return () => observer.disconnect();
 }
 

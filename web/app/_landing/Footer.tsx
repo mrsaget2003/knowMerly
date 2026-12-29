@@ -1,10 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { useRef } from "react";
-import { contactEmail, whatsappUrl } from "../site";
+import { contactEmail, helpUrl, mailto, portfolioUrl, sourceUrl, whatsappUrl } from "../site";
 import { gsap, ScrollTrigger, useGSAP } from "./gsap";
+import { Icon, type IconName } from "./icons";
 import { usePref } from "./prefs";
 import styles from "./Footer.module.css";
+
+const links: [string, string, IconName][] = [
+  ["/#facons", "Trois façons", "hand-heart"],
+  ["/documentation", "Documentation", "document-text"],
+  ["/#questions", "Questions", "question-circle"],
+  ["/changelog", "Nouveautés", "history"],
+  [helpUrl, "Lignes d’aide en Haïti", "heart-shine"],
+  ["/usage", "Usage responsable", "shield-check"],
+  [sourceUrl, "Code source", "code-square"],
+  ["/confidentialite", "Confidentialité", "lock-keyhole-minimalistic"],
+  [portfolioUrl, "Portfolio du créateur", "user-id"],
+  ["/conditions", "Conditions", "diploma"],
+  ["/credits", "Crédits", "smile-circle"],
+];
 
 export function Footer() {
   const root = useRef<HTMLElement>(null);
@@ -46,34 +62,36 @@ export function Footer() {
       <div className={`container ${styles.top}`}>
         <div className={styles.start}>
           <h2>Quand vous voulez.</h2>
-          <p>
-            Merly est en pilote privé : elle ne répond qu’aux numéros autorisés. Pour demander un accès ou aider le projet, écrivez à{" "}
-            <a href={`mailto:${contactEmail}?subject=Merly`}>{contactEmail}</a>.
-          </p>
-          <a className="button" href={open ? whatsappUrl : `mailto:${contactEmail}?subject=${encodeURIComponent("Accès au pilote Merly")}`}>
+          <p>Merly est en pilote privé : elle ne répond qu’aux personnes invitées. Quatre questions suffisent pour demander un accès, ou proposer votre aide.</p>
+          <a className="button" href={whatsappUrl} data-mesure={open ? "whatsapp" : "acces-bas"}>
             {open ? "Commencer sur WhatsApp" : "Demander un accès"}
           </a>
         </div>
         <nav aria-label="Pied de page">
-          <ul>
-            <li><a href="#facons">Trois façons</a></li>
-            <li><a href="#questions">Questions et limites</a></li>
-            <li><a href="https://findahelpline.com/countries/ht">Lignes d’aide en Haïti</a></li>
-            <li><a href="https://github.com/mrsaget2003/knowMerly">Code source</a></li>
-            <li><a href="https://mrsaget2003.netlify.app">Portfolio du créateur</a></li>
+          <ul className="fondu">
+            {links.map(([href, label, icon]) => (
+              <li key={href}>
+                <Link href={href}>
+                  <Icon name={icon} live />
+                  {label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>
-      <div className={styles.land} aria-hidden="true">
+      <div className={styles.land}>
         <div className={styles.view} data-paysage>
           <div className={styles.ridge} data-crete />
           <div className={styles.sun} data-soleil />
           <p className={styles.giant}>
-            {Array.from("Écrivez-lui").map((letter, i) => (
-              <span key={i} data-lettre>
-                {letter}
-              </span>
-            ))}
+            <a href={mailto("Merly")} aria-label={`Écrivez-lui, à ${contactEmail}`} data-libelle="Ouvrir un e-mail" data-mesure="ecrire">
+              {Array.from("Écrivez-lui").map((letter, i) => (
+                <span key={i} data-lettre aria-hidden="true" style={{ "--i": i } as React.CSSProperties}>
+                  {letter}
+                </span>
+              ))}
+            </a>
           </p>
           <div className={styles.flowers} data-fleurs>
             <div data-vent />

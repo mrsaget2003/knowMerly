@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
-  transition: translate 0.35s var(--ease);
+  transition: translate 0.6s cubic-bezier(0.32, 0.72, 0, 1);
   pointer-events: none;
 }
 
@@ -10,11 +10,28 @@
   translate: 0 calc(-100% - 12px);
 }
 
+/* La page s'éteint derrière la carte du menu. */
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: light-dark(#10232e99, #000000b3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s var(--expo);
+}
+
+.voile[data-open] {
+  opacity: 1;
+  transition-duration: 0.5s;
+}
+
 .bar {
   position: relative;
   width: var(--container);
   height: 72px;
   margin-inline: auto;
+  padding-inline: var(--rail);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -24,16 +41,19 @@
   pointer-events: auto;
 }
 
-/* Au-delà du haut de page, la barre devient une pastille qui flotte sur l'image. */
-.header[data-floating] .bar {
-  width: min(560px, 100vw - 32px);
-  height: 60px;
-  margin-top: 12px;
-  padding-inline: 24px;
-  background: var(--background);
-  border: 1px solid var(--line-strong);
-  border-radius: 30px;
-  pointer-events: auto;
+/* La barre reste nue. Quand elle revient par-dessus un texte, un flou qui s'efface vers le bas la garde lisible. */
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -32px;
+  backdrop-filter: blur(10px);
+  mask-image: linear-gradient(#000 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.header[data-floating]:not([data-menu])::before {
+  opacity: 1;
 }
 
 .logo {
@@ -41,6 +61,7 @@
   align-items: center;
   min-height: 44px;
   color: var(--accent);
+  transition: color 0.35s;
 }
 
 .logo svg {
@@ -48,7 +69,13 @@
   width: auto;
 }
 
+.header[data-menu] .logo {
+  color: light-dark(#ffffff, var(--accent));
+}
+
 .tools {
+  position: relative;
+  z-index: 2;
   display: flex;
   margin-right: -11px;
 }
@@ -65,6 +92,15 @@
   cursor: pointer;
 }
 
+/* Le pied de page est sombre dans les deux thèmes. */
+.header[data-nuit]:not([data-menu]) .logo {
+  color: #7cc4e8;
+}
+
+.header[data-nuit]:not([data-menu]) .tools > .tool {
+  color: #fafafa;
+}
+
 .tool:focus-visible {
   outline-offset: -3px;
 }
@@ -73,63 +109,348 @@
   color: var(--accent);
 }
 
+/* Musique : cinq barres, qui ne bougent que quand elle joue. */
+.barres {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 18px;
+}
+
+.barres i {
+  width: 2.5px;
+  height: 100%;
+  background: currentColor;
+  border-radius: 2px;
+  scale: 1 0.28;
+  transition: scale 0.3s var(--ease);
+}
+
+.barres i:nth-child(even) {
+  scale: 1 0.5;
+}
+
+.barres[data-joue] i {
+  animation: niveau 0.9s infinite alternate ease-in-out;
+}
+
+.barres i:nth-child(2) {
+  animation-duration: 0.7s;
+}
+.barres i:nth-child(3) {
+  animation-duration: 1.1s;
+}
+.barres i:nth-child(4) {
+  animation-duration: 0.6s;
+}
+
+/* Neuf points liquides (filtre #goutte) : au survol les coins coulent vers le centre, ouverts ils se posent en croix. */
 .dots {
   display: grid;
-  grid-template-columns: repeat(3, 3px);
-  gap: 6px;
-  transition: rotate 0.35s var(--ease), gap 0.35s var(--ease);
+  grid-template-columns: repeat(3, 4px);
+  gap: 5px;
+  padding: 11px;
+  filter: url("#goutte");
 }
 
 .dots i {
-  width: 3px;
-  height: 3px;
+  --dx: 0;
+  --dy: 0;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: currentColor;
+  transition: transform 0.5s var(--expo), opacity 0.3s;
+  transition-delay: calc(var(--i) * 12ms);
 }
 
-.dots[data-open] {
-  rotate: 45deg;
-  gap: 3px;
+.dots i:nth-child(1) {
+  --dx: 1;
+  --dy: 1;
+}
+.dots i:nth-child(3) {
+  --dx: -1;
+  --dy: 1;
+}
+.dots i:nth-child(7) {
+  --dx: 1;
+  --dy: -1;
+}
+.dots i:nth-child(9) {
+  --dx: -1;
+  --dy: -1;
 }
 
-.menu {
+.dots[data-open] i:nth-child(odd) {
+  transform: translate(calc(var(--dx) * 2px), calc(var(--dy) * 2px)) scale(1.35);
+}
+
+.dots[data-open] i:nth-child(even) {
+  opacity: 0;
+  transform: scale(0.2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tool:hover .dots:not([data-open]) i:nth-child(odd) {
+    transform: translate(calc(var(--dx) * 7px), calc(var(--dy) * 7px)) scale(1.5);
+  }
+
+  .tool:hover .dots:not([data-open]) i:nth-child(5) {
+    transform: scale(2.1);
+  }
+
+  .tool:hover .dots:not([data-open]) i:nth-child(even) {
+    opacity: 0.5;
+    transform: scale(0.55);
+  }
+
+  .tool:hover .dots[data-open] i:nth-child(odd) {
+    transform: none;
+  }
+}
+
+/* Soleil et lune se remplacent au même endroit. */
+.astre {
+  display: grid;
+}
+
+.astre > * {
+  display: grid;
+  grid-area: 1 / 1;
+  transition: opacity 0.25s, scale 0.45s var(--expo), rotate 0.45s var(--expo), filter 0.25s;
+}
+
+:global([data-theme="dark"]) .lune,
+:global([data-theme="light"]) .soleil {
+  opacity: 0;
+  scale: 0.4;
+  rotate: -70deg;
+  filter: blur(3px);
+}
+
+.menu,
+.musique {
   position: absolute;
-  top: 68px;
-  right: 0;
-  width: min(320px, 100%);
-  padding: 16px 24px 24px;
   background: var(--background);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  corner-shape: squircle;
+  visibility: hidden;
 }
 
-.menu:not([hidden]) {
-  animation: open 0.25s var(--ease);
+/* La carte naît du bouton : un cercle s'ouvre depuis son centre. En transition, donc réversible à tout moment. */
+.menu {
+  --x: calc(100% - 38px);
+  --y: 27px;
+  top: 8px;
+  right: calc(var(--rail) - 28px);
+  z-index: 1;
+  width: min(520px, 100vw - 24px);
+  max-height: calc(100svh - 24px);
+  padding: 104px 32px 16px;
+  overflow-y: auto;
+  clip-path: circle(0 at var(--x) var(--y));
+  transition: clip-path 0.4s cubic-bezier(0.5, 0, 0.2, 1), visibility 0s 0.4s;
 }
 
-.menu ul {
+.menu[data-open] {
+  visibility: visible;
+  clip-path: circle(150% at var(--x) var(--y));
+  transition: clip-path 0.9s var(--expo), visibility 0s;
+}
+
+.menu :is(li, .carte, .choix) {
+  opacity: 0;
+  translate: 0 0.5em;
+  transition: opacity 0.2s, translate 0.2s;
+}
+
+.menu[data-open] :is(li, .carte, .choix) {
+  opacity: 1;
+  translate: 0;
+  transition: opacity 0.6s var(--expo), translate 0.6s var(--expo);
+  transition-delay: calc(0.12s + var(--n) * 40ms);
+}
+
+.menu ul,
+.musique ul {
   list-style: none;
-  margin-bottom: 16px;
 }
 
-.menu li a {
-  display: block;
-  padding: 8px 0;
-  font: 400 1.5rem/1.35 var(--font-title), Georgia, serif;
+.menu a {
   text-decoration: none;
 }
 
-.menu li a:hover {
+.grands a {
+  display: block;
+  padding: 2px 0;
+  font: 400 clamp(2.1rem, 9vw, 2.9rem) / 1.2 var(--font-title), Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+.bas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.bas h2 {
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+  font: 400 0.875rem/1.5 var(--font-body), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.bas li a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.carte {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 170px;
+  overflow: clip;
+  color: #fafafa;
+  background: #0b1a21 url("/images/webapp/footer/fleurs-s.webp") 40% 0 / auto 90% no-repeat;
+  background-position: 45% 130%;
+  border-radius: var(--radius-md);
+  corner-shape: squircle;
+}
+
+.carte::before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  width: 38px;
+  height: 38px;
+  background: #eaf6fc;
+  border-radius: 50%;
+  box-shadow: 0 0 40px 12px #a6daf359;
+}
+
+.carte span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  background: #0b1a21;
+  font-weight: 600;
+}
+
+.choix {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line-strong);
+  cursor: pointer;
+}
+
+.choix input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  background: var(--text-secondary);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.choix input::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 20px;
+  background: var(--background);
+  border-radius: 50%;
+  transition: translate 0.25s var(--ease);
+}
+
+.choix input:checked {
+  background: var(--accent);
+}
+
+.choix input:checked::before {
+  translate: 18px 0;
+}
+
+.musique {
+  top: 68px;
+  right: calc(var(--rail) - 12px);
+  width: min(320px, 100vw - 32px);
+  padding: 8px 20px 4px;
+  opacity: 0;
+  translate: 0 -8px;
+  filter: blur(4px);
+  transition: opacity 0.2s, translate 0.2s, filter 0.2s, visibility 0s 0.2s;
+}
+
+.musique[data-open] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0;
+  filter: none;
+  transition: opacity 0.3s, translate 0.5s var(--expo), filter 0.3s, visibility 0s;
+}
+
+.commandes {
+  display: flex;
+  align-items: center;
+}
+
+.commandes p {
+  flex: 1;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.musique li button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  color: var(--text);
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.musique li span + span {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.musique li button[aria-current] {
   color: var(--accent);
+  font-weight: 600;
 }
 
-.menu li + li {
-  border-top: 1px solid var(--line);
+.credit {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
 }
 
-@keyframes open {
+@keyframes niveau {
   from {
-    opacity: 0;
-    translate: 0 -8px;
+    scale: 1 0.25;
+  }
+  to {
+    scale: 1 1;
   }
 }

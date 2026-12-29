@@ -44,6 +44,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 42% 1px 1fr;
+  padding-inline: 0;
 }
 
 .croix {
@@ -78,7 +79,7 @@
 }
 
 .names {
-  padding: 40px 48px 40px 0;
+  padding: 40px 48px 40px var(--rail);
 }
 
 .way + .way {
@@ -92,6 +93,9 @@
 }
 
 .way button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   width: 100%;
   padding: 18px 0;
   color: color-mix(in srgb, var(--text) 62%, var(--tint));
@@ -106,6 +110,15 @@
 
 .way[data-open] button {
   color: var(--text);
+}
+
+.way button svg {
+  flex: none;
+  transition: color 0.3s;
+}
+
+.way[data-open] button svg {
+  color: var(--accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -143,7 +156,7 @@
 /* Les trois listes partagent la même case : la hauteur ne saute pas. */
 .details {
   display: grid;
-  padding: 48px 0 48px 40px;
+  padding: 48px var(--rail) 48px 40px;
 }
 
 .panel {
@@ -163,6 +176,9 @@
 
 .group h4 {
   margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--text-secondary);
   font: 400 0.9375rem/1.5 var(--font-body), system-ui, sans-serif;
 }
@@ -178,18 +194,18 @@
   border-bottom: 1px solid var(--line-strong);
 }
 
-.group svg {
+.group li svg {
   flex: none;
   width: 22px;
   height: 22px;
   margin-top: 1px;
 }
 
-.group circle {
+.group .fond {
   fill: var(--accent);
 }
 
-.group path {
+.group .trait {
   fill: none;
   stroke: var(--on-accent);
   stroke-width: 2;
@@ -204,16 +220,15 @@
 
 @media (max-width: 900px) {
   .intro {
-    padding: 64px 16px 40px;
+    padding-block: 64px 40px;
   }
 
   .ways {
     grid-template-columns: 1fr;
-    padding-inline: 16px;
   }
 
   .names {
-    padding: 24px 0;
+    padding: 24px var(--rail);
   }
 
   .montant {
@@ -226,7 +241,7 @@
   }
 
   .details {
-    padding: 32px 0;
+    padding: 32px var(--rail);
   }
 
   .panel:not([data-open]) {

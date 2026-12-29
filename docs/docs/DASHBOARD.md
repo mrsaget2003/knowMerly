@@ -1,6 +1,6 @@
 # Tableau de bord admin
 
-Réservé à l'administrateur technique, pour piloter l'application.
+Réservé à l'administrateur technique, pour piloter l'application. Les demandes d'accès et les mesures du site public ont leur propre tableau de bord, dans [`backend/appscript/`](../../backend/appscript/README.md).
 
 ## Stack
 Next.js sur Vercel (dossier web/), Better Auth, Postgres de Supabase. Pas de Supabase Auth.

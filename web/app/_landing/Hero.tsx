@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { fr, whatsappUrl } from "../site";
 import { gsap, useGSAP } from "./gsap";
+import { Icon } from "./icons";
 import { Symbol } from "./Logo";
 import { usePref } from "./prefs";
 import styles from "./Hero.module.css";
@@ -110,12 +111,25 @@ export function Hero() {
         <div className={styles.stage}>
           <div className={styles.phone} data-phone>
             <div className={styles.screen}>
+              <div className={styles.etat} aria-hidden="true">
+                <span>21:14</span>
+                <svg viewBox="0 0 66 14">
+                  <path d="M0 9.5h3V14H0zM5 7h3v7H5zM10 4h3v10h-3zM15 1h3v13h-3z" />
+                  <path d="M31 2.2c3 0 5.700 1.200 7.700 3.100l1.500-1.600A13.300 13.300 0 0 0 31 0c-3.500 0-6.800 1.400-9.200 3.700l1.500 1.600c2-1.900 4.700-3.100 7.700-3.100Zm0 4.700c1.700 0 3.200.7 4.400 1.700l1.500-1.600A8.600 8.600 0 0 0 31 4.700 8.600 8.600 0 0 0 25.100 7l1.500 1.600c1.200-1 2.700-1.700 4.400-1.700Zm0 4.600c-.9 0-1.700.4-2.300.9L31 14.800l2.300-2.400c-.6-.5-1.400-.9-2.300-.9Z" transform="translate(0 -.4)" />
+                  <path fillRule="evenodd" d="M47.500.5h13a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3Zm0 1.100a1.900 1.900 0 0 0-1.900 1.900v7c0 1 .9 1.900 1.900 1.900h13c1 0 1.900-.9 1.900-1.900v-7c0-1-.9-1.900-1.900-1.900Zm17 3.400c.8.300 1.300 1.100 1.300 2s-.5 1.700-1.300 2Z" />
+                  <rect x="46.800" y="2.800" width="11" height="8.400" rx="1.500" />
+                </svg>
+              </div>
               <div className={styles.contact}>
-                <Symbol />
+                <Icon name="alt-arrow-left" />
+                <span className={styles.photo2}>
+                  <Symbol />
+                </span>
                 <div>
                   <p>Merly</p>
                   <p>Exemple écrit pour cette page</p>
                 </div>
+                <Icon name="menu-dots" />
               </div>
               <ol>
                 {messages.map(([who, text]) => (
@@ -134,6 +148,12 @@ export function Hero() {
                   </li>
                 ))}
               </ol>
+              <div className={styles.saisie} aria-hidden="true">
+                <Icon name="add-circle" />
+                <span>Message</span>
+                <Icon name="microphone" />
+              </div>
+              <i className={styles.accueil} aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -156,7 +176,7 @@ export function Hero() {
           </h1>
           <p className={styles.lead}>Merly est une confidente IA. Vous lui écrivez sur WhatsApp, elle vous écoute.</p>
           <div className={styles.start}>
-            <a className="button" href={whatsappUrl}>
+            <a className="button" href={whatsappUrl} data-mesure="commencer">
               Commencer sur WhatsApp
             </a>
             <p>Pilote privé, sur invitation.</p>

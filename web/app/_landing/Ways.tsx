@@ -2,34 +2,38 @@
 
 import { useRef, useState } from "react";
 import { gsap, useGSAP } from "./gsap";
+import { Icon } from "./icons";
 import { usePref } from "./prefs";
 import styles from "./Ways.module.css";
 
 const ways = [
   {
     name: "Écouter",
+    icon: "hand-heart",
     text: "Vous écrivez comme cela vient. Elle reformule, pose une question à la fois et ne vous retient jamais.",
     groups: [
-      ["Dans la conversation", ["Des réponses de 2 à 4 phrases", "Une seule question à la fois", "Le vous, sauf si vous préférez le tu"]],
-      ["Quand c’est difficile", ["Un ton sérieux, sans blague", "Une invitation à joindre un proche", "Des lignes d’aide"]],
-      ["Pour sourire", ["Des devinettes", "Action ou vérité, en douceur"]],
+      ["Dans la conversation", "chat-round-dots", ["Des réponses de 2 à 4 phrases", "Une seule question à la fois", "Le vous, sauf si vous préférez le tu"]],
+      ["Quand c’est difficile", "heart-shine", ["Un ton sérieux, sans blague", "Une invitation à joindre un proche", "Des lignes d’aide"]],
+      ["Pour sourire", "smile-circle", ["Des devinettes", "Action ou vérité, en douceur"]],
     ],
   },
   {
     name: "Retrouver",
+    icon: "book-bookmark",
     text: "Un sujet ou un titre à moitié oublié suffit. Elle cherche dans la bibliothèque, puis envoie le livre ou le résume.",
     groups: [
-      ["Bibliothèque", ["Chercher un livre", "Voir la liste", "Le recevoir dans la conversation", "En demander un résumé"]],
-      ["Mémoire", ["Ce qui compte pour vous", "/memoire pour tout relire", "/oublier pour retirer un souvenir", "/effacer pour supprimer l’historique"]],
+      ["Bibliothèque", "book-2", ["Chercher un livre", "Voir la liste", "Le recevoir dans la conversation", "En demander un résumé"]],
+      ["Mémoire", "notebook-bookmark", ["Ce qui compte pour vous", "/memoire pour tout relire", "/oublier pour retirer un souvenir", "/effacer pour supprimer l’historique"]],
     ],
   },
   {
     name: "Rappeler",
+    icon: "bell",
     text: "Vous lui dites quand. Elle confirme le jour et l’heure, puis vous écrit au bon moment.",
     groups: [
-      ["Rappels", ["À l’heure d’Haïti", "Confirmés avant d’être créés", "Avec vos tâches du jour"]],
-      ["Le matin", ["Un bonjour quotidien", "Désactivé tant que vous ne le demandez pas"]],
-      ["Le reste du temps", ["Elle n’écrit jamais la première"]],
+      ["Rappels", "alarm", ["À l’heure d’Haïti", "Confirmés avant d’être créés", "Avec vos tâches du jour"]],
+      ["Le matin", "sunrise", ["Un bonjour quotidien", "Désactivé tant que vous ne le demandez pas"]],
+      ["Le reste du temps", "moon-sleep", ["Elle n’écrit jamais la première"]],
     ],
   },
 ] as const;
@@ -62,7 +66,7 @@ export function Ways() {
         .timeline({ scrollTrigger: seen.current ? undefined : { trigger: "[data-liste]", start: "top 72%", once: true, onEnter: () => (seen.current = true) } })
         .from(`${panel} li`, { autoAlpha: 0, y: 14, duration: 0.45, stagger: 0.045, ease: "power2.out" })
         .from(`${panel} li svg`, { scale: 0, duration: 0.4, stagger: 0.045, ease: "back.out(2.4)" }, 0.08)
-        .fromTo(`${panel} li path`, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.35, stagger: 0.045, ease: "power2.out" }, 0.25);
+        .fromTo(`${panel} li path:last-child`, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.35, stagger: 0.045, ease: "power2.out" }, 0.25);
     },
     { scope: root, dependencies: [active, motion], revertOnUpdate: true },
   );
@@ -90,6 +94,7 @@ export function Ways() {
             <div key={way.name} className={styles.way} data-open={i === active || undefined}>
               <h3>
                 <button type="button" aria-expanded={i === active} aria-controls={`facon-${i}`} onClick={() => setActive(i)}>
+                  <Icon name={way.icon} size={34} active={i === active} />
                   {way.name}
                 </button>
               </h3>
@@ -103,15 +108,18 @@ export function Ways() {
         <div className={styles.details} data-liste>
           {ways.map((way, i) => (
             <div key={way.name} id={`facon-${i}`} className={styles.panel} data-open={i === active || undefined} inert={i !== active}>
-              {way.groups.map(([title, items]) => (
+              {way.groups.map(([title, icon, items]) => (
                 <div key={title} className={styles.group}>
-                  <h4>{title}</h4>
+                  <h4>
+                    <Icon name={icon} />
+                    {title}
+                  </h4>
                   <ul>
                     {items.map((item) => (
                       <li key={item}>
                         <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <circle cx="12" cy="12" r="11" />
-                          <path pathLength="1" d="m7.2 12.4 3.2 3.2 6.4-7" />
+                          <path className={styles.fond} d="M12 .8C20 .8 23.200 4 23.200 12S20 23.200 12 23.200.8 20 .8 12 4 .8 12 .8Z" />
+                          <path className={styles.trait} pathLength="1" d="m7.2 12.4 3.2 3.2 6.4-7" />
                         </svg>
                         {item}
                       </li>

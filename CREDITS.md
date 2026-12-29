@@ -1,6 +1,8 @@
 # Crédits
 
-Merly est créé et maintenu par **mrsaget2003** : [Email me](mailto:mrsaget2003.dev@gmail.com), [My portfolio](https://mrsaget2003.netlify.app).
+Merly est créée et maintenue par **mrsaget2003** : [Email me](mailto:mrsaget2003.dev@gmail.com), [My portfolio](https://mrsaget2003.netlify.app).
+
+La version lisible sur le site est dans `web/data/legal/md/credits.md` : modifier les deux ensemble.
 
 ## Polices et icônes
 
@@ -17,10 +19,14 @@ General Sans © 2017-2021 Indian Type Foundry, tous droits réservés. « Genera
 
 | Photo | Emplacement | Auteur | Licence |
 |---|---|---|---|
-| [Montagnes bleues en plans successifs](https://unsplash.com/photos/panoramic-photography-of-mountains-kKvQJ6rK6S4) | `public/images/assets/montagnes-shurshu.jpg`, `web/public/images/plan*` | [Shur Shu](https://unsplash.com/@shurshu) | [Unsplash](https://unsplash.com/license) |
-| [Champ de fleurs sauvages](https://unsplash.com/photos/field-of-wildflowers-under-a-clear-blue-sky-yqOFu37BqZY) | `public/images/assets/fleurs-spencer-demera.jpg`, `web/public/images/fleurs*` | [Spencer DeMera](https://unsplash.com/@spencer_demera) | [Unsplash](https://unsplash.com/license) |
+| [Montagnes bleues en plans successifs](https://unsplash.com/photos/panoramic-photography-of-mountains-kKvQJ6rK6S4) | `public/images/assets/montagnes-shurshu.jpg`, `public/images/webapp/hero/plan*` | [Shur Shu](https://unsplash.com/@shurshu) | [Unsplash](https://unsplash.com/license) |
+| [Champ de fleurs sauvages](https://unsplash.com/photos/field-of-wildflowers-under-a-clear-blue-sky-yqOFu37BqZY) | `public/images/assets/fleurs-spencer-demera.jpg`, `public/images/webapp/footer/` | [Spencer DeMera](https://unsplash.com/@spencer_demera) | [Unsplash](https://unsplash.com/license) |
 
-Les photos ont été détourées et recolorées. La séquence `web/public/images/creux/` est un rendu Blender original.
+Les photos ont été détourées et recolorées. Le téléphone (`public/images/webapp/hero/telephone.webp`) et la séquence `public/images/webapp/questions/creux/` sont des rendus Blender originaux.
+
+## Musique
+
+« Night Driving », « Boredom » et « Love », par HoliznaCC0, dans `public/audio/` : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), source [OpenGameArt](https://opengameart.org/node/161811). Fichiers compressés. Les sons de l'interface sont fabriqués par le navigateur.
 
 GSAP est utilisé sous sa [licence standard gratuite](https://gsap.com/standard-license).
 

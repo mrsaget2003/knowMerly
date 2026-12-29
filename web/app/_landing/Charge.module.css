@@ -1,0 +1,38 @@
+.charge {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  place-items: center;
+  background: var(--background);
+  /* Si le JavaScript ne part jamais, le voile se lève seul. */
+  animation: lever 0.4s 6s both;
+}
+
+:global([data-charge]) .charge {
+  display: grid;
+}
+
+.charge svg {
+  width: 112px;
+  overflow: visible;
+}
+
+.charge path {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.charge circle {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@keyframes lever {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

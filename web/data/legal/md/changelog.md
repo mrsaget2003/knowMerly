@@ -1,0 +1,25 @@
+## Ensuite
+
+- Les conversations et la bibliothèque sur WhatsApp, pour le pilote.
+- La mémoire et les rappels.
+- Une application mobile avec Expo, après la version WhatsApp.
+
+## 29 décembre 2026
+
+### Le site
+
+- Une demande d’accès en quatre questions.
+- Un tableau de bord privé, pour que le créateur lise les demandes.
+- Une conversation pour poser vos questions sur Merly.
+- De la musique, des sons et un curseur. La musique et les sons se coupent dans l’en-tête.
+- Une page d’accueil animée, en clair et en sombre.
+- La [documentation](/documentation), l’[usage responsable](/usage), la [confidentialité](/confidentialite), les [conditions](/conditions) et les [crédits](/credits).
+
+### L’identité
+
+- Le logo « Le creux » : une courbe qui accueille un point de lumière.
+
+### Le projet
+
+- Le code source est public.
+- La base du serveur est posée. Il ne répond pas encore aux messages.

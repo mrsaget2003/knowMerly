@@ -9,7 +9,7 @@
 | Section teintée (accueil) | #10232E | #DCEAF3 |
 | Texte sur accent | #0A0A0A | #FFFFFF |
 
-Fraunces pour les titres, General Sans pour le texte (fichiers WOFF2 dans public/fonts/, copies des versions variables pour le site dans web/app/fonts/). Rayons 8 et 12 px, zones tactiles 44 px, contraste 4,5:1, ni ombres ni dégradés dans l'interface. Seules exceptions, dans les scènes en photo de la page d'accueil : le ciel et la lueur de la lumière. Le thème suit l'appareil ; le site permet d'en choisir un autre.
+Fraunces pour les titres, General Sans pour le texte (fichiers WOFF2 dans public/fonts/, copies des versions variables pour le site dans web/app/fonts/). Rayons 8, 12 et 24 px, zones tactiles 44 px, contraste 4,5:1, ni ombres ni dégradés dans l'interface. Seules exceptions, dans les scènes en photo de la page d'accueil : le ciel et la lueur de la lumière. Le thème suit l'appareil ; le site permet d'en choisir un autre.
 Sur WhatsApp, l'identité passe par le nom, la photo et la voix.
 
 ## Logo : « Le creux »
@@ -53,7 +53,14 @@ Page d'accueil : le titre et les intertitres passent en Fraunces 400, jusqu'à 7
 | Désactivé | fond surface, texte secondaire, attribut `disabled` | idem | idem |
 | Erreur | sans objet | sans objet | message écrit sous le champ, relié par `aria-describedby` |
 
-Hauteur minimale 44 px, rayon 8 px (12 px pour les cartes). Un seul bouton principal par écran.
+Hauteur minimale 44 px, rayon 8 px (12 px pour les cartes, 24 px pour les fenêtres). Avec `corner-shape: squircle`, ces rayons passent à 16, 22 et 36 px : à valeur égale, un squircle paraît moins rond. Liens en liste (`.fondu`) : au survol, le lien visé passe à la couleur du texte et les autres à 38 % d'opacité. Un seul bouton principal par écran.
 
 ## Icônes
+Fichiers dans `public/illustrations/iconly/`. Une icône accompagne un nom, elle ne le remplace que dans la barre, avec un `aria-label`.
 Solar, versions duotone seulement : `bold-duotone` pour l'état actif, `line-duotone` pour l'état inactif ou une icône décorative à côté d'un nom.
+
+## Mouvement et son
+- Courbes dans `web/app/globals.css` : `--ease` (réponses), `--expo` (menu), `--rebond` (petits objets).
+- Un élément s'ouvre depuis ce qui l'a appelé : le menu grandit depuis son bouton, la demande d'accès naît du bouton touché et y retourne.
+- Sons courts et doux, à couper dans l'en-tête. La musique ne démarre jamais seule.
+- `data-motion="off"` : tout le contenu est là, sans mouvement.

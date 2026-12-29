@@ -1,0 +1,84 @@
+.curseur {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.point,
+.arc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.point i {
+  position: absolute;
+  inset: -6px;
+  background: currentColor;
+  border: 1.5px solid var(--background);
+  border-radius: 50%;
+  transition: scale 0.25s var(--ease), opacity 0.2s;
+}
+
+/* Le centre du point du logo tombe sur la pointe de la souris. */
+.arc svg {
+  position: absolute;
+  top: -17px;
+  left: -19px;
+  width: 40px;
+  transform-origin: 47% 42%;
+  transition: scale 0.35s var(--ease), rotate 0.45s var(--ease), opacity 0.2s;
+}
+
+.arc path {
+  fill: currentColor;
+  stroke: var(--background);
+  stroke-width: 2.5;
+}
+
+.point span {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 10px 18px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 24px;
+  corner-shape: squircle;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.5;
+  transition: scale 0.3s var(--ease), opacity 0.2s;
+}
+
+.curseur[data-etat="lien"] .arc svg {
+  scale: 1.45;
+  rotate: -24deg;
+}
+
+.curseur[data-etat="lien"] .point i {
+  scale: 0.7;
+}
+
+.curseur[data-appui] .arc svg {
+  scale: 0.85;
+}
+
+.curseur[data-etat="mot"] .point span {
+  opacity: 1;
+  scale: 1;
+}
+
+.curseur:is([data-etat="mot"], [data-etat="texte"], [data-etat="absent"]) .arc svg,
+.curseur:is([data-etat="mot"], [data-etat="texte"], [data-etat="absent"]) .point i {
+  opacity: 0;
+}

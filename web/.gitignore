@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Copiés depuis ../public par scripts/assets.mjs
+/public/images/webapp/
+/public/audio/

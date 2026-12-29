@@ -54,35 +54,35 @@
 }
 
 .plan[data-plan="0"] {
-  --src: url("/images/plan0-jour.webp");
+  --src: url("/images/webapp/hero/plan0-jour.webp");
 }
 .plan[data-plan="1"] {
-  --src: url("/images/plan1-jour.webp");
+  --src: url("/images/webapp/hero/plan1-jour.webp");
 }
 .plan[data-plan="2"] {
-  --src: url("/images/plan2-jour.webp");
+  --src: url("/images/webapp/hero/plan2-jour.webp");
 }
 .plan[data-plan="3"] {
-  --src: url("/images/plan3-jour.webp");
+  --src: url("/images/webapp/hero/plan3-jour.webp");
 }
 .plan[data-plan="4"] {
-  --src: url("/images/plan4-jour.webp");
+  --src: url("/images/webapp/hero/plan4-jour.webp");
 }
 
 :global([data-theme="dark"]) .plan[data-plan="0"] {
-  --src: url("/images/plan0-nuit.webp");
+  --src: url("/images/webapp/hero/plan0-nuit.webp");
 }
 :global([data-theme="dark"]) .plan[data-plan="1"] {
-  --src: url("/images/plan1-nuit.webp");
+  --src: url("/images/webapp/hero/plan1-nuit.webp");
 }
 :global([data-theme="dark"]) .plan[data-plan="2"] {
-  --src: url("/images/plan2-nuit.webp");
+  --src: url("/images/webapp/hero/plan2-nuit.webp");
 }
 :global([data-theme="dark"]) .plan[data-plan="3"] {
-  --src: url("/images/plan3-nuit.webp");
+  --src: url("/images/webapp/hero/plan3-nuit.webp");
 }
 :global([data-theme="dark"]) .plan[data-plan="4"] {
-  --src: url("/images/plan4-nuit.webp");
+  --src: url("/images/webapp/hero/plan4-nuit.webp");
 }
 
 /* Le premier plan est remonté pour se voir dès l'arrivée. */
@@ -173,19 +173,23 @@
   text-wrap: balance;
 }
 
+.text {
+  z-index: 1;
+}
+
 .start p {
   margin-top: 12px;
   font-size: 0.875rem;
 }
 
-/* Téléphone : dessin neutre, sans imiter l'interface de WhatsApp. */
+/* Téléphone : rendu Blender percé à l'écran (scripts/telephone.blender.py), posé sur la conversation. */
 .stage {
   position: relative;
   z-index: 1;
   display: grid;
   justify-items: center;
   padding: 66svh 16px 64px;
-  perspective: 1400px;
+  perspective: 1600px;
 }
 
 :global([data-motion="on"]) .stage {
@@ -198,52 +202,135 @@
 }
 
 .phone {
-  width: min(360px, 100%);
-  padding: 10px;
-  background: #0a0a0a;
-  border: 1px solid light-dark(#0a0a0a, #fafafa40);
-  border-radius: 48px;
+  --w: min(390px, 88vw, 43svh);
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 890 / 1800;
+  container-type: inline-size;
   will-change: transform;
 }
 
+/* Tant que GSAP n'est pas prêt, le téléphone attend sous l'écran. GSAP reprend ce décalage à son compte. */
+:global([data-motion="on"]) .phone {
+  translate: 0 110svh;
+}
+
+:global([data-motion="off"]) .phone {
+  --w: min(390px, 88vw);
+}
+
+.phone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/images/webapp/hero/telephone.webp") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Tout l'écran est en proportion du téléphone : 1cqw = 1 % de sa largeur. */
 .screen {
+  position: absolute;
+  inset: 2.3% 6% 2.4%;
   display: flex;
   flex-direction: column;
-  min-height: min(620px, 82svh);
-  padding: 20px 14px;
+  overflow: clip;
   background: var(--background);
-  border-radius: 37px;
+  border-radius: 14cqw;
+  font-size: 4.1cqw;
+}
+
+.etat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3.6cqw 7cqw 3.4cqw 8.5cqw;
+  font-weight: 600;
+}
+
+.etat svg {
+  width: 17cqw;
+  fill: currentColor;
 }
 
 .contact {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 6px 16px;
+  gap: 2.6cqw;
+  padding: 1.6cqw 4cqw 3.4cqw 2.6cqw;
   border-bottom: 1px solid var(--line);
 }
 
-.contact svg {
-  width: 36px;
+.contact > div {
+  flex: 1;
+}
+
+.contact > :global(.icon) {
+  width: 6cqw;
+  height: 6cqw;
   color: var(--accent);
 }
 
+.photo2 {
+  display: grid;
+  place-items: center;
+  width: 11cqw;
+  aspect-ratio: 1;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 50%;
+}
+
+.photo2 svg {
+  width: 7cqw;
+}
+
 .contact p {
+  font-size: 4.3cqw;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .contact p + p {
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  font-size: 3.3cqw;
   font-weight: 400;
+}
+
+.saisie {
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  margin: 3.6cqw 4cqw 0;
+  color: var(--text-secondary);
+}
+
+.saisie span {
+  flex: 1;
+  padding: 2.5cqw 4.4cqw;
+  border: 1px solid var(--line-strong);
+  border-radius: 6cqw;
+  corner-shape: squircle;
+}
+
+.saisie svg {
+  width: 6.6cqw;
+  height: 6.6cqw;
+  color: var(--accent);
+}
+
+.accueil {
+  width: 33cqw;
+  height: 1.2cqw;
+  margin: 4.4cqw auto 2.4cqw;
+  background: currentColor;
+  border-radius: 1cqw;
 }
 
 .screen ol {
   display: grid;
-  gap: 10px;
+  gap: 2.8cqw;
   margin-block: auto 0;
-  padding-top: 20px;
+  padding: 4cqw 4cqw 0;
   list-style: none;
 }
 
@@ -253,24 +340,25 @@
 }
 
 .screen li p {
-  max-width: 86%;
-  padding: 11px 15px;
-  font-size: 1rem;
-  line-height: 1.42;
+  max-width: 84%;
+  padding: 3cqw 4.2cqw;
+  line-height: 1.4;
 }
 
 .vous p {
   justify-self: end;
   color: var(--on-accent);
   background: var(--accent);
-  border-radius: 20px 20px 5px;
+  border-radius: 6.5cqw 6.5cqw 1.8cqw;
+  corner-shape: squircle;
   transform-origin: 100% 100%;
 }
 
 .merly p {
   justify-self: start;
   background: light-dark(#ecf3f7, #1a2a32);
-  border-radius: 20px 20px 20px 5px;
+  border-radius: 6.5cqw 6.5cqw 6.5cqw 1.8cqw;
+  corner-shape: squircle;
   transform-origin: 0 100%;
 }
 
@@ -280,9 +368,10 @@
   left: 0;
   display: flex;
   gap: 5px;
-  padding: 15px 16px;
+  padding: 4.2cqw;
   background: light-dark(#ecf3f7, #1a2a32);
-  border-radius: 20px 20px 20px 5px;
+  border-radius: 6.5cqw 6.5cqw 6.5cqw 1.8cqw;
+  corner-shape: squircle;
   visibility: hidden;
 }
 
@@ -300,6 +389,11 @@
 
 .typing i:nth-child(3) {
   animation-delay: 0.28s;
+}
+
+/* Le préchargeur masque la scène : elle attend qu'il s'ouvre. */
+:global([data-charge="on"]) .scene * {
+  animation-play-state: paused;
 }
 
 /* Arrivée : les plans montent l'un après l'autre, la lumière se lève, les mots suivent. */
@@ -385,35 +479,35 @@
   }
 
   .plan[data-plan="0"] {
-    --src: url("/images/plan0-jour-s.webp");
+    --src: url("/images/webapp/hero/plan0-jour-s.webp");
   }
   .plan[data-plan="1"] {
-    --src: url("/images/plan1-jour-s.webp");
+    --src: url("/images/webapp/hero/plan1-jour-s.webp");
   }
   .plan[data-plan="2"] {
-    --src: url("/images/plan2-jour-s.webp");
+    --src: url("/images/webapp/hero/plan2-jour-s.webp");
   }
   .plan[data-plan="3"] {
-    --src: url("/images/plan3-jour-s.webp");
+    --src: url("/images/webapp/hero/plan3-jour-s.webp");
   }
   .plan[data-plan="4"] {
-    --src: url("/images/plan4-jour-s.webp");
+    --src: url("/images/webapp/hero/plan4-jour-s.webp");
   }
 
   :global([data-theme="dark"]) .plan[data-plan="0"] {
-    --src: url("/images/plan0-nuit-s.webp");
+    --src: url("/images/webapp/hero/plan0-nuit-s.webp");
   }
   :global([data-theme="dark"]) .plan[data-plan="1"] {
-    --src: url("/images/plan1-nuit-s.webp");
+    --src: url("/images/webapp/hero/plan1-nuit-s.webp");
   }
   :global([data-theme="dark"]) .plan[data-plan="2"] {
-    --src: url("/images/plan2-nuit-s.webp");
+    --src: url("/images/webapp/hero/plan2-nuit-s.webp");
   }
   :global([data-theme="dark"]) .plan[data-plan="3"] {
-    --src: url("/images/plan3-nuit-s.webp");
+    --src: url("/images/webapp/hero/plan3-nuit-s.webp");
   }
   :global([data-theme="dark"]) .plan[data-plan="4"] {
-    --src: url("/images/plan4-nuit-s.webp");
+    --src: url("/images/webapp/hero/plan4-nuit-s.webp");
   }
 }
 

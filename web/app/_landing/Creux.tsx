@@ -1,27 +1,48 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ScrollTrigger } from "./gsap";
+import { gsap, ScrollTrigger } from "./gsap";
 import { usePref } from "./prefs";
-import styles from "./Faq.module.css";
+import styles from "./Questions.module.css";
 
 const FRAMES = 56;
 const SIZE = 560;
-const src = (i: number) => `/images/creux/${String(i).padStart(3, "0")}.webp`;
+const HELD = 40; // la courbe a retenu la boule, qui n’est pas encore éclairée
+const src = (i: number) => `/images/webapp/questions/creux/${String(i).padStart(3, "0")}.webp`;
 
-/** Séquence rendue dans Blender (web/scripts/creux.blender.py), avancée par le défilement. */
-export function Creux() {
+export type Etat = "repos" | "attente" | "reponse";
+
+/** Séquence rendue dans Blender (scripts/creux.blender.py). Le défilement l'avance, puis chaque question la rejoue : elle tombe, est retenue, et s'éclaire avec la réponse. */
+export function Creux({ etat }: { etat: Etat }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const motion = usePref("motion", "off");
+  const frame = useRef({ i: 0, draw: () => {}, asked: false });
+
+  useEffect(() => {
+    const state = frame.current;
+    if (motion === "off" || etat === "repos") return;
+    if (etat === "attente") {
+      state.asked = true;
+      state.i = 0;
+    }
+    const tween = gsap.to(state, {
+      i: etat === "attente" ? HELD : FRAMES - 1,
+      duration: etat === "attente" ? 1.7 : 0.9,
+      ease: etat === "attente" ? "none" : "power2.out",
+      onUpdate: () => state.draw(),
+    });
+    return () => void tween.kill();
+  }, [etat, motion]);
 
   useEffect(() => {
     if (motion === "off") return;
     const el = canvas.current!;
     const ctx = el.getContext("2d")!;
     const images: HTMLImageElement[] = [];
-    let wanted = 0;
+    const state = frame.current;
     let drawn = -1;
     const draw = () => {
+      const wanted = Math.round(state.i);
       // Si l'image voulue n'est pas encore là, la plus proche déjà chargée fait l'affaire.
       let best = -1;
       images.forEach((image, i) => {
@@ -33,6 +54,7 @@ export function Creux() {
       ctx.drawImage(images[best], 0, 0, SIZE, SIZE);
       el.dataset.ready = "";
     };
+    state.draw = draw;
     const loader = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
@@ -53,7 +75,8 @@ export function Creux() {
       end: "bottom 45%",
       scrub: true,
       onUpdate: ({ progress }) => {
-        wanted = Math.round(progress * (FRAMES - 1));
+        if (state.asked) return;
+        state.i = progress * (FRAMES - 1);
         draw();
       },
     });

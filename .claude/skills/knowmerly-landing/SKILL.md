@@ -11,9 +11,9 @@ Charger d'abord `knowmerly-overview` (faits et mots) et `knowmerly-ui` (règles 
 
 En quelques secondes, faire comprendre ce qu'est Merly et faire ressentir de l'aide et de l'espoir, dans le calme. Une idée par section, une seule action principale répétée.
 
-**Action principale : « Commencer sur WhatsApp ».** Le lien vient de `NEXT_PUBLIC_WHATSAPP_NUMBER`. Tant que le numéro est vide, le bouton mène à `#commencer`, qui explique le pilote privé. Garder la mention « Pilote privé, sur invitation. » près du bouton. Ne pas créer de liste d'attente sans dire où vont les adresses.
+**Action principale : « Commencer sur WhatsApp ».** Le lien vient de `NEXT_PUBLIC_WHATSAPP_NUMBER`. Tant que le numéro est vide, le bouton ouvre la demande d'accès (`#acces`). Garder la mention « Pilote privé, sur invitation. » près du bouton, et dire dans la demande où vont les réponses.
 
-Adresse : `NEXT_PUBLIC_SITE_URL`, par défaut `https://knowmerly.netlify.app`.
+Adresse : `NEXT_PUBLIC_SITE_URL`, par défaut `https://knowmerly.netlify.app`. Domaine prévu : `knowmerly.com` (jamais merly.com, qui n'appartient pas au projet).
 
 ## Partir d'un template
 
@@ -25,20 +25,32 @@ Adresse : `NEXT_PUBLIC_SITE_URL`, par défaut `https://knowmerly.netlify.app`.
 
 ## Page actuelle
 
-Quatre sections, pas plus. Le rythme et trois compositions viennent de savvia.studio, la montagne derrière le produit et la barre en pastille de bondapp.io, le téléphone dans le paysage de corridoradvisors.com (choix du créateur). Code, textes et images sont ceux de Merly : ne jamais reprendre les leurs. Composants dans `web/app/_landing/`.
+Quatre sections, pas plus. Le rythme, l'en-tête et son menu viennent de savvia.studio, la montagne derrière le produit de bondapp.io, le téléphone dans le paysage de corridoradvisors.com (choix du créateur). Code, textes et images sont ceux de Merly : ne jamais reprendre les leurs. Composants dans `web/app/_landing/`.
 
 | Section | Composant | Idée |
 |---|---|---|
 | Hero | `Hero` | Une lumière posée dans le creux d'une crête : c'est le logo. Au défilement, la caméra avance dans la vallée, le téléphone se lève derrière la colline et la conversation d'exemple s'écrit |
 | Trois façons | `Ways` | Accordéon à gauche, liste à coches à droite, filets et croix |
-| Questions et limites | `Faq`, `Creux` | Réponses écrites à l'avance en conversation ; le logo en 3D (ce qui pèse tombe, la courbe le retient, il s'allège) ; limites et lignes d'aide |
-| Fin | `Footer` | Nuit dans les deux thèmes, « Écrivez-lui » se lève derrière les fleurs |
+| Questions | `Questions`, `Creux` | Une vraie conversation : Gemini répond, à partir des faits de `Code.gs` ; le logo en 3D. Pas de question ni de réponse préparée. Une phrase de détresse affiche les lignes d'aide sans passer par le réseau |
+| Fin | `Footer` | Nuit dans les deux thèmes, « Écrivez-lui » se lève derrière les fleurs et ouvre un e-mail |
+
+Sur toutes les pages, posés par `layout.tsx` :
+
+| Élément | Composant | À savoir |
+|---|---|---|
+| En-tête et menu | `Header` | Barre sans fond, alignée sur les filets. Les points du bouton fusionnent en croix, la carte s'ouvre en cercle depuis le bouton, les liens arrivent en cascade |
+| Demande d'accès | `Acces` | S'ouvre avec `href="#acces"`. Le bouton touché devient la fenêtre (View Transitions), puis elle y retourne. Sans backend, elle prépare un e-mail |
+| Chargement | `Charge`, `boot.ts` | Accueil seulement, une fois par visite. Le téléphone est placé hors de l'écran en CSS, sinon il couvre le titre avant l'arrivée de GSAP |
+| Curseur et sons | `Ambiance`, `sound.ts` | Souris seulement. `data-libelle` écrit un mot dans le curseur, `data-muet` coupe le son d'un bouton |
+
+Pages de texte : `web/data/legal/` (un Markdown par page, titres et icônes dans `legal.json`), rendues par `web/app/_legal/`. Une nouvelle page s'ajoute aussi à `PAGES` dans `backend/appscript/Code.gs`, sinon elle n'est pas mesurée.
 
 ## Images
 
 - Vraies photos libres (Unsplash, Pexels), jamais de paysage dessiné en code. Auteur et licence dans `CREDITS.md`.
-- `scripts/plans.py` découpe les photos en plans détourés et les met aux bleus de Merly, version jour et version nuit. `scripts/creux.blender.py` rend la séquence 3D. Les commandes sont en tête de chaque fichier.
-- Originaux dans `public/images/assets/`, fichiers servis dans `web/public/images/` (version `-s` sous 900 px).
+- `web/scripts/plans.py` découpe les photos en plans détourés et les met aux bleus de Merly, version jour et version nuit. `web/scripts/creux.blender.py` et `telephone.blender.py` rendent le logo en 3D et le téléphone. Les commandes sont en tête de chaque fichier.
+- Originaux dans `public/images/assets/`, fichiers du site dans `public/images/webapp/<section>/` (version `-s` sous 900 px). `web/scripts/assets.mjs` les copie dans `web/public/` et prépare les icônes : ajouter une icône, c'est ajouter son nom dans ce script.
+- Ne jamais publier une image prise sur un site de référence.
 
 ## Hero
 
@@ -51,7 +63,7 @@ Quatre sections, pas plus. Le rythme et trois compositions viennent de savvia.st
 - GSAP et ScrollTrigger, importés depuis `_landing/gsap.ts`, sont la seule bibliothèque de mouvement. L'arrivée du hero est en CSS, pour ne pas attendre le JavaScript.
 - `data-motion="off"` (réglage de l'appareil ou bouton de la barre) : page courte, sans scène épinglée, tout le contenu visible.
 - Le défilement reste celui du navigateur. Une seule scène épinglée, en `position: sticky`.
-- `transform` et `opacity` seulement. Pas de curseur personnalisé, pas de son.
+- `transform` et `opacity` seulement, `clip-path` pour le menu. La musique ne démarre jamais seule.
 
 ## Mise en page
 

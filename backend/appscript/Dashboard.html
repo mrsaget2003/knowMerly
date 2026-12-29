@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<style>
+/* Mêmes couleurs que web/app/globals.css. Une seule teinte pour les données : une seule grandeur par graphique. */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #0a0a0a);
+  --surface: light-dark(#f5f5f5, #171717);
+  --text: light-dark(#0a0a0a, #fafafa);
+  --second: light-dark(#525252, #a3a3a3);
+  --accent: light-dark(#2b5970, #7cc4e8);
+  --on-accent: light-dark(#ffffff, #0a0a0a);
+  --tint: light-dark(#dceaf3, #10232e);
+  --line: light-dark(#0a0a0a14, #fafafa1a);
+  --line-strong: light-dark(#0a0a0a80, #fafafa80);
+  --danger: light-dark(#a3271c, #ff9a8d);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { color: var(--text); background: var(--background); font: 16px/1.5 system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.page { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 24px 0 80px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+h1, h2 { font-weight: 500; text-wrap: balance; }
+h1 { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 1.25rem; }
+h1 svg { width: 32px; color: var(--accent); }
+h2 { font-size: 1.125rem; }
+fieldset { display: flex; border: 0; padding: 4px; background: var(--surface); border-radius: 12px; }
+fieldset label { position: relative; display: grid; place-items: center; min-height: 40px; padding: 0 14px; border-radius: 9px; color: var(--second); cursor: pointer; font-size: .9375rem; }
+fieldset input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+fieldset label:has(:checked) { color: var(--on-accent); background: var(--accent); }
+:focus-visible, fieldset label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; margin: 48px 0 56px; }
+.chiffres dt { color: var(--second); font-size: .9375rem; }
+.chiffres dd { font-size: 2.5rem; font-weight: 600; line-height: 1.15; }
+section { margin-top: 56px; }
+.grille { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 56px; }
+.grille section { margin-top: 0; }
+.sous { color: var(--second); font-size: .9375rem; }
+#plot { position: relative; margin-top: 20px; }
+#plot svg { display: block; width: 100%; height: 240px; overflow: visible; }
+#plot text { fill: var(--second); font-size: 12px; font-variant-numeric: tabular-nums; }
+#plot .trait { stroke: var(--line); }
+#plot .col { fill: var(--accent); }
+#plot .cible { fill: transparent; }
+#plot g:hover .cible, #plot g.actif .cible { fill: var(--tint); }
+.bulle { position: absolute; top: -8px; translate: -50% -100%; padding: 6px 12px; color: var(--background); background: var(--text); border-radius: 8px; font-size: .875rem; white-space: nowrap; pointer-events: none; }
+.bulle b { font-weight: 600; }
+.barres { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; margin-top: 20px; list-style: none; }
+.barres li { display: contents; }
+.barres div { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.barres i { height: 16px; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.barres small { color: var(--second); font-size: .875rem; white-space: nowrap; }
+details { margin-top: 16px; }
+summary { display: inline-block; padding: 8px 0; color: var(--second); cursor: pointer; font-size: .9375rem; }
+.tableau { max-height: 320px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; font-variant-numeric: tabular-nums; font-size: .9375rem; }
+th { font-weight: 500; color: var(--second); }
+.demandes { list-style: none; margin-top: 8px; }
+.demandes li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px 40px; padding: 24px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.demandes h3 { font-size: 1.0625rem; font-weight: 600; }
+.demandes h3 span { margin-left: 8px; padding: 2px 10px; color: var(--accent); background: var(--tint); border-radius: 99px; font-size: .8125rem; font-weight: 500; white-space: nowrap; }
+.suivi { display: grid; gap: 12px; align-content: start; }
+.suivi label { display: grid; gap: 4px; color: var(--second); font-size: .875rem; }
+select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; font: inherit; }
+textarea { resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+button, .lien { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); background: none; border: 0; font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+button.danger { color: var(--danger); }
+button:disabled { opacity: .5; cursor: default; }
+.etat { color: var(--second); font-size: .875rem; }
+.erreur { color: var(--danger); }
+#message { margin-top: 48px; }
+#contenu[aria-busy="true"] { opacity: .5; }
+@media (max-width: 760px) {
+  .grille, .demandes li { grid-template-columns: minmax(0, 1fr); }
+  fieldset { width: 100%; }
+  fieldset label { flex: 1; padding: 0 4px; }
+  .chiffres { grid-template-columns: 1fr 1fr; margin: 32px 0; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>
+      <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M90.77 33.45A44 44 0 1 1 7.29 60.57A5.5 5.5 0 0 1 17.72 57.18A33 33 0 0 0 80.33 36.84A5.5 5.5 0 0 1 90.77 33.45Z"/><circle cx="47.28" cy="41.63" r="15.4"/></svg>
+      Merly, tableau de bord
+    </h1>
+    <fieldset id="periode" aria-label="Période">
+      <label><input type="radio" name="jours" value="7">7 jours</label>
+      <label><input type="radio" name="jours" value="30" checked>30 jours</label>
+      <label><input type="radio" name="jours" value="90">90 jours</label>
+      <label><input type="radio" name="jours" value="365">1 an</label>
+    </fieldset>
+  </header>
+
+  <p id="message" role="status">Chargement…</p>
+
+  <main id="contenu" hidden>
+    <dl class="chiffres" id="chiffres"></dl>
+
+    <section>
+      <h2 id="titre-plot"></h2>
+      <p class="sous">Une personne qui ouvre trois pages compte trois fois : le site n’identifie pas ses visiteurs.</p>
+      <div id="plot" tabindex="0" role="group" aria-labelledby="titre-plot" aria-describedby="aide-plot"></div>
+      <p id="aide-plot" class="sous" hidden>Les flèches gauche et droite lisent les valeurs une par une.</p>
+      <p id="lu" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></p>
+      <details><summary>Voir en tableau</summary><div class="tableau"><table><thead><tr><th>Date</th><th>Pages vues</th></tr></thead><tbody id="lignes"></tbody></table></div></details>
+    </section>
+
+    <div class="grille">
+      <section><h2>De l’ouverture à la demande</h2><p class="sous">Combien de fois chaque étape a été atteinte.</p><ol class="barres" id="parcours"></ol></section>
+      <section><h2>Ce que les gens touchent</h2><p class="sous">Nombre d’actions sur le site.</p><ul class="barres" id="gestes"></ul></section>
+      <section><h2>Pages vues, par page</h2><ul class="barres" id="pages"></ul></section>
+      <section><h2>Pages vues, par écran</h2><ul class="barres" id="ecrans"></ul></section>
+    </div>
+
+    <section>
+      <h2>Demandes d’accès</h2>
+      <p class="sous" id="compte"></p>
+      <ul class="demandes" id="demandes"></ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const nombre = new Intl.NumberFormat('fr-FR');
+const date = (iso, o) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...o }).format(new Date(iso + 'T12:00:00Z'));
+
+/** Crée un élément. Le texte passe toujours par textContent : ce que les visiteurs écrivent n'est jamais du HTML. */
+function el(tag, props, ...enfants) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...enfants);
+  return n;
+}
+function svg(tag, attributs, texte) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attributs).forEach(([k, v]) => n.setAttribute(k, v));
+  if (texte) n.textContent = texte;
+  return n;
+}
+const appel = (fonction, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fonction](...args));
+
+const ETAPES = [['acces-ouvert', 'Fenêtre ouverte'], ['acces-etape-2', 'Question 2'], ['acces-etape-3', 'Question 3'], ['acces-etape-4', 'Question 4'], ['acces-envoye', 'Demande envoyée']];
+const GESTES = [['commencer', 'Commencer sur WhatsApp'], ['acces-menu', 'Demander un accès, menu'], ['acces-bas', 'Demander un accès, bas de page'], ['question', 'Question posée'], ['ecrire', 'Écrivez-lui'], ['whatsapp', 'WhatsApp ouvert'], ['musique', 'Musique lancée']];
+const NOMS = { '/': 'Accueil', '/documentation': 'Documentation', '/changelog': 'Nouveautés', '/usage': 'Usage responsable', '/confidentialite': 'Confidentialité', '/conditions': 'Conditions', '/credits': 'Crédits', mobile: 'Téléphone', tablette: 'Tablette', bureau: 'Ordinateur' };
+
+let groupes = [];
+let choisi = -1;
+let demande = 0;
+
+/** 7 et 30 jours : par jour. 90 jours : par semaine. Un an : par mois. */
+function grouper(parJour) {
+  const n = parJour.length;
+  if (n <= 30) return parJour.map(([j, v]) => ({ court: date(j, { day: 'numeric', month: 'short' }), long: date(j, { weekday: 'long', day: 'numeric', month: 'long' }), v }));
+  const g = new Map();
+  parJour.forEach(([j, v], i) => {
+    const cle = n > 90 ? j.slice(0, 7) : Math.floor((i + (7 - (n % 7)) % 7) / 7);
+    if (!g.has(cle)) g.set(cle, { court: date(j, n > 90 ? { month: 'short' } : { day: 'numeric', month: 'short' }), long: n > 90 ? date(j, { month: 'long', year: 'numeric' }) : 'Semaine du ' + date(j, { day: 'numeric', month: 'long' }), v: 0 });
+    g.get(cle).v += v;
+  });
+  return [...g.values()];
+}
+
+function dessiner() {
+  const plot = $('plot');
+  const largeur = plot.clientWidth;
+  if (!largeur || !groupes.length) return;
+  const H = 240, bas = 28, gauche = 40;
+  const max = Math.max(...groupes.map((g) => g.v));
+  const brut = Math.max(max, 1) / 4;
+  const dix = 10 ** Math.floor(Math.log10(brut));
+  const pas = Math.max(1, [1, 2, 2.5, 5, 10].map((k) => k * dix).find((k) => k >= brut && (k >= 1 ? Number.isInteger(k) : true)));
+  const haut = pas * Math.max(1, Math.ceil(max / pas));
+  const y = (v) => H - bas - (v / haut) * (H - bas - 12);
+  const bande = (largeur - gauche) / groupes.length;
+  const w = Math.min(24, Math.max(2, bande - 2));
+  const s = svg('svg', { 'aria-hidden': 'true' });
+  for (let v = 0; v <= haut; v += pas) {
+    s.append(svg('line', { class: 'trait', x1: gauche, x2: largeur, y1: y(v), y2: y(v) }), svg('text', { x: gauche - 10, y: y(v) + 4, 'text-anchor': 'end' }, nombre.format(v)));
+  }
+  const saut = Math.ceil(56 / bande);
+  groupes.forEach((d, i) => {
+    const x = gauche + bande * i;
+    const g = svg('g', {});
+    g.append(svg('rect', { class: 'cible', x, y: 0, width: bande, height: H - bas }));
+    if (d.v > 0) {
+      const t = y(d.v), a = x + (bande - w) / 2, r = Math.min(4, w / 2, H - bas - t);
+      g.append(svg('path', { class: 'col', d: `M${a} ${H - bas}V${t + r}Q${a} ${t} ${a + r} ${t}H${a + w - r}Q${a + w} ${t} ${a + w} ${t + r}V${H - bas}Z` }));
+    }
+    // Les étiquettes partent de la fin : la date du jour est toujours écrite.
+    if ((groupes.length - 1 - i) % saut === 0) g.append(svg('text', { x: Math.min(x + bande / 2, largeur - 20), y: H - 6, 'text-anchor': 'middle' }, d.court));
+    g.addEventListener('pointerenter', () => montrer(i));
+    s.append(g);
+  });
+  plot.replaceChildren(s);
+  choisi = -1;
+}
+
+function montrer(i, dire) {
+  const plot = $('plot');
+  plot.querySelector('.bulle')?.remove();
+  plot.querySelectorAll('g').forEach((g, k) => g.classList.toggle('actif', k === i));
+  choisi = i;
+  if (i < 0) return;
+  const { long, v } = groupes[i];
+  const valeur = `${nombre.format(v)} ${v > 1 ? 'pages vues' : 'page vue'}`;
+  const b = el('div', { className: 'bulle' }, el('b', { textContent: valeur }), ` · ${long}`);
+  plot.append(b);
+  const bande = (plot.clientWidth - 40) / groupes.length;
+  const demi = b.offsetWidth / 2;
+  b.style.left = `${Math.max(demi, Math.min(plot.clientWidth - demi, 40 + bande * (i + 0.5)))}px`;
+  if (dire) $('lu').textContent = `${long} : ${valeur}`;
+}
+$('plot').addEventListener('pointerleave', () => montrer(-1));
+$('plot').addEventListener('blur', () => montrer(-1));
+$('plot').addEventListener('keydown', (e) => {
+  const pas = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!pas) return;
+  e.preventDefault();
+  montrer(choisi < 0 ? groupes.length - 1 : Math.max(0, Math.min(groupes.length - 1, choisi + pas)), true);
+});
+new ResizeObserver(dessiner).observe($('plot'));
+
+function barres(id, lignes, base) {
+  const max = Math.max(...lignes.map((l) => l[1]), 1);
+  $(id).replaceChildren(...lignes.map(([nom, v]) => {
+    const barre = el('i');
+    barre.style.width = `${(v / max) * 60}%`;
+    const d = el('div', {}, barre, nombre.format(v));
+    if (base) d.append(el('small', { textContent: `${Math.round((v / base) * 100)} %` }));
+    return el('li', {}, el('span', { textContent: nom }), d);
+  }));
+}
+function vide(id, texte) {
+  $(id).replaceChildren(el('li', {}, el('span', { className: 'sous', textContent: texte })));
+}
+
+function carte(d, statuts) {
+  const nom = `${d.prenom} ${d.nom}`;
+  const badge = el('span', { textContent: d.statut });
+  const statut = el('select', {}, ...statuts.map((s) => el('option', { value: s, textContent: s, selected: s === d.statut })));
+  const notes = el('textarea', { rows: 2, maxLength: 500, value: d.notes });
+  const etat = el('span', { className: 'etat' });
+  etat.setAttribute('role', 'status');
+  const erreur = (texte) => { etat.className = 'etat erreur'; etat.textContent = texte; };
+
+  const garder = async () => {
+    etat.className = 'etat';
+    etat.textContent = 'Enregistrement…';
+    try {
+      await appel('suivre', d.id, statut.value, notes.value);
+      d.statut = badge.textContent = statut.value;
+      d.notes = notes.value;
+      etat.textContent = 'Enregistré';
+      compter();
+    } catch {
+      erreur('Pas enregistré. Réessayez.');
+    }
+  };
+  statut.addEventListener('change', garder);
+  notes.addEventListener('change', garder);
+
+  const supprimer = el('button', { type: 'button', className: 'danger', textContent: 'Effacer' });
+  const retour = () => { supprimer.textContent = 'Effacer'; };
+  supprimer.addEventListener('blur', retour);
+  supprimer.addEventListener('click', async () => {
+    if (supprimer.textContent === 'Effacer') { supprimer.textContent = 'Effacer pour toujours ?'; return; }
+    supprimer.disabled = true;
+    try {
+      await appel('effacer', d.id);
+      vue.demandes = vue.demandes.filter((x) => x !== d);
+      vue.total -= 1;
+      li.remove();
+      compter();
+    } catch {
+      supprimer.disabled = false;
+      retour();
+      erreur('Pas effacée. Réessayez.');
+    }
+  });
+
+  const li = el('li', {},
+    el('div', {},
+      el('h3', { textContent: nom }, badge),
+      el('p', { className: 'sous', textContent: date(d.date, { day: 'numeric', month: 'long', year: 'numeric' }) }),
+      el('p', { textContent: `${d.occupation}${d.precision ? `, ${d.precision}` : ''}` }),
+      el('p', { textContent: `Aimerait : ${d.envies || 'à voir'}` }),
+      el('div', { className: 'actions' }, el('a', { className: 'lien', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent('Votre demande d’accès à Merly')}`, textContent: d.email }), supprimer)),
+    el('div', { className: 'suivi' }, el('label', {}, 'Statut', statut), el('label', {}, 'Notes, pour vous seul', notes), etat));
+  return li;
+}
+
+let vue;
+function compter() {
+  const nouvelles = vue.demandes.filter((d) => d.statut === 'nouveau').length;
+  $('nouvelles').textContent = nombre.format(nouvelles);
+  $('compte').textContent = vue.total ? `${nombre.format(vue.total)} au total, les plus récentes d’abord${vue.total > vue.demandes.length ? `. Les ${vue.demandes.length} dernières sont ici, les autres dans le tableur` : ''}.` : 'Aucune demande pour l’instant. Un e-mail vous préviendra à la première.';
+}
+
+function afficher(d) {
+  vue = d;
+  const e = (k) => d.evenements[k] || 0;
+  const vues = d.parJour.reduce((s, [, v]) => s + v, 0);
+  $('chiffres').replaceChildren(...[['Nouvelles demandes à lire', 0, 'nouvelles'], ['Demandes envoyées', e('acces-envoye')], ['Questions posées', e('question')], ['Pages vues', vues]].map(([nom, v, id]) => el('div', {}, el('dt', { textContent: nom }), el('dd', { textContent: nombre.format(v), id: id || '' }))));
+  const n = d.parJour.length;
+  $('titre-plot').textContent = `Pages vues par ${n <= 30 ? 'jour' : n <= 90 ? 'semaine' : 'mois'}`;
+  groupes = grouper(d.parJour);
+  dessiner();
+  $('lignes').replaceChildren(...groupes.slice().reverse().map((g) => el('tr', {}, el('td', { textContent: g.long }), el('td', { textContent: nombre.format(g.v) }))));
+
+  const ouvert = e('acces-ouvert');
+  ouvert ? barres('parcours', ETAPES.map(([k, nom]) => [nom, e(k)]), ouvert) : vide('parcours', 'Personne n’a ouvert la fenêtre sur cette période.');
+  const trie = (o) => Object.entries(o).map(([k, v]) => [NOMS[k] || k, v]).sort((a, b) => b[1] - a[1]);
+  const gestes = GESTES.map(([k, nom]) => [nom, e(k)]).filter((g) => g[1]).sort((a, b) => b[1] - a[1]);
+  gestes.length ? barres('gestes', gestes) : vide('gestes', 'Aucune action sur cette période.');
+  ['pages', 'ecrans'].forEach((k) => (vues ? barres(k, trie(d[k])) : vide(k, 'Aucune visite sur cette période.')));
+
+  $('demandes').replaceChildren(...d.demandes.map((x) => carte(x, d.statuts)));
+  compter();
+}
+
+async function charger() {
+  const moi = ++demande;
+  $('contenu').setAttribute('aria-busy', 'true');
+  try {
+    const d = await appel('donnees', Number(document.querySelector('[name=jours]:checked').value));
+    // Une réponse plus ancienne que le dernier choix ne remplace pas la bonne.
+    if (moi !== demande) return;
+    $('message').hidden = true;
+    $('contenu').hidden = false;
+    afficher(d);
+  } catch {
+    if (moi !== demande) return;
+    $('message').hidden = false;
+    const encore = el('button', { type: 'button', textContent: 'Réessayer' });
+    encore.addEventListener('click', charger);
+    $('message').replaceChildren('Les données ne sont pas arrivées. ', encore);
+  }
+  $('contenu').setAttribute('aria-busy', 'false');
+}
+$('periode').addEventListener('change', charger);
+charger();
+</script>
+</body>
+</html>

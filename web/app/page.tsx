@@ -1,23 +1,18 @@
-import { Faq } from "./_landing/Faq";
-import { Footer } from "./_landing/Footer";
-import { Header } from "./_landing/Header";
+import type { Metadata } from "next";
+import { Charge } from "./_landing/Charge";
 import { Hero } from "./_landing/Hero";
+import { Questions } from "./_landing/Questions";
 import { Ways } from "./_landing/Ways";
-import styles from "./page.module.css";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (
     <>
-      <a href="#contenu" className={styles.skip}>
-        Aller au contenu
-      </a>
-      <Header />
-      <main id="contenu">
-        <Hero />
-        <Ways />
-        <Faq />
-      </main>
-      <Footer />
+      <Charge />
+      <Hero />
+      <Ways />
+      <Questions />
     </>
   );
 }

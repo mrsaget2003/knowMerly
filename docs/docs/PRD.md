@@ -21,6 +21,9 @@ Deux adultes, pour usage personnel.
 ## Hors pilote
 Kreyòl (v2), Claude, ChatGPT, Qwen, abonnement, recherche de livres sur le web (sources légales seulement), R2, messages vocaux.
 
+## Après la v1
+La v1 est sur WhatsApp. Ensuite : une application mobile avec Expo. Domaine prévu : knowmerly.com.
+
 ## Ordre de livraison (tout est en v1)
 1. Conversation et bibliothèque. 2. Mémoire et rappels. 3. Tableau de bord admin.
 

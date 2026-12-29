@@ -1,0 +1,47 @@
+{
+  "documentation": {
+    "file": "documentation.md",
+    "title": "Documentation",
+    "intro": "Merly est une confidente IA sur WhatsApp. Elle est en construction : cette page décrit ce que fera la première version, et ce qui existe déjà.",
+    "description": "Comment rejoindre le pilote de Merly, ce que vous pourrez lui demander, ses commandes et la façon d’aider le projet.",
+    "icons": ["history", "hand-shake", "chat-round-dots", "code-square", "volume-loud", "hand-heart"]
+  },
+  "changelog": {
+    "file": "changelog.md",
+    "title": "Nouveautés",
+    "intro": "Ce qui a changé, et ce qui vient ensuite.",
+    "description": "Ce qui a changé dans Merly, et ce qui vient ensuite.",
+    "icons": ["star-fall", "history"]
+  },
+  "usage": {
+    "file": "usage.md",
+    "title": "Usage responsable",
+    "intro": "Merly est une IA. Elle peut écouter et aider à y voir clair, mais elle a des limites. Les voici.",
+    "description": "Ce que Merly est, ce qu’elle n’est pas, où trouver de l’aide et ce qu’il ne faut pas lui demander.",
+    "date": "29 décembre 2026",
+    "icons": ["heart-shine", "shield-check", "close-circle", "user-id", "smile-circle", "letter"]
+  },
+  "confidentialite": {
+    "file": "confidentialite.md",
+    "title": "Confidentialité",
+    "intro": "Ce que ce site reçoit, où cela va, combien de temps, et comment tout effacer.",
+    "description": "Ce que ce site et Merly reçoivent, où cela va, combien de temps, et comment tout effacer.",
+    "date": "29 décembre 2026",
+    "icons": ["user-id", "hand-shake", "question-circle", "shield-check", "lock-keyhole-minimalistic", "document-text", "chat-round-line", "letter"]
+  },
+  "conditions": {
+    "file": "conditions.md",
+    "title": "Conditions",
+    "intro": "Les règles de ce site et du pilote, en langage simple.",
+    "description": "Les conditions d’utilisation de ce site et du pilote de Merly.",
+    "date": "29 décembre 2026",
+    "icons": ["document-text", "hand-shake", "shield-check", "question-circle", "code-square", "lock-keyhole-minimalistic", "letter"]
+  },
+  "credits": {
+    "file": "credits.md",
+    "title": "Crédits",
+    "intro": "Merly s’appuie sur le travail d’autres personnes. Merci à elles.",
+    "description": "Les personnes et les projets derrière la musique, les photos, les icônes et les polices du site de Merly.",
+    "icons": ["user-id", "play", "star-fall", "smile-circle", "document-text", "code-square", "shield-check"]
+  }
+}
