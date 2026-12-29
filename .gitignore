@@ -17,6 +17,9 @@ node_modules/
 .next/
 .vercel/
 
+# Captures de test
+.playwright-mcp/
+
 # Système
 .DS_Store
 Thumbs.db
@@ -26,8 +29,11 @@ public/fonts/**/*.ttf
 public/fonts/**/*.otf
 
 # Claude Code : seuls les skills propres à Merly sont versionnés.
-# Les autres sont des copies tierces ou viennent d'autres projets.
+# Les autres sont installés en local depuis .claude/skills-sources.json.
 .claude/*
+!.claude/settings.json
+!.claude/skills-sources.json
+!.claude/hooks/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/knowmerly-*/
