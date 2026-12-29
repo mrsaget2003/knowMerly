@@ -22,6 +22,6 @@ Dans le dépôt (issues, pull requests, commentaires), dans les échanges privé
 
 ## Signaler un problème
 
-Écrivez à [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com) avec ce qui s'est passé, où et quand. Le signalement reste confidentiel et ne vous sera jamais reproché s'il est fait de bonne foi.
+Écrivez à [mrsaget2003](mailto:mrsaget2003.dev@gmail.com) avec ce qui s'est passé, où et quand. Le signalement reste confidentiel et ne vous sera jamais reproché s'il est fait de bonne foi.
 
 Selon la gravité, la réponse peut être un rappel privé, un avertissement, une suspension temporaire ou une exclusion définitive du projet.

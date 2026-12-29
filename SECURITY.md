@@ -4,7 +4,7 @@ Merly traite des conversations personnelles. Merci de signaler toute faille en p
 
 ## Signaler une faille
 
-**N'ouvrez pas d'issue publique.** Écrivez à [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com) avec l'objet `[SECURITE] Merly` et :
+**N'ouvrez pas d'issue publique.** Écrivez à [mrsaget2003](mailto:mrsaget2003.dev@gmail.com) avec l'objet `[SECURITE] Merly` et :
 
 - la partie touchée (API, site, webhook, base de données…) ;
 - les étapes pour reproduire le problème ;
