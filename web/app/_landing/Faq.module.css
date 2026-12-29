@@ -1,23 +1,86 @@
+.columns {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 72px;
+  padding-block: 96px 160px;
+}
+
+.aside h2 {
+  max-width: 9em;
+  font-size: clamp(2.4rem, 1.3rem + 3vw, 3.75rem);
+  letter-spacing: -0.025em;
+}
+
+.aside p {
+  max-width: 28em;
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.aside .limits {
+  font-size: 1rem;
+}
+
+.limits a {
+  color: var(--text);
+}
+
+/* Rendu Blender : une image fixe, recouverte par la séquence quand elle est chargée. */
+.creux {
+  position: relative;
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+  margin: 8px 0 0 -24px;
+}
+
+.creux img,
+.creux canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.creux canvas {
+  opacity: 0;
+}
+
+.creux canvas[data-ready] {
+  opacity: 1;
+}
+
+.creux:has(canvas[data-ready]) img {
+  visibility: hidden;
+}
+
 .chat {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .log {
+  flex: 1;
+  min-height: 330px;
+}
+
+.exchange {
   display: grid;
-  gap: 12px;
-  min-height: 250px;
-  align-content: start;
+  gap: 14px;
 }
 
 .question {
   justify-self: end;
   max-width: 85%;
-  padding: 12px 18px;
+  padding: 14px 20px;
   color: var(--on-accent);
   background: var(--accent);
-  border-radius: 18px 18px 4px;
+  border-radius: 24px 24px 6px;
+  font-size: 1.125rem;
   overflow-wrap: anywhere;
-  animation: say 0.35s var(--ease);
+  transform-origin: 100% 100%;
 }
 
 .answer {
@@ -25,48 +88,75 @@
   align-items: flex-end;
   gap: 12px;
   max-width: 94%;
-  animation: say 0.45s 0.12s var(--ease) both;
 }
 
-.answer p {
-  padding: 16px 20px;
-  background: var(--surface);
-  border-radius: 18px 18px 18px 4px;
-  font-size: 1.0625rem;
-  line-height: 1.55;
+.bubble {
+  position: relative;
+  padding: 20px 24px;
+  background: light-dark(#ecf3f7, #1a2a32);
+  border-radius: 24px 24px 24px 6px;
+  font-size: 1.125rem;
+  line-height: 1.6;
   overflow-wrap: anywhere;
+}
+
+.mot {
+  display: inline-block;
+}
+
+.points {
+  position: absolute;
+  top: 30px;
+  left: 24px;
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+}
+
+.points i {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: wait 1s infinite ease-in-out;
+}
+
+.points i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.points i:nth-child(3) {
+  animation-delay: 0.28s;
 }
 
 .avatar {
   flex: none;
-  width: 28px;
+  width: 32px;
   color: var(--accent);
-}
-
-.label {
-  margin: 24px 0 12px;
-  padding-top: 24px;
-  color: var(--text-secondary);
-  border-top: 1px solid var(--line-strong);
-  font-size: 0.875rem;
 }
 
 .list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 32px;
   list-style: none;
 }
 
 .list button {
-  min-height: 44px;
-  padding: 8px 16px;
+  min-height: 48px;
+  padding: 8px 18px;
   color: var(--text);
   background: none;
   border: 1px solid var(--line-strong);
-  border-radius: 22px;
+  border-radius: 24px;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, scale 0.16s ease-out;
+}
+
+.list button:active {
+  scale: 0.97;
 }
 
 .list button:hover,
@@ -79,20 +169,18 @@
 }
 
 .form {
-  display: flex;
-  gap: 8px;
-  margin-top: 24px;
+  position: relative;
+  margin-top: 16px;
 }
 
 .form input {
-  flex: 1;
-  min-width: 0;
-  height: 48px;
-  padding-inline: 20px;
+  width: 100%;
+  height: 60px;
+  padding: 0 68px 0 24px;
   color: var(--text);
-  background: var(--surface);
+  background: var(--background);
   border: 1px solid var(--text-secondary);
-  border-radius: 24px;
+  border-radius: 30px;
 }
 
 .form input::placeholder {
@@ -101,7 +189,9 @@
 }
 
 .form button {
-  flex: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
   width: 48px;
   height: 48px;
   display: grid;
@@ -111,6 +201,11 @@
   border: 0;
   border-radius: 50%;
   cursor: pointer;
+  transition: scale 0.16s ease-out;
+}
+
+.form button:active {
+  scale: 0.94;
 }
 
 .note {
@@ -119,9 +214,30 @@
   font-size: 0.875rem;
 }
 
-@keyframes say {
-  from {
-    opacity: 0;
-    translate: 0 10px;
+@keyframes wait {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 -5px;
+  }
+}
+
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 48px;
+    padding: 64px 16px 112px;
+  }
+
+  .creux {
+    width: min(100%, 340px);
+    margin-inline: auto;
+  }
+
+  .log {
+    min-height: 400px;
   }
 }

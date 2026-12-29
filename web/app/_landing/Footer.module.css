@@ -1,16 +1,28 @@
+/* La page finit à la nuit tombée, dans les deux thèmes. */
 .footer {
-  overflow: clip;
+  color-scheme: dark;
+  --section: #0b1a21;
+  --text: #fafafa;
+  --text-secondary: #b9cbd4;
+  --accent: #7cc4e8;
+  --on-accent: #0a0a0a;
+  --line: #fafafa1f;
+  --line-strong: #fafafa33;
+  color: var(--text);
 }
 
 .top {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   gap: 48px;
-  padding-block: 96px 48px;
+  padding-block: 96px 0;
 }
 
 .start h2 {
-  font-size: clamp(2.6rem, 1.4rem + 4.2vw, 4.5rem);
+  font-size: clamp(2.6rem, 1.4rem + 4.2vw, 4.75rem);
+  letter-spacing: -0.025em;
 }
 
 .start p {
@@ -37,7 +49,7 @@
 .top li a {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   text-decoration: none;
 }
 
@@ -45,57 +57,114 @@
   text-decoration: underline;
 }
 
-.small {
-  margin-top: 24px;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-}
-
+/* Le paysage déborde vers le haut, sous le texte, pour ne pas couper la lueur. */
 .land {
   position: relative;
-  height: clamp(300px, 32vw, 480px);
-  color: var(--accent);
+  height: clamp(720px, 80vw, 1300px);
+  margin-top: max(-30vw, -480px);
+  overflow: clip;
+  pointer-events: none;
 }
 
-.near,
-.far {
+.view {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
+  inset: auto 0 0;
+  height: clamp(420px, 50vw, 820px);
 }
 
-.far {
-  opacity: 0.6;
+.ridge {
+  position: absolute;
+  inset: 10% -4% auto;
+  aspect-ratio: 2400 / 1602;
+  background: url("/images/plan1-nuit.webp") 0 0 / 100% 100% no-repeat;
+  opacity: 0.55;
+}
+
+.sun {
+  --d: clamp(80px, 11vw, 180px);
+  position: absolute;
+  top: -3%;
+  left: 82%;
+  width: var(--d);
+  height: var(--d);
+  background: #eaf6fc;
+  border-radius: 50%;
+}
+
+.sun::before {
+  content: "";
+  position: absolute;
+  inset: -170%;
+  background: radial-gradient(closest-side, #a6daf36b, #a6daf300);
+  border-radius: 50%;
 }
 
 .giant {
   position: absolute;
-  inset: 4% 0 auto;
-  color: var(--text);
-  font: 400 clamp(4rem, 17vw, 17rem) / 1 var(--font-title), Georgia, serif;
-  letter-spacing: -0.03em;
+  inset: 13% 0 auto;
+  font: 400 clamp(4.5rem, 21.5vw, 26rem) / 1.05 var(--font-title), Georgia, serif;
+  letter-spacing: -0.05em;
   text-align: center;
   white-space: nowrap;
-  translate: 0 calc((1 - var(--p, 1)) * 60%);
 }
 
-@media (max-width: 720px) {
+.giant span {
+  display: inline-block;
+  transform-origin: 0 100%;
+  will-change: transform;
+}
+
+.flowers {
+  --w: max(104%, 760px);
+  position: absolute;
+  top: 40%;
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  aspect-ratio: 1700 / 872;
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+
+.flowers > div {
+  position: absolute;
+  inset: 0;
+  background: url("/images/fleurs.webp") 0 0 / 100% 100% no-repeat;
+  transform-origin: 50% 70%;
+}
+
+@media (max-width: 900px) {
   .top {
     flex-direction: column;
-    padding: 64px 16px 32px;
+    padding: 64px 16px 0;
   }
 
   .top nav {
     text-align: left;
   }
 
-  .top li a {
-    min-height: 44px;
+  .land {
+    margin-top: -300px;
+  }
+
+  .sun {
+    left: 72%;
+    top: 2%;
+  }
+
+  .ridge {
+    inset: 24% -60% auto -30%;
+    background-image: url("/images/plan1-nuit-s.webp");
   }
 
   .giant {
-    top: 16%;
+    top: 27%;
+  }
+
+  .flowers {
+    top: 36%;
+  }
+
+  .flowers > div {
+    background-image: url("/images/fleurs-s.webp");
   }
 }

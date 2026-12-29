@@ -9,7 +9,7 @@
 | Section teintée (accueil) | #10232E | #DCEAF3 |
 | Texte sur accent | #0A0A0A | #FFFFFF |
 
-Fraunces pour les titres, General Sans pour le texte (fichiers WOFF2 dans public/fonts/, copies des versions variables pour le site dans web/app/fonts/). Rayons 8 et 12 px, zones tactiles 44 px, contraste 4,5:1, ni ombres ni dégradés. Le thème suit l'appareil ; le site permet d'en choisir un autre.
+Fraunces pour les titres, General Sans pour le texte (fichiers WOFF2 dans public/fonts/, copies des versions variables pour le site dans web/app/fonts/). Rayons 8 et 12 px, zones tactiles 44 px, contraste 4,5:1, ni ombres ni dégradés dans l'interface. Seules exceptions, dans les scènes en photo de la page d'accueil : le ciel et la lueur de la lumière. Le thème suit l'appareil ; le site permet d'en choisir un autre.
 Sur WhatsApp, l'identité passe par le nom, la photo et la voix.
 
 ## Logo : « Le creux »

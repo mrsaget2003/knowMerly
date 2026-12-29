@@ -8,10 +8,8 @@ import { setPref, usePref } from "./prefs";
 import styles from "./Header.module.css";
 
 const links = [
-  ["#quotidien", "Au quotidien"],
   ["#facons", "Trois façons"],
-  ["#limites", "Ses limites"],
-  ["#questions", "Questions"],
+  ["#questions", "Questions et limites"],
 ] as const;
 
 export function Header() {

@@ -13,4 +13,15 @@ Merly est créé et maintenu par **mrsaget2003** : [Email me](mailto:mrsaget2003
 Les polices ont été converties en WOFF2, sans autre modification.
 General Sans © 2017-2021 Indian Type Foundry, tous droits réservés. « General » est une marque d'Indian Type Foundry. Pour l'utiliser dans un autre projet, téléchargez-la sur [Fontshare](https://www.fontshare.com/fonts/general-sans).
 
+## Photos
+
+| Photo | Emplacement | Auteur | Licence |
+|---|---|---|---|
+| [Montagnes bleues en plans successifs](https://unsplash.com/photos/panoramic-photography-of-mountains-kKvQJ6rK6S4) | `public/images/assets/montagnes-shurshu.jpg`, `web/public/images/plan*` | [Shur Shu](https://unsplash.com/@shurshu) | [Unsplash](https://unsplash.com/license) |
+| [Champ de fleurs sauvages](https://unsplash.com/photos/field-of-wildflowers-under-a-clear-blue-sky-yqOFu37BqZY) | `public/images/assets/fleurs-spencer-demera.jpg`, `web/public/images/fleurs*` | [Spencer DeMera](https://unsplash.com/@spencer_demera) | [Unsplash](https://unsplash.com/license) |
+
+Les photos ont été détourées et recolorées. La séquence `web/public/images/creux/` est un rendu Blender original.
+
+GSAP est utilisé sous sa [licence standard gratuite](https://gsap.com/standard-license).
+
 Les dépendances Rust et npm gardent leurs propres licences.

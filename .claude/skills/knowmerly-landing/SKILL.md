@@ -25,21 +25,20 @@ Adresse : `NEXT_PUBLIC_SITE_URL`, par défaut `https://knowmerly.netlify.app`.
 
 ## Page actuelle
 
-Composition et rythme inspirés de savvia.studio (choix du créateur). Code, textes et dessins sont ceux de Merly : ne jamais reprendre les siens. Composants dans `web/app/_landing/`.
+Quatre sections, pas plus. Le rythme et trois compositions viennent de savvia.studio, la montagne derrière le produit et la barre en pastille de bondapp.io, le téléphone dans le paysage de corridoradvisors.com (choix du créateur). Code, textes et images sont ceux de Merly : ne jamais reprendre les leurs. Composants dans `web/app/_landing/`.
 
 | Section | Composant | Idée |
 |---|---|---|
-| Entrée | `Intro` | « Tracez un cercle. », une fois par visite, toujours possible à passer |
-| Hero | `HeroTree` | L'arbre dont les branches tiennent la lumière du logo ; racines au défilement |
-| Scène | `Scene` | On recule de l'écran du téléphone à la fenêtre sur les mornes ; conversation d'exemple |
-| Phrases et schéma | `Statements`, `Diagram` | Quatre phrases, puis six exemples à choisir |
-| Au quotidien | `Gallery` | Six cartes décalées et trois faits |
-| Trois façons | `Ways` | Écouter, Retrouver, Rappeler |
-| Limites | `page.tsx` | Le logo annoté, ce que Merly ne remplace pas, lignes d'aide |
-| Questions | `Faq` | Réponses écrites à l'avance, recherche dans le navigateur |
-| Fin | `Footer`, `Hills` | Contact, liens, mornes tramés |
+| Hero | `Hero` | Une lumière posée dans le creux d'une crête : c'est le logo. Au défilement, la caméra avance dans la vallée, le téléphone se lève derrière la colline et la conversation d'exemple s'écrit |
+| Trois façons | `Ways` | Accordéon à gauche, liste à coches à droite, filets et croix |
+| Questions et limites | `Faq`, `Creux` | Réponses écrites à l'avance en conversation ; le logo en 3D (ce qui pèse tombe, la courbe le retient, il s'allège) ; limites et lignes d'aide |
+| Fin | `Footer` | Nuit dans les deux thèmes, « Écrivez-lui » se lève derrière les fleurs |
 
-L'arbre se redessine avec `node scripts/generate-tree.mjs` dans `web/`.
+## Images
+
+- Vraies photos libres (Unsplash, Pexels), jamais de paysage dessiné en code. Auteur et licence dans `CREDITS.md`.
+- `scripts/plans.py` découpe les photos en plans détourés et les met aux bleus de Merly, version jour et version nuit. `scripts/creux.blender.py` rend la séquence 3D. Les commandes sont en tête de chaque fichier.
+- Originaux dans `public/images/assets/`, fichiers servis dans `web/public/images/` (version `-s` sous 900 px).
 
 ## Hero
 
@@ -49,9 +48,10 @@ L'arbre se redessine avec `node scripts/generate-tree.mjs` dans `web/`.
 
 ## Mouvement
 
-- `data-motion="off"` (réglage de l'appareil ou bouton de la barre) coupe tout : pas d'entrée, scène fixe, arbre complet.
-- Le défilement reste celui du navigateur. Une seule scène épinglée.
-- Les cartes ne bougent qu'au survol. Pas de curseur personnalisé, pas de son.
+- GSAP et ScrollTrigger, importés depuis `_landing/gsap.ts`, sont la seule bibliothèque de mouvement. L'arrivée du hero est en CSS, pour ne pas attendre le JavaScript.
+- `data-motion="off"` (réglage de l'appareil ou bouton de la barre) : page courte, sans scène épinglée, tout le contenu visible.
+- Le défilement reste celui du navigateur. Une seule scène épinglée, en `position: sticky`.
+- `transform` et `opacity` seulement. Pas de curseur personnalisé, pas de son.
 
 ## Mise en page
 

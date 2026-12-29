@@ -2,15 +2,12 @@
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
-  transition: translate 0.35s var(--ease), background-color 0.2s;
-}
-
-.header[data-floating] {
-  background: var(--background);
+  transition: translate 0.35s var(--ease);
+  pointer-events: none;
 }
 
 .header[data-hidden]:not(:focus-within) {
-  translate: 0 -100%;
+  translate: 0 calc(-100% - 12px);
 }
 
 .bar {
@@ -21,6 +18,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.bar > * {
+  pointer-events: auto;
+}
+
+/* Au-delà du haut de page, la barre devient une pastille qui flotte sur l'image. */
+.header[data-floating] .bar {
+  width: min(560px, 100vw - 32px);
+  height: 60px;
+  margin-top: 12px;
+  padding-inline: 24px;
+  background: var(--background);
+  border: 1px solid var(--line-strong);
+  border-radius: 30px;
+  pointer-events: auto;
 }
 
 .logo {
