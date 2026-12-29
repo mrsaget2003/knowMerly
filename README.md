@@ -18,7 +18,7 @@ Le projet démarre : l'API expose seulement `GET /health` et le site est une pag
 
 ## Démarrer
 
-Il faut [Rust stable](https://rustup.rs), Node.js 20.9 ou plus et une base PostgreSQL. Sous Windows, Rust demande aussi les « Build Tools for Visual Studio » (C++).
+Il faut Rust stable ([guide d'installation](docs/docs/INSTALL_RUST.md)), Node.js 20.9 ou plus et une base PostgreSQL.
 
 ### API
 
@@ -56,6 +56,6 @@ Faille de sécurité : [SECURITY.md](SECURITY.md), jamais d'issue publique.
 
 ## Licence
 
-Code consultable, tous droits réservés : voir [LICENSE](LICENSE). Éléments de tiers : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Code consultable, tous droits réservés : voir [LICENSE](LICENSE). Éléments de tiers : [CREDITS.md](CREDITS.md).
 
 Merly est une IA. Elle ne remplace ni un professionnel de santé, ni un service d'urgence.

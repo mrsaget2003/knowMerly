@@ -21,6 +21,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# General Sans : la licence Fontshare (ITF FFL) interdit de redistribuer
-# les fichiers dans un dépôt public. À garder en local.
-public/fonts/GeneralSans_Complete/
+# Polices : seuls les WOFF2 sont versionnés, les originaux restent en local
+public/fonts/**/*.ttf
+public/fonts/**/*.otf
