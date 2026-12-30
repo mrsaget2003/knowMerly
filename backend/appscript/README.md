@@ -33,6 +33,14 @@ Sans cette adresse, le site marche quand même : la demande d'accès prépare un
 - Envoyer une demande depuis le site : elle apparaît dans le tableur, et deux e-mails partent : un pour vous, un pour la personne.
 - Ouvrir l'adresse « Tableau de bord » : la demande y est.
 
+## Lire le tableau de bord
+
+- **En haut, ce qui attend.** Un point posé dans le creux du logo est une demande à lire. À côté, l'état des réponses de Merly sur le site, ces 7 derniers jours.
+- **Demandes d'accès.** Filtres par statut, recherche et ordre dès six demandes. Toucher une ligne ouvre la fiche.
+- **Usage du site.** Toucher un chiffre change le graphique. Le trait montre la période d'avant ; il n'apparaît que si elle est complète. Sur un an il n'y a rien à comparer : les mesures sont gardées 12 mois.
+
+`Dashboard.html` contient la police Fraunces, réduite aux lettres du français : la longue ligne en haut du fichier est normale, il faut la copier aussi.
+
 ## Répondre aux demandes
 
 Dans le tableau de bord, « Accepter », « Mettre en attente » et « Refuser » changent le statut et ouvrent un e-mail déjà écrit. Rien ne part tout seul : relisez, puis envoyez depuis knowmerly@gmail.com. Sans numéro WhatsApp, l'e-mail d'acceptation le demande.

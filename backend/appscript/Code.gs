@@ -16,6 +16,8 @@ const EVENEMENTS = [
   'page', 'commencer', 'acces-menu', 'acces-bas', 'acces-ouvert', 'acces-etape-2', 'acces-etape-3', 'acces-etape-4',
   'acces-envoye', 'question', 'reponse', 'reponse-panne', 'reponse-limite', 'reponse-refus', 'ecrire', 'musique', 'whatsapp',
 ];
+/** Ce que le graphique du tableau de bord montre jour par jour, dans cet ordre. */
+const SUIVIS = ['page', 'question', 'acces-envoye'];
 const MOIS_GARDES = 12;
 
 /** Apps Script ne donne pas l'adresse IP : les limites sont donc communes à tous les visiteurs. [nombre, secondes] */
@@ -148,25 +150,40 @@ function donnees(jours) {
   exigerProprietaire_();
   const duree = [7, 30, 90, 365].includes(jours) ? jours : 30;
   const maintenant = Date.now();
-  const cles = Array.from({ length: duree }, (_, i) => jour_(new Date(maintenant - (duree - 1 - i) * 86400000)));
-  const parJour = Object.fromEntries(cles.map((k) => [k, 0]));
+  // La période, et avant elle la même durée pour comparer. Sur un an, rien à comparer : les mesures sont gardées 12 mois.
+  const recul = duree === 365 ? duree : duree * 2;
+  const cles = Array.from({ length: recul }, (_, i) => jour_(new Date(maintenant - (recul - 1 - i) * 86400000)));
+  const parJour = Object.fromEntries(cles.map((k) => [k, SUIVIS.map(() => 0)]));
+  const periode = new Set(cles.slice(-duree));
+  const semaine = new Set(cles.slice(-7));
+  let premier = '';
   const evenements = {};
+  const sante = {};
   const pages = {};
   const ecrans = {};
   lire_('Mesures', MESURES).forEach((m) => {
     const cle = jour_(m.date);
+    if (!premier || cle < premier) premier = cle;
     if (!(cle in parJour)) return;
+    const suivi = SUIVIS.indexOf(m.evenement);
+    if (suivi >= 0) parJour[cle][suivi] += m.nombre;
+    if (semaine.has(cle) && String(m.evenement).startsWith('reponse')) sante[m.evenement] = (sante[m.evenement] || 0) + m.nombre;
+    if (!periode.has(cle)) return;
     evenements[m.evenement] = (evenements[m.evenement] || 0) + m.nombre;
     if (m.evenement !== 'page') return;
-    parJour[cle] += m.nombre;
     pages[m.page] = (pages[m.page] || 0) + m.nombre;
     ecrans[m.ecran] = (ecrans[m.ecran] || 0) + m.nombre;
   });
   // Une demande mise à jour remonte : l'ordre des lignes ne suffit pas.
   const demandes = lire_('Demandes', DEMANDES).reverse().sort((a, b) => (Number(new Date(b.date)) || 0) - (Number(new Date(a.date)) || 0));
+  const serie = cles.map((k) => [k, ...parJour[k]]);
   return {
-    parJour: cles.map((k) => [k, parJour[k]]),
+    parJour: serie.slice(-duree),
+    // Si la mesure a commencé en cours de route, la comparaison serait fausse.
+    avant: recul > duree && premier && premier <= cles[0] ? serie.slice(0, duree) : null,
     evenements,
+    sante,
+    tableur: SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')).getUrl(),
     pages,
     ecrans,
     statuts: STATUTS,

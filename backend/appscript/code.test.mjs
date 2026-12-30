@@ -172,6 +172,21 @@ test("les réponses du chatbot sont comptées", () => {
   assert.deepEqual(plat(m.ctx.donnees(7)).evenements, { reponse: 4, "reponse-panne": 1, "reponse-limite": 2 });
 });
 
+test("la période se compare à la précédente, seulement si elle est complète", () => {
+  const m = monde({ visiteur: "moi@exemple.test" });
+  const il_y_a = (n) => new Date(Date.now() - n * 86400000);
+  m.feuilles.Mesures.push([il_y_a(8), "/", "mobile", "page", 5], [il_y_a(8), "/", "mobile", "reponse-panne", 9], [il_y_a(0), "/", "mobile", "question", 2], [il_y_a(0), "/", "mobile", "reponse", 2]);
+  assert.equal(m.ctx.donnees(7).avant, null);
+  m.feuilles.Mesures.push([il_y_a(20), "/", "mobile", "page", 1]);
+  const d = plat(m.ctx.donnees(7));
+  assert.equal(d.avant.length, 7);
+  assert.equal(d.avant.reduce((s, j) => s + j[1], 0), 5);
+  assert.deepEqual(d.parJour[6].slice(1), [0, 2, 0]);
+  assert.deepEqual([d.evenements, d.sante, d.pages, d.tableur], [{ question: 2, reponse: 2 }, { reponse: 2 }, {}, "url"]);
+  assert.deepEqual(plat(m.ctx.donnees(30)).sante, { reponse: 2 });
+  assert.deepEqual([m.ctx.donnees(365).avant, m.ctx.donnees(365).parJour.length], [null, 365]);
+});
+
 test("le nettoyage garde les demandes acceptées et ce qui est récent", () => {
   const m = monde();
   const vieux = new Date(Date.now() - 400 * 86400000);

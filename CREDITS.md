@@ -8,7 +8,7 @@ La version lisible sur le site est dans `web/data/legal/md/credits.md` : modifie
 
 | Élément | Emplacement | Auteur | Licence |
 |---|---|---|---|
-| Fraunces | `public/fonts/Fraunces/`, `web/app/fonts/` | [The Fraunces Project Authors](https://github.com/undercasetype/Fraunces) | [SIL Open Font License 1.1](https://openfontlicense.org) |
+| Fraunces | `public/fonts/Fraunces/`, `web/app/fonts/`, `backend/appscript/Dashboard.html` | [The Fraunces Project Authors](https://github.com/undercasetype/Fraunces) | [SIL Open Font License 1.1](https://openfontlicense.org) |
 | General Sans | `public/fonts/GeneralSans_Complete/`, `web/app/fonts/` | Indian Type Foundry | [Conditions Fontshare](https://fontshare.com/terms) |
 | Icônes Solar | `public/illustrations/iconly/` | 480 Design | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 

@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <base target="_blank">
 <style>
-/* Mêmes couleurs que web/app/globals.css. Une seule teinte pour les données : une seule grandeur par graphique. */
+/* Fraunces 400, réduite aux lettres du français. SIL Open Font License 1.1, The Fraunces Project Authors.
+   Refaite avec fontTools depuis web/app/fonts/Fraunces-Variable.woff2 : opsz 72, wght 400, SOFT 0, WONK 0. */
+@font-face { font-family: Fraunces; font-weight: 400; src: url(data:font/woff2;base64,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) format('woff2'); }
+</style>
+<style>
+/* Mêmes couleurs que web/app/globals.css. Une seule teinte pour les données ; le gris est la période d'avant. */
 :root {
   color-scheme: light dark;
   --background: light-dark(#ffffff, #0a0a0a);
@@ -17,113 +22,278 @@
   --line: light-dark(#0a0a0a14, #fafafa1a);
   --line-strong: light-dark(#0a0a0a80, #fafafa80);
   --danger: light-dark(#a3271c, #ff9a8d);
+  --nuit: light-dark(#2b5970, #10232e);
+  --lumiere: #7cc4e8;
+  --petit: 10px;
+  --grand: 16px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
 }
+@supports (corner-shape: squircle) { :root { --petit: 16px; --grand: 28px; } }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 body { color: var(--text); background: var(--background); font: 16px/1.5 system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-.page { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 24px 0 80px; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
-h1, h2 { font-weight: 500; text-wrap: balance; }
-h1 { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 1.25rem; }
-h1 svg { width: 32px; color: var(--accent); }
-h2 { font-size: 1.125rem; }
-fieldset { display: flex; border: 0; padding: 4px; background: var(--surface); border-radius: 12px; }
-fieldset label { position: relative; display: grid; place-items: center; min-height: 40px; padding: 0 14px; border-radius: 9px; color: var(--second); cursor: pointer; font-size: .9375rem; }
-fieldset input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-fieldset label:has(:checked) { color: var(--on-accent); background: var(--accent); }
-:focus-visible, fieldset label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; margin: 48px 0 56px; }
-.chiffres dt { color: var(--second); font-size: .9375rem; }
-.chiffres dd { font-size: 2.5rem; font-weight: 600; line-height: 1.15; }
-section { margin-top: 56px; }
-.grille { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 56px; }
-.grille section { margin-top: 0; }
-.sous { color: var(--second); font-size: .9375rem; }
-#plot { position: relative; margin-top: 20px; }
-#plot svg { display: block; width: 100%; height: 240px; overflow: visible; }
+.page { width: min(1280px, 100% - 64px); margin: 0 auto; padding: 24px 0 96px; }
+h1, h2, h3, .grand { font-family: Fraunces, Georgia, serif; font-weight: 400; letter-spacing: -.015em; text-wrap: balance; }
+h2 { font-size: 2rem; line-height: 1.15; }
+h3 { font-size: 1.375rem; line-height: 1.25; }
+.sous { color: var(--second); font-size: .9375rem; text-wrap: pretty; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.panneau { padding: 28px; background: var(--surface); border-radius: var(--grand); corner-shape: squircle; }
+:focus-visible, label:has(> :focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+label:has(> :focus-visible) > :focus-visible { outline: 0; }
+
+/* Boutons et champs */
+.bouton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; color: var(--text); background: none; border: 1px solid var(--line-strong); border-radius: var(--petit); corner-shape: squircle; font: inherit; font-size: .9375rem; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color .15s, scale .16s ease-out; }
+.bouton:active { scale: .97; }
+.bouton.principal { color: var(--on-accent); background: var(--accent); border-color: transparent; }
+.lien { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); background: none; border: 0; font: inherit; font-size: .9375rem; font-weight: 500; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.lien.danger { color: var(--danger); }
+button:disabled { opacity: .5; cursor: default; }
+select, textarea, input[type=search] { width: 100%; min-height: 44px; padding: 10px 14px; color: var(--text); background: var(--background); border: 1px solid var(--line-strong); border-radius: var(--petit); corner-shape: squircle; font: inherit; font-size: 1rem; }
+textarea { resize: vertical; }
+.choix { display: flex; flex-wrap: wrap; gap: 4px; border: 0; }
+.choix label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--petit); corner-shape: squircle; color: var(--second); font-size: .9375rem; font-weight: 500; cursor: pointer; transition: background-color .15s; }
+.choix input, .mesures input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.choix label:has(:checked) { color: var(--on-accent); background: var(--accent); }
+.choix span { font-variant-numeric: tabular-nums; font-weight: 400; }
+
+/* En-tête */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; min-height: 48px; }
+header h1 { display: flex; margin-right: auto; }
+header h1 svg { height: 34px; color: var(--accent); }
+#heure { color: var(--second); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+
+/* Ce qui attend, et l'état du site */
+.tete { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr); gap: 16px; margin-top: 24px; }
+.attente { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); align-items: center; gap: 24px; min-height: 340px; padding: 40px; color: #fff; background: var(--nuit); border-radius: var(--grand); corner-shape: squircle; }
+.attente h2 { font-size: clamp(2.25rem, 1.4rem + 2.4vw, 3.5rem); line-height: 1.06; letter-spacing: -.025em; }
+.attente p { margin-top: 16px; max-width: 42ch; color: #ffffffd9; }
+.attente .bouton { margin-top: 28px; min-height: 48px; padding: 8px 24px; color: #0a0a0a; background: var(--lumiere); border-color: transparent; }
+.attente :focus-visible { outline-color: #fff; }
+.attente svg { width: 100%; overflow: visible; }
+.attente .creux { fill: #fff; }
+.attente circle { fill: var(--lumiere); animation: pose .7s var(--ease) backwards; animation-delay: calc(var(--i) * 70ms); }
+@keyframes pose { from { opacity: 0; transform: translateY(-14px); } }
+.sante { display: flex; flex-direction: column; }
+.sante .etat { display: flex; align-items: center; gap: 8px; margin-bottom: auto; padding-bottom: 32px; font-weight: 500; font-size: .9375rem; }
+.sante .etat svg { width: 20px; color: var(--accent); }
+.sante .etat.alerte, .sante .etat.alerte svg { color: var(--danger); }
+.sante .sous { margin-top: 8px; }
+.segments { display: flex; gap: 2px; height: 12px; margin-top: 24px; }
+.segments i { flex: var(--v) 0 4px; background: var(--c); }
+.segments i:first-child { border-radius: 4px 0 0 4px; }
+.segments i:last-child { border-radius: 0 4px 4px 0; }
+.segments i:only-child { border-radius: 4px; }
+.legende { margin-top: 12px; list-style: none; font-size: .9375rem; }
+.legende li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.legende i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.legende b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Demandes */
+.bloc { margin-top: 72px; scroll-margin-top: 24px; }
+.titre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; }
+.outils { display: flex; gap: 12px; }
+.outils input { width: 260px; }
+.outils select { width: auto; }
+#filtres { margin-top: 20px; }
+#combien { margin: 16px 0 8px; }
+#demandes { border-top: 1px solid var(--line); }
+#demandes details { border-bottom: 1px solid var(--line); }
+#demandes summary { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) 150px 130px 20px; align-items: center; gap: 24px; min-height: 68px; padding: 12px 0; cursor: pointer; list-style: none; }
+#demandes summary::-webkit-details-marker { display: none; }
+#demandes summary > * { min-width: 0; overflow-wrap: anywhere; }
+#demandes .nom { font-weight: 600; font-size: 1.0625rem; }
+#demandes .quand { color: var(--second); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.statut { display: inline-flex; align-items: center; gap: 8px; font-size: .9375rem; }
+.statut svg { flex: none; width: 16px; color: var(--accent); }
+.statut.nouveau { font-weight: 600; }
+.chevron { width: 20px; color: var(--second); transition: rotate .2s var(--ease); }
+details[open] > summary .chevron { rotate: 180deg; }
+.fiche { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px 56px; margin-bottom: 24px; padding: 28px; background: var(--surface); border-radius: var(--grand); corner-shape: squircle; }
+.fiche dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 24px; overflow-wrap: anywhere; }
+.fiche dt { color: var(--second); }
+.fiche dd { font-variant-numeric: tabular-nums; }
+.fiche dd a { display: inline-block; padding: 10px 0; margin: -10px 0; color: var(--accent); text-underline-offset: .2em; }
+.champ { display: grid; gap: 6px; color: var(--second); font-size: .9375rem; }
+.repondre h3 + .sous { margin-top: 6px; }
+.courriers { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 24px; }
+.pied { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.pied p { color: var(--second); font-size: .9375rem; }
+.pied .erreur { color: var(--danger); }
+.vide { padding: 40px 0; color: var(--second); }
+#plus { margin-top: 20px; }
+
+/* Usage du site */
+.mesures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 24px; border: 0; }
+.mesures label { position: relative; padding: 20px 28px 22px; border-radius: var(--grand) var(--grand) 0 0; corner-shape: squircle; cursor: pointer; transition: background-color .15s; }
+.mesures label:has(:checked) { background: var(--surface); }
+.mesures .nom { display: flex; align-items: center; gap: 8px; color: var(--second); font-weight: 500; }
+.mesures label:has(:checked) .nom { color: var(--text); }
+.mesures .nom::before { content: ""; width: 10px; height: 10px; border: 1.5px solid var(--second); border-radius: 50%; }
+.mesures label:has(:checked) .nom::before { background: var(--accent); border-color: var(--accent); }
+.mesures .grand { display: block; margin: 4px 0; font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.25rem); line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+.courbe { border-top-left-radius: 0; }
+.courbe[data-m="1"], .courbe[data-m="2"] { border-top-left-radius: var(--grand); }
+.courbe[data-m="2"] { border-top-right-radius: 0; }
+.reperes { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; color: var(--second); font-size: .9375rem; }
+.reperes li { display: flex; align-items: center; gap: 8px; }
+.reperes i { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); }
+.reperes i.avant { height: 2px; border-radius: 0; background: var(--second); }
+#plot { position: relative; margin-top: 24px; border-radius: 4px; }
+#plot svg { display: block; width: 100%; height: 280px; overflow: visible; }
 #plot text { fill: var(--second); font-size: 12px; font-variant-numeric: tabular-nums; }
 #plot .trait { stroke: var(--line); }
 #plot .col { fill: var(--accent); }
+#plot .avant { stroke: var(--second); stroke-width: 2; }
+#plot .lisere { stroke: var(--surface); stroke-width: 6; }
 #plot .cible { fill: transparent; }
-#plot g:hover .cible, #plot g.actif .cible { fill: var(--tint); }
-.bulle { position: absolute; top: -8px; translate: -50% -100%; padding: 6px 12px; color: var(--background); background: var(--text); border-radius: 8px; font-size: .875rem; white-space: nowrap; pointer-events: none; }
-.bulle b { font-weight: 600; }
-.barres { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; margin-top: 20px; list-style: none; }
-.barres li { display: contents; }
-.barres div { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
-.barres i { height: 16px; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
-.barres small { color: var(--second); font-size: .875rem; white-space: nowrap; }
-details { margin-top: 16px; }
-summary { display: inline-block; padding: 8px 0; color: var(--second); cursor: pointer; font-size: .9375rem; }
+#plot g.actif .cible { fill: var(--tint); }
+#plot .rien { position: absolute; inset: 0 0 28px 40px; display: grid; place-items: center; color: var(--second); }
+.bulle { position: absolute; top: -8px; translate: -50% -100%; padding: 8px 14px; color: var(--background); background: var(--text); border-radius: 10px; font-size: .875rem; line-height: 1.4; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.bulle b { display: block; font-weight: 600; font-size: .9375rem; }
+.deplier { margin-top: 12px; }
+.deplier summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); cursor: pointer; font-size: .9375rem; font-weight: 500; text-decoration: underline; text-underline-offset: .2em; }
 .tableau { max-height: 320px; overflow: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; font-variant-numeric: tabular-nums; font-size: .9375rem; }
 th { font-weight: 500; color: var(--second); }
-.demandes { list-style: none; margin-top: 8px; }
-.demandes li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px 40px; padding: 24px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.demandes h3 { font-size: 1.0625rem; font-weight: 600; }
-.demandes h3 span { margin-left: 8px; padding: 2px 10px; color: var(--accent); background: var(--tint); border-radius: 99px; font-size: .8125rem; font-weight: 500; white-space: nowrap; }
-.suivi { display: grid; gap: 12px; align-content: start; }
-.suivi label { display: grid; gap: 4px; color: var(--second); font-size: .875rem; }
-select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; font: inherit; }
-textarea { resize: vertical; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-button, .lien { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); background: none; border: 0; font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-button.danger { color: var(--danger); }
-button:disabled { opacity: .5; cursor: default; }
-.etat { color: var(--second); font-size: .875rem; }
-.erreur { color: var(--danger); }
-#message { margin-top: 48px; }
-#contenu[aria-busy="true"] { opacity: .5; }
-@media (max-width: 760px) {
-  .grille, .demandes li { grid-template-columns: minmax(0, 1fr); }
-  fieldset { width: 100%; }
-  fieldset label { flex: 1; padding: 0 4px; }
-  .chiffres { grid-template-columns: 1fr 1fr; margin: 32px 0; }
+th:not(:first-child), td:not(:first-child) { text-align: right; }
+.grille { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.grille h3 + .sous { margin-top: 6px; }
+.barres { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 20px; align-items: center; margin-top: 24px; list-style: none; }
+.barres li { display: contents; }
+.barres div { display: flex; align-items: center; gap: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.barres i { height: 18px; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.barres small { color: var(--second); font-size: .9375rem; font-weight: 400; white-space: nowrap; }
+
+/* Chargement, panne */
+#message { display: grid; place-items: center; align-content: center; gap: 16px; min-height: 340px; margin-top: 24px; padding: 40px; text-align: center; color: var(--second); background: var(--surface); border-radius: var(--grand); corner-shape: squircle; }
+#message.bandeau { min-height: 0; padding: 12px 24px; display: flex; justify-content: center; color: var(--danger); }
+[aria-busy="true"] { opacity: .5; }
+
+@media (hover: hover) and (pointer: fine) {
+  .bouton:hover { background: var(--tint); }
+  .bouton.principal:hover { background: color-mix(in srgb, var(--accent), var(--text) 14%); }
+  .attente .bouton:hover { background: #a6d8f1; }
+  .choix label:not(:has(:checked)):hover, .mesures label:not(:has(:checked)):hover { background: var(--tint); }
+  #demandes summary:hover .nom { text-decoration: underline; text-underline-offset: .2em; }
 }
+@media (max-width: 1000px) {
+  .tete, .grille { grid-template-columns: minmax(0, 1fr); }
+  #demandes summary { grid-template-columns: minmax(0, 1fr) auto 20px; gap: 2px 16px; padding: 14px 0; }
+  #demandes .nom { grid-area: 1 / 1; }
+  #demandes .quoi { grid-area: 2 / 1; color: var(--second); font-size: .9375rem; }
+  #demandes .statut { grid-area: 1 / 2; }
+  #demandes .quand { grid-area: 2 / 2; }
+  .chevron { grid-area: 1 / 3 / 3 / 4; }
+  .sante .etat { padding-bottom: 20px; }
+}
+@media (max-width: 760px) {
+  .page { width: calc(100% - 32px); padding-top: 12px; }
+  .panneau, .fiche { padding: 20px; }
+  header { gap: 4px 16px; }
+  #heure { order: 1; margin-right: auto; }
+  #tableur { order: 2; }
+  header h1 { flex: 1; }
+  #actualiser { order: 0; }
+  header::after { content: ""; order: 0; width: 100%; }
+  .attente { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 28px 24px; }
+  .attente svg { grid-row: 1; width: 148px; margin-left: -4px; }
+  .attente p { margin-top: 12px; }
+  .attente .bouton { width: 100%; margin-top: 20px; }
+  .bloc { margin-top: 56px; }
+  .outils { width: 100%; }
+  .outils input { flex: 1; width: 0; }
+  .fiche { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .fiche dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .fiche dd { margin-bottom: 12px; }
+  .courriers .bouton { flex: 1 1 100%; }
+  #periode { width: 100%; }
+  #periode label { flex: 1; justify-content: center; padding: 0 4px; }
+  .mesures { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .mesures label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 14px 20px; border-radius: var(--petit); }
+  .mesures .grand { grid-area: 1 / 2 / 3 / 3; margin: 0; font-size: 2rem; }
+  .mesures label:has(:checked) { background: var(--tint); }
+  .courbe, .courbe[data-m] { margin-top: 12px; border-radius: var(--grand); }
+  #plot svg { height: 220px; }
+  .barres { gap: 10px 14px; font-size: .9375rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div class="page">
   <header>
     <h1>
-      <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M90.77 33.45A44 44 0 1 1 7.29 60.57A5.5 5.5 0 0 1 17.72 57.18A33 33 0 0 0 80.33 36.84A5.5 5.5 0 0 1 90.77 33.45Z"/><circle cx="47.28" cy="41.63" r="15.4"/></svg>
-      Merly, tableau de bord
+      <svg viewBox="0 0 356 100" fill="currentColor" role="img" aria-label="Merly, tableau de bord"><path d="M90.77 33.45A44 44 0 1 1 7.29 60.57A5.5 5.5 0 0 1 17.72 57.18A33 33 0 0 0 80.33 36.84A5.5 5.5 0 0 1 90.77 33.45Z"/><circle cx="47.28" cy="41.63" r="15.4"/><path d="M139.2 34V64Q139.2 65.6 139.6 66.4Q140.1 67.1 141 67.4L142.6 67.9Q144.1 68.6 144.1 69.9Q144.1 72 141.9 72H127.5Q126.3 72 125.7 71.5Q125 70.9 125 69.9Q125 69.1 125.5 68.6Q125.9 68 126.7 67.7L128.3 67.2Q129.3 66.9 129.7 66.2Q130.2 65.5 130.2 64V41.9Q130.2 40.5 129.8 39.9Q129.4 39.3 128.5 39.2L126 39Q125.2 38.7 124.7 38.3Q124.3 37.8 124.3 37.1Q124.3 36.3 124.8 35.7Q125.4 35.1 126.5 34.7L132.8 32.5Q134.2 32 135.1 31.7Q136 31.4 136.8 31.4Q138 31.4 138.6 32.1Q139.2 32.8 139.2 34ZM138 44.1 135.9 41.7 138 39.7Q142.6 35.2 146.5 33.2Q150.4 31.1 154.1 31.1Q159.2 31.1 162.4 34.4Q165.6 37.8 165.6 43.5V64Q165.6 65.6 166 66.4Q166.4 67.1 167.4 67.4L169 67.9Q170.5 68.6 170.5 69.9Q170.5 72 168.2 72H153.9Q151.6 72 151.6 69.9Q151.6 68.6 153.1 67.9L154.7 67.4Q155.7 67.1 156.1 66.4Q156.6 65.6 156.6 64V45.8Q156.6 41.8 154.7 39.8Q152.8 37.7 149.6 37.7Q147.5 37.7 145 38.8Q142.5 40 139.8 42.5ZM164.4 43.7 162.3 41.2 164.3 39.3Q168.7 35.1 172.3 33.1Q176 31.1 179.4 31.1Q184.3 31.1 187 34.2Q189.7 37.2 190.3 42.7L193.1 64Q193.3 65.5 193.6 66.2Q194 66.9 194.9 67.2L196.5 67.7Q197.3 68.1 197.7 68.6Q198.2 69.1 198.2 69.9Q198.2 70.9 197.6 71.5Q196.9 72 195.8 72H181.3Q179 72 179 69.9Q179 68.6 180.5 67.9L182.1 67.4Q183.1 67.1 183.6 66.4Q184.2 65.7 184 64.1L181.5 45.5Q181 41.6 179.4 39.6Q177.9 37.7 174.9 37.7Q173 37.7 170.9 38.7Q168.7 39.7 166.1 42.2ZM238.4 46.4Q238.4 49 236.9 50.4Q235.5 51.7 232.7 51.7H207.2V48H226.4Q229.1 48 229.1 45.6Q229.1 41.3 226.7 38.6Q224.3 36 220.5 36Q217.4 36 215 37.7Q212.6 39.3 211.3 42.4Q209.9 45.5 209.9 49.8Q209.9 57.7 213.8 62Q217.6 66.2 223.8 66.2Q228 66.2 230.9 64.2Q233.9 62.2 235.2 59.6Q235.8 58.9 236.2 58.6Q236.7 58.3 237.2 58.3Q237.8 58.3 238.2 58.8Q238.5 59.3 238.5 60.2Q238.3 63.5 236.2 66.4Q234 69.3 230.2 71.1Q226.5 73 221.4 73Q215.3 73 210.9 70.4Q206.4 67.8 203.9 63.1Q201.5 58.5 201.5 52.4Q201.5 46.4 204 41.5Q206.4 36.7 210.9 33.9Q215.5 31.1 221.8 31.1Q226.7 31.1 230.4 33.1Q234.2 35.1 236.3 38.5Q238.4 42 238.4 46.4ZM256.7 49.6Q256.7 43.5 258.4 39.4Q260.1 35.3 263 33.2Q265.9 31.1 269.3 31.1Q272.9 31.1 275 33.3Q277 35.5 277 39.4Q277 42.5 275.8 44Q274.6 45.5 272.5 45.5Q270.5 45.5 269.4 44.4Q268.3 43.3 268.3 41.4V40Q268.3 38.6 267.6 37.9Q266.9 37.3 265.6 37.3Q263.8 37.3 262.1 38.6Q260.5 40 259.4 42.7Q258.4 45.4 258.4 49.4ZM257.9 34.2 258.4 43.7V64Q258.4 65.5 258.9 66.3Q259.5 67.1 260.8 67.2L264.1 67.7Q265.2 67.8 265.7 68.4Q266.2 69 266.2 69.9Q266.2 70.9 265.6 71.4Q265 72 263.8 72H246.7Q245.6 72 244.9 71.5Q244.3 70.9 244.3 69.9Q244.3 69.1 244.7 68.6Q245.2 68.1 246 67.7L247.6 67.2Q248.5 66.9 249 66.2Q249.4 65.5 249.4 64V41.9Q249.4 40.5 249 39.9Q248.6 39.3 247.7 39.2L245.2 39Q244.4 38.8 244 38.3Q243.6 37.8 243.6 37.1Q243.6 36.3 244.1 35.7Q244.6 35.1 245.8 34.7L252.1 32.5Q253.4 32 254.3 31.7Q255.2 31.4 255.8 31.4Q256.7 31.4 257.3 32.1Q257.8 32.7 257.9 34.2ZM295 9.6V64Q295 65.5 295.4 66.2Q295.9 66.9 296.9 67.2L298.4 67.7Q299.2 68 299.7 68.6Q300.1 69.1 300.1 69.9Q300.1 70.9 299.5 71.5Q298.8 72 297.7 72H283.2Q282.1 72 281.4 71.5Q280.8 70.9 280.8 69.9Q280.8 69.1 281.2 68.6Q281.7 68 282.5 67.7L284.1 67.2Q285 66.9 285.5 66.2Q285.9 65.5 285.9 64V17.5Q285.9 16.1 285.5 15.5Q285.1 14.9 284.2 14.7L281.7 14.6Q280.9 14.3 280.5 13.9Q280.1 13.4 280.1 12.7Q280.1 11.9 280.6 11.3Q281.1 10.7 282.3 10.3L288.6 8.1Q290 7.6 290.9 7.3Q291.8 7 292.6 7Q293.7 7 294.4 7.7Q295 8.4 295 9.6ZM328.8 67.8 323.8 77 308.1 40Q307.3 38.2 306.4 37.6Q305.6 36.9 303.8 36.4Q302.9 35.9 302.5 35.4Q302.1 34.9 302.1 34.2Q302.1 33.1 302.8 32.6Q303.5 32 304.6 32H320.7Q321.9 32 322.5 32.5Q323.1 33.1 323.1 34.1Q323.1 34.9 322.6 35.4Q322.1 36 321.1 36.3L319.5 36.7Q318 37.2 317.7 38.3Q317.5 39.4 318.3 41.5ZM320.8 79.9 323.9 72.6 325.7 69.1 336.6 41.3Q337.3 39.4 337 38.3Q336.6 37.2 335.1 36.7L333.3 36.3Q332.3 36 331.9 35.5Q331.4 34.9 331.4 34.1Q331.4 33.1 332.1 32.5Q332.7 32 333.9 32H345.5Q346.7 32 347.3 32.5Q348 33.1 348 34.1Q348 34.8 347.7 35.3Q347.3 35.8 346.3 36.3Q344.5 36.9 343.5 37.8Q342.6 38.7 341.7 40.9L326.1 79.3Q324 84.5 322 87.5Q320.1 90.5 317.8 91.8Q315.5 93.1 312.6 93.1Q307.9 93.1 305.4 90.5Q302.8 87.8 302.8 84.1Q302.8 81.8 303.9 80.5Q305 79.1 306.8 79.1Q308.5 79.1 309.5 80.1Q310.4 81.1 311 83.2L311.4 84.7Q311.7 86.3 312.5 87Q313.3 87.6 314.4 87.6Q315.6 87.6 316.6 86.9Q317.7 86.2 318.7 84.5Q319.7 82.8 320.8 79.9Z"/></svg>
     </h1>
-    <fieldset id="periode" aria-label="Période">
-      <label><input type="radio" name="jours" value="7">7 jours</label>
-      <label><input type="radio" name="jours" value="30" checked>30 jours</label>
-      <label><input type="radio" name="jours" value="90">90 jours</label>
-      <label><input type="radio" name="jours" value="365">1 an</label>
-    </fieldset>
+    <p id="heure" role="status"></p>
+    <a class="lien" id="tableur" hidden>Ouvrir le tableur</a>
+    <button class="bouton" type="button" id="actualiser">Actualiser</button>
   </header>
 
-  <p id="message" role="status">Chargement…</p>
+  <div id="message" role="status">Chargement…</div>
 
   <main id="contenu" hidden>
-    <dl class="chiffres" id="chiffres"></dl>
-
-    <section>
-      <h2 id="titre-plot"></h2>
-      <p class="sous">Une personne qui ouvre trois pages compte trois fois : le site n’identifie pas ses visiteurs.</p>
-      <div id="plot" tabindex="0" role="group" aria-labelledby="titre-plot" aria-describedby="aide-plot"></div>
-      <p id="aide-plot" class="sous" hidden>Les flèches gauche et droite lisent les valeurs une par une.</p>
-      <p id="lu" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></p>
-      <details><summary>Voir en tableau</summary><div class="tableau"><table><thead><tr><th>Date</th><th>Pages vues</th></tr></thead><tbody id="lignes"></tbody></table></div></details>
-    </section>
-
-    <div class="grille">
-      <section><h2>De l’ouverture à la demande</h2><p class="sous">Combien de fois chaque étape a été atteinte.</p><ol class="barres" id="parcours"></ol></section>
-      <section><h2>Ce que les gens touchent</h2><p class="sous">Nombre d’actions sur le site.</p><ul class="barres" id="gestes"></ul></section>
-      <section><h2>Santé du chatbot</h2><p class="sous" id="sante"></p><ul class="barres" id="reponses"></ul></section>
-      <section><h2>Pages vues, par page</h2><ul class="barres" id="pages"></ul></section>
-      <section><h2>Pages vues, par écran</h2><ul class="barres" id="ecrans"></ul></section>
+    <div class="tete">
+      <section class="attente" aria-labelledby="attente-titre">
+        <div>
+          <h2 id="attente-titre"></h2>
+          <p id="attente-sous"></p>
+          <button class="bouton" type="button" id="lire">Lire les demandes</button>
+        </div>
+        <svg id="creux" viewBox="2 24 92 68" aria-hidden="true"></svg>
+      </section>
+      <section class="panneau sante" aria-labelledby="sante-titre">
+        <p class="etat" id="sante-etat"></p>
+        <h3 id="sante-titre"></h3>
+        <p class="sous" id="sante-sous"></p>
+        <div class="segments" id="sante-barre" aria-hidden="true"></div>
+        <ul class="legende" id="sante-parts"></ul>
+      </section>
     </div>
 
-    <section>
-      <h2>Demandes d’accès</h2>
-      <p class="sous" id="compte"></p>
-      <ul class="demandes" id="demandes"></ul>
+    <section class="bloc" id="bloc-demandes">
+      <div class="titre">
+        <h2>Demandes d’accès</h2>
+        <div class="outils" id="outils">
+          <input type="search" id="cherche" aria-label="Chercher une demande" placeholder="Nom, e-mail, activité">
+          <select id="tri" aria-label="Ordre"><option value="recent">Plus récentes</option><option value="ancien">Plus anciennes</option></select>
+        </div>
+      </div>
+      <fieldset class="choix" id="filtres"><legend class="cache">Montrer</legend></fieldset>
+      <p class="sous" id="combien" role="status"></p>
+      <div id="demandes"></div>
+      <button class="bouton" type="button" id="plus" hidden></button>
+    </section>
+
+    <section class="bloc" id="bloc-site">
+      <div class="titre">
+        <h2>Usage du site</h2>
+        <fieldset class="choix" id="periode">
+          <legend class="cache">Période</legend>
+          <label><input type="radio" name="jours" value="7">7 jours</label>
+          <label><input type="radio" name="jours" value="30" checked>30 jours</label>
+          <label><input type="radio" name="jours" value="90">90 jours</label>
+          <label><input type="radio" name="jours" value="365">1 an</label>
+        </fieldset>
+      </div>
+      <div id="site">
+        <fieldset class="mesures" id="mesures"><legend class="cache">Mesure montrée dans le graphique</legend></fieldset>
+        <div class="panneau courbe" id="courbe">
+          <ul class="reperes" id="reperes"></ul>
+          <div id="plot" tabindex="0" role="group" aria-describedby="aide-plot"></div>
+          <p id="aide-plot" hidden>Les flèches gauche et droite lisent les valeurs une par une.</p>
+          <p id="lu" role="status" class="cache"></p>
+          <details class="deplier"><summary>Voir en tableau</summary><div class="tableau" tabindex="0" role="group" aria-label="Valeurs du graphique"><table><thead><tr id="colonnes"></tr></thead><tbody id="lignes"></tbody></table></div></details>
+        </div>
+        <div class="grille">
+          <section class="panneau"><h3>De l’ouverture à la demande</h3><p class="sous" id="perte"></p><ol class="barres" id="parcours"></ol></section>
+          <section class="panneau"><h3>Ce que les gens touchent</h3><ul class="barres" id="gestes"></ul></section>
+          <section class="panneau"><h3>Pages les plus vues</h3><ul class="barres" id="pages"></ul></section>
+          <section class="panneau"><h3>Sur quel écran</h3><ul class="barres" id="ecrans"></ul></section>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -132,6 +302,8 @@ button:disabled { opacity: .5; cursor: default; }
 const $ = (id) => document.getElementById(id);
 const nombre = new Intl.NumberFormat('fr-FR');
 const date = (iso, o) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...o }).format(new Date(iso + 'T12:00:00Z'));
+const pluriel = (n, un, des) => `${nombre.format(n)} ${n > 1 ? des : un}`;
+const somme = (l) => l.reduce((s, v) => s + v, 0);
 
 /** Crée un élément. Le texte passe toujours par textContent : ce que les visiteurs écrivent n'est jamais du HTML. */
 function el(tag, props, ...enfants) {
@@ -139,38 +311,245 @@ function el(tag, props, ...enfants) {
   n.append(...enfants);
   return n;
 }
-function svg(tag, attributs, texte) {
+function svg(tag, attributs, ...enfants) {
   const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
   Object.entries(attributs).forEach(([k, v]) => n.setAttribute(k, v));
-  if (texte) n.textContent = texte;
+  n.append(...enfants);
   return n;
 }
 const appel = (fonction, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fonction](...args));
 
 const ETAPES = [['acces-ouvert', 'Fenêtre ouverte'], ['acces-etape-2', 'Question 2'], ['acces-etape-3', 'Question 3'], ['acces-etape-4', 'Question 4'], ['acces-envoye', 'Demande envoyée']];
-const GESTES = [['commencer', 'Commencer sur WhatsApp'], ['acces-menu', 'Demander un accès, menu'], ['acces-bas', 'Demander un accès, bas de page'], ['question', 'Question posée'], ['ecrire', 'Écrivez-nous'], ['whatsapp', 'WhatsApp ouvert'], ['musique', 'Musique lancée']];
-const REPONSES = [['reponse', 'Réponse donnée'], ['reponse-panne', 'Panne'], ['reponse-limite', 'Trop de messages'], ['reponse-refus', 'Refus de Gemini']];
+const GESTES = [['commencer', 'Commencer sur WhatsApp'], ['acces-menu', 'Demander un accès, menu'], ['acces-bas', 'Demander un accès, en bas'], ['question', 'Question posée'], ['ecrire', 'Écrivez-nous'], ['whatsapp', 'WhatsApp ouvert'], ['musique', 'Musique lancée']];
+const REPONSES = [['reponse', 'Réponses données', '--accent'], ['reponse-panne', 'Pannes', '--danger'], ['reponse-limite', 'Trop de messages', '--second'], ['reponse-refus', 'Refus de Gemini', '--line-strong']];
+/** Dans l'ordre de SUIVIS, dans Code.gs. */
+const MESURES = [['Pages vues', 'page vue', 'pages vues'], ['Questions posées', 'question posée', 'questions posées'], ['Demandes envoyées', 'demande envoyée', 'demandes envoyées']];
+const NOMS = { '/': 'Accueil', '/documentation': 'Documentation', '/changelog': 'Nouveautés', '/usage': 'Usage responsable', '/confidentialite': 'Confidentialité', '/conditions': 'Conditions', '/credits': 'Crédits', mobile: 'Téléphone', tablette: 'Tablette', bureau: 'Ordinateur' };
+const FILTRES = { nouveau: 'À lire', 'en attente': 'En attente', 'contacté': 'Contactées', 'accepté': 'Acceptées', 'refusé': 'Refusées' };
+/** Un repère par statut : la forme change, pas seulement la couleur. */
+const REPERES = {
+  nouveau: '<circle cx="8" cy="8" r="6" fill="currentColor"/>',
+  'en attente': '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2"/>',
+  'contacté': '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3a5 5 0 0 1 0 10z" fill="currentColor"/>',
+  'accepté': '<path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  'refusé': '<path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+};
 /** Statut : [bouton, objet, message]. L'e-mail s'ouvre prêt à relire : rien ne part tout seul. */
 const COURRIERS = {
   'accepté': ['Accepter', 'Votre place dans le pilote de Merly', (d) => `Une place est ouverte pour vous dans le pilote de Merly.\n\n${d.whatsapp ? `Vous nous avez donné ce numéro WhatsApp : ${d.whatsapp}. Répondez « oui » s’il est toujours bon, ou envoyez-nous le bon.` : 'Répondez à ce message avec votre numéro WhatsApp et l’indicatif du pays, par exemple +509. Merly ne répond qu’aux numéros invités.'}\n\nNous vous écrirons ensuite pour vous donner le numéro de Merly. À votre premier message, elle vous expliquera ce que deviennent vos échanges, et attendra votre « OUI » avant de commencer.`],
   'en attente': ['Mettre en attente', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande. Le pilote est complet pour le moment. Nous la gardons, et nous vous écrirons si une place s’ouvre.\n\nSi vous changez d’avis, répondez à ce message et nous l’effacerons.'],
   'refusé': ['Refuser', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande et pour l’intérêt que vous portez à Merly. Nous ne pouvons pas vous proposer de place dans ce pilote : il est très petit.\n\nVous pouvez suivre les nouveautés sur https://knowmerly.netlify.app/changelog, et nous demander à tout moment d’effacer votre demande.'],
 };
-const NOMS = { '/': 'Accueil', '/documentation': 'Documentation', '/changelog': 'Nouveautés', '/usage': 'Usage responsable', '/confidentialite': 'Confidentialité', '/conditions': 'Conditions', '/credits': 'Crédits', mobile: 'Téléphone', tablette: 'Tablette', bureau: 'Ordinateur' };
+const PAR_PAGE = 20;
+/** Le tableur dit « nouveau », la page dit ce qu'il y a à faire. */
+const dit = (statut) => (statut === 'nouveau' ? 'à lire' : statut);
 
+let vue;
+let mesure = 0;
+let filtre = '';
+let montrees = PAR_PAGE;
 let groupes = [];
 let choisi = -1;
 let demande = 0;
 
-/** 7 et 30 jours : par jour. 90 jours : par semaine. Un an : par mois. */
-function grouper(parJour) {
+// Ce qui attend
+
+/** Une demande à lire est un point posé dans le creux du logo. Au-delà de neuf, la phrase donne le compte. */
+function poser(n) {
+  const cx = 49.03, cy = 47.01, axe = 72;
+  const points = [];
+  const rang = (rayon, combien, pas) => {
+    for (let i = 0; i < combien; i++) {
+      const a = ((axe + (i - (combien - 1) / 2) * pas) * Math.PI) / 180;
+      points.push([cx + rayon * Math.cos(a), cy + rayon * Math.sin(a)]);
+    }
+  };
+  const r = n === 1 ? 15.4 : n <= 4 ? 8 : 5.6;
+  if (n === 1) points.push([47.28, 41.63]);
+  else if (n <= 4) rang(22.5, n, 46);
+  else { rang(25, Math.min(n, 6), 28); rang(12, Math.min(n, 9) - 6, 62); }
+  $('creux').replaceChildren(
+    svg('path', { class: 'creux', d: 'M90.77 33.45A44 44 0 1 1 7.29 60.57A5.5 5.5 0 0 1 17.72 57.18A33 33 0 0 0 80.33 36.84A5.5 5.5 0 0 1 90.77 33.45Z' }),
+    ...points.map(([x, y], i) => svg('circle', { cx: x, cy: y, r, style: `--i:${i}` })));
+}
+
+function accueillir() {
+  const n = vue.nouvelles;
+  const mots = ['', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf'];
+  $('attente-titre').textContent = n ? `${mots[n] || nombre.format(n)} ${n > 1 ? 'personnes attendent' : 'personne attend'} votre réponse.` : 'Personne n’attend de réponse.';
+  const aujourdhui = vue.parJour.at(-1)[0];
+  const attente = Math.max(0, ...vue.demandes.filter((d) => d.statut === 'nouveau').map((d) => Math.round((new Date(aujourdhui) - new Date(d.date)) / 86400000) || 0));
+  const depuis = attente > 1 ? `depuis ${attente} jours` : attente ? 'depuis hier' : 'depuis aujourd’hui';
+  $('attente-sous').textContent = n ? (n > 1 ? `La plus ancienne demande attend ${depuis}.` : `Sa demande attend ${depuis}.`) : 'Un e-mail vous préviendra à la prochaine demande.';
+  $('lire').hidden = !n;
+  if ($('creux').querySelectorAll('circle').length !== Math.min(n, 9) || !$('creux').children.length) poser(n);
+}
+
+function ausculter() {
+  const parts = REPONSES.map(([k, nom, c]) => [nom, vue.sante[k] || 0, c]);
+  const total = somme(parts.map((p) => p[1]));
+  const pannes = vue.sante['reponse-panne'] || 0;
+  $('sante-etat').className = pannes ? 'etat alerte' : 'etat';
+  $('sante-etat').replaceChildren(
+    svg('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' }, svg('path', { d: pannes ? 'M10 4v7M10 15.2v.3' : 'M4 10.5l4 4 8.5-9', fill: 'none', stroke: 'currentColor', 'stroke-width': pannes ? 3 : 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })),
+    pannes ? 'À vérifier' : total ? 'Tout fonctionne' : 'Rien à signaler');
+  $('sante-titre').textContent = pannes ? `${pluriel(pannes, 'question est restée', 'questions sont restées')} sans réponse` : total ? 'Merly répond sur le site' : 'Personne n’a posé de question';
+  $('sante-sous').textContent = pannes ? `Sur ${nombre.format(total)}, ces 7 derniers jours. Si cela continue, vérifiez la clé et le modèle Gemini dans les variables du site.` : total ? `${pluriel(total, 'question', 'questions')} ces 7 derniers jours. Les phrases de détresse ne sont jamais comptées.` : 'Ces 7 derniers jours.';
+  const reels = parts.filter((p) => p[1]);
+  $('sante-barre').hidden = $('sante-parts').hidden = !total;
+  $('sante-barre').replaceChildren(...reels.map(([, v, c]) => el('i', { style: `--v:${v};--c:var(${c})` })));
+  $('sante-parts').replaceChildren(...reels.map(([nom, v, c]) => el('li', {}, el('i', { style: `--c:var(${c})` }), nom, el('b', { textContent: nombre.format(v) }))));
+}
+
+// Demandes
+
+function repere(statut) {
+  const s = el('span', { className: `statut ${statut === 'nouveau' ? 'nouveau' : ''}` });
+  // REPERES est écrit ici, jamais par un visiteur.
+  s.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${REPERES[statut] || ''}</svg>`;
+  s.append(dit(statut));
+  return s;
+}
+
+function carte(d) {
+  const badge = el('span', {}, repere(d.statut));
+  badge.style.display = 'contents';
+  const statut = el('select', {}, ...vue.statuts.map((s) => el('option', { value: s, textContent: dit(s), selected: s === d.statut })));
+  const notes = el('textarea', { rows: 3, maxLength: 500, value: d.notes });
+  const etat = el('p');
+  etat.setAttribute('role', 'status');
+  const dire = (texte, rate) => { etat.className = rate ? 'erreur' : ''; etat.textContent = texte; };
+
+  const garder = async () => {
+    dire('Enregistrement…');
+    try {
+      await appel('suivre', d.id, statut.value, notes.value);
+      vue.nouvelles += (statut.value === 'nouveau') - (d.statut === 'nouveau');
+      d.statut = statut.value;
+      d.notes = notes.value;
+      badge.replaceChildren(repere(d.statut));
+      dire('Enregistré');
+      // La ligne reste où elle est jusqu'au prochain choix de filtre : rien ne disparaît sous la main.
+      accueillir();
+      filtrer();
+    } catch {
+      dire('Pas enregistré. Réessayez.', true);
+    }
+  };
+  statut.addEventListener('change', garder);
+  notes.addEventListener('change', garder);
+
+  const courriers = Object.entries(COURRIERS).map(([s, [nom, objet, message]], i) => {
+    const corps = `Bonjour ${d.prenom},\n\n${message(d)}\n\nÀ bientôt,\nMerly`;
+    const lien = el('a', { className: i ? 'bouton' : 'bouton principal', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps.replace(/\n/g, '\r\n'))}`, textContent: nom });
+    lien.addEventListener('click', () => { statut.value = s; garder(); });
+    return lien;
+  });
+
+  const supprimer = el('button', { type: 'button', className: 'lien danger', textContent: 'Effacer la demande' });
+  const retour = () => { supprimer.textContent = 'Effacer la demande'; };
+  supprimer.addEventListener('blur', retour);
+  supprimer.addEventListener('click', async () => {
+    if (supprimer.textContent === 'Effacer la demande') { supprimer.textContent = 'Effacer pour toujours ?'; return; }
+    supprimer.disabled = true;
+    try {
+      await appel('effacer', d.id);
+      vue.demandes = vue.demandes.filter((x) => x !== d);
+      vue.total -= 1;
+      vue.nouvelles -= d.statut === 'nouveau';
+      accueillir();
+      lister();
+    } catch {
+      supprimer.disabled = false;
+      retour();
+      dire('Pas effacée. Réessayez.', true);
+    }
+  });
+
+  const ligne = (nom, valeur) => [el('dt', { textContent: nom }), el('dd', {}, valeur)];
+  const chevron = svg('svg', { class: 'chevron', viewBox: '0 0 20 20', 'aria-hidden': 'true' }, svg('path', { d: 'M5 8l5 5 5-5', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  const fiche = el('details', {},
+    el('summary', {},
+      el('span', { className: 'nom', textContent: `${d.prenom} ${d.nom}` }),
+      el('span', { className: 'quoi', textContent: `${d.occupation}${d.precision ? `, ${d.precision}` : ''}` }),
+      el('span', { className: 'quand', textContent: date(d.date, { day: 'numeric', month: 'short', year: 'numeric' }) }),
+      badge, chevron),
+    el('div', { className: 'fiche' },
+      el('div', { style: 'display:grid;gap:24px;align-content:start' },
+        el('dl', {},
+          ...ligne('Aimerait', d.envies || 'à voir'),
+          ...ligne('E-mail', el('a', { href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent('Votre demande d’accès à Merly')}`, textContent: d.email })),
+          ...ligne('WhatsApp', d.whatsapp.replace(/^(\+509)(\d{4})(\d{4})$/, '$1 $2 $3') || 'pas donné')),
+        el('label', { className: 'champ' }, 'Notes, pour vous seul', notes)),
+      el('div', { className: 'repondre' },
+        el('h3', { textContent: `Répondre à ${d.prenom}` }),
+        el('p', { className: 'sous', textContent: 'Ouvre un e-mail déjà écrit et change le statut. Vous le relisez, puis vous l’envoyez.' }),
+        el('div', { className: 'courriers' }, ...courriers),
+        el('label', { className: 'champ' }, 'Ou changer seulement le statut', statut)),
+      el('div', { className: 'pied' }, etat, supprimer)));
+  // Une seule fiche ouverte à la fois.
+  fiche.name = 'demande';
+  return fiche;
+}
+
+/** Les filtres ne montrent que les statuts qui existent, avec leur compte. */
+function filtrer() {
+  const comptes = {};
+  vue.demandes.forEach((d) => { comptes[d.statut] = (comptes[d.statut] || 0) + 1; });
+  const choix = [['', 'Toutes', vue.demandes.length], ...Object.entries(FILTRES).filter(([k]) => comptes[k] || k === filtre).map(([k, nom]) => [k, nom, comptes[k] || 0])];
+  const avait = $('filtres').contains(document.activeElement);
+  $('filtres').hidden = !vue.demandes.length;
+  $('filtres').replaceChildren($('filtres').firstElementChild, ...choix.map(([k, nom, n]) => el('label', {}, el('input', { type: 'radio', name: 'statut', value: k, checked: k === filtre }), nom, el('span', { textContent: nombre.format(n) }))));
+  if (avait) $('filtres').querySelector(':checked').focus();
+}
+
+function lister() {
+  filtrer();
+  const plat = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const mots = plat($('cherche').value).split(/\s+/).filter(Boolean);
+  const trouvees = vue.demandes.filter((d) => (!filtre || d.statut === filtre) && mots.every((m) => plat(`${d.prenom} ${d.nom} ${d.email} ${d.occupation} ${d.precision} ${d.envies} ${d.whatsapp}`).includes(m)));
+  if ($('tri').value === 'ancien') trouvees.reverse();
+  $('outils').hidden = vue.demandes.length < 6;
+  $('demandes').replaceChildren(...trouvees.slice(0, montrees).map(carte));
+  if (!trouvees.length) $('demandes').append(el('p', { className: 'vide', textContent: !vue.total ? 'Aucune demande pour l’instant. Un e-mail vous préviendra à la première.' : mots.length ? 'Aucune demande ne correspond à cette recherche.' : 'Aucune demande avec ce statut.' }));
+  const ailleurs = vue.total - vue.demandes.length;
+  $('combien').textContent = trouvees.length ? `${pluriel(trouvees.length, 'demande', 'demandes')}${ailleurs > 0 ? `, parmi les ${vue.demandes.length} dernières. ${pluriel(ailleurs, 'plus ancienne est', 'plus anciennes sont')} dans le tableur.` : ''}` : '';
+  const reste = trouvees.length - montrees;
+  $('plus').hidden = reste <= 0;
+  $('plus').textContent = `Afficher ${Math.min(reste, PAR_PAGE)} de plus`;
+}
+const relister = () => { montrees = PAR_PAGE; lister(); };
+$('filtres').addEventListener('change', (e) => { filtre = e.target.value; relister(); });
+$('cherche').addEventListener('input', relister);
+$('tri').addEventListener('change', relister);
+$('plus').addEventListener('click', () => {
+  const premiere = montrees;
+  montrees += PAR_PAGE;
+  lister();
+  $('demandes').children[premiere]?.querySelector('summary').focus();
+});
+$('lire').addEventListener('click', () => {
+  filtre = 'nouveau';
+  $('cherche').value = '';
+  relister();
+  $('bloc-demandes').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  $('demandes').querySelector('summary')?.focus({ preventScroll: true });
+});
+
+// Usage du site
+
+/** 7 et 30 jours : par jour. 90 jours : par semaine. Un an : par mois. `a` : la même place dans la période d'avant. */
+function grouper({ parJour, avant }, m) {
   const n = parJour.length;
-  if (n <= 30) return parJour.map(([j, v]) => ({ court: date(j, { day: 'numeric', month: 'short' }), long: date(j, { weekday: 'long', day: 'numeric', month: 'long' }), v }));
+  const a = (i) => (avant ? avant[i][m + 1] : 0);
+  if (n <= 30) return parJour.map((l, i) => ({ court: date(l[0], { day: 'numeric', month: 'short' }), long: date(l[0], { weekday: 'long', day: 'numeric', month: 'long' }), v: l[m + 1], a: a(i) }));
   const g = new Map();
-  parJour.forEach(([j, v], i) => {
+  parJour.forEach((l, i) => {
+    const j = l[0];
     const cle = n > 90 ? j.slice(0, 7) : Math.floor((i + (7 - (n % 7)) % 7) / 7);
-    if (!g.has(cle)) g.set(cle, { court: date(j, n > 90 ? { month: 'short' } : { day: 'numeric', month: 'short' }), long: n > 90 ? date(j, { month: 'long', year: 'numeric' }) : 'Semaine du ' + date(j, { day: 'numeric', month: 'long' }), v: 0 });
-    g.get(cle).v += v;
+    if (!g.has(cle)) g.set(cle, { court: date(j, n > 90 ? { month: 'short' } : { day: 'numeric', month: 'short' }), long: n > 90 ? date(j, { month: 'long', year: 'numeric' }) : 'Semaine du ' + date(j, { day: 'numeric', month: 'long' }), v: 0, a: 0 });
+    g.get(cle).v += l[m + 1];
+    g.get(cle).a += a(i);
   });
   return [...g.values()];
 }
@@ -179,34 +558,38 @@ function dessiner() {
   const plot = $('plot');
   const largeur = plot.clientWidth;
   if (!largeur || !groupes.length) return;
-  const H = 240, bas = 28, gauche = 40;
-  const max = Math.max(...groupes.map((g) => g.v));
+  const H = innerWidth <= 760 ? 220 : 280, bas = 28, gauche = 40;
+  const max = Math.max(...groupes.map((g) => Math.max(g.v, g.a)));
   const brut = Math.max(max, 1) / 4;
   const dix = 10 ** Math.floor(Math.log10(brut));
   const pas = Math.max(1, [1, 2, 2.5, 5, 10].map((k) => k * dix).find((k) => k >= brut && (k >= 1 ? Number.isInteger(k) : true)));
   const haut = pas * Math.max(1, Math.ceil(max / pas));
   const y = (v) => H - bas - (v / haut) * (H - bas - 12);
   const bande = (largeur - gauche) / groupes.length;
-  const w = Math.min(24, Math.max(2, bande - 2));
+  const w = Math.min(40, Math.max(2, bande * 0.68));
   const s = svg('svg', { 'aria-hidden': 'true' });
   for (let v = 0; v <= haut; v += pas) {
     s.append(svg('line', { class: 'trait', x1: gauche, x2: largeur, y1: y(v), y2: y(v) }), svg('text', { x: gauche - 10, y: y(v) + 4, 'text-anchor': 'end' }, nombre.format(v)));
   }
-  const saut = Math.ceil(56 / bande);
+  const saut = Math.ceil(60 / bande);
   groupes.forEach((d, i) => {
     const x = gauche + bande * i;
     const g = svg('g', {});
     g.append(svg('rect', { class: 'cible', x, y: 0, width: bande, height: H - bas }));
+    const a = x + (bande - w) / 2;
     if (d.v > 0) {
-      const t = y(d.v), a = x + (bande - w) / 2, r = Math.min(4, w / 2, H - bas - t);
+      const t = y(d.v), r = Math.min(4, w / 2, H - bas - t);
       g.append(svg('path', { class: 'col', d: `M${a} ${H - bas}V${t + r}Q${a} ${t} ${a + r} ${t}H${a + w - r}Q${a + w} ${t} ${a + w} ${t + r}V${H - bas}Z` }));
     }
+    // Un liseré du fond autour du trait : il se lit aussi sur la colonne.
+    if (d.a > 0) g.append(...['lisere', 'avant'].map((c) => svg('line', { class: c, x1: x + 1, x2: x + bande - 1, y1: y(d.a), y2: y(d.a) })));
     // Les étiquettes partent de la fin : la date du jour est toujours écrite.
     if ((groupes.length - 1 - i) % saut === 0) g.append(svg('text', { x: Math.min(x + bande / 2, largeur - 20), y: H - 6, 'text-anchor': 'middle' }, d.court));
     g.addEventListener('pointerenter', () => montrer(i));
     s.append(g);
   });
   plot.replaceChildren(s);
+  if (!max) plot.append(el('p', { className: 'rien', textContent: 'Rien sur cette période.' }));
   choisi = -1;
 }
 
@@ -216,14 +599,15 @@ function montrer(i, dire) {
   plot.querySelectorAll('g').forEach((g, k) => g.classList.toggle('actif', k === i));
   choisi = i;
   if (i < 0) return;
-  const { long, v } = groupes[i];
-  const valeur = `${nombre.format(v)} ${v > 1 ? 'pages vues' : 'page vue'}`;
-  const b = el('div', { className: 'bulle' }, el('b', { textContent: valeur }), ` · ${long}`);
+  const { long, v, a } = groupes[i];
+  const valeur = pluriel(v, MESURES[mesure][1], MESURES[mesure][2]);
+  const avant = vue.avant ? `, contre ${nombre.format(a)} avant` : '';
+  const b = el('div', { className: 'bulle' }, el('b', { textContent: valeur + avant }), long);
   plot.append(b);
   const bande = (plot.clientWidth - 40) / groupes.length;
   const demi = b.offsetWidth / 2;
   b.style.left = `${Math.max(demi, Math.min(plot.clientWidth - demi, 40 + bande * (i + 0.5)))}px`;
-  if (dire) $('lu').textContent = `${long} : ${valeur}`;
+  if (dire) $('lu').textContent = `${long} : ${valeur}${avant}`;
 }
 $('plot').addEventListener('pointerleave', () => montrer(-1));
 $('plot').addEventListener('blur', () => montrer(-1));
@@ -235,11 +619,33 @@ $('plot').addEventListener('keydown', (e) => {
 });
 new ResizeObserver(dessiner).observe($('plot'));
 
+/** Un pourcentage sur de petits nombres tromperait : sous 20, on donne seulement l'ancienne valeur. */
+function comparer(v, a) {
+  if (a < 20) return `contre ${nombre.format(a)} avant`;
+  const p = Math.round(((v - a) / a) * 100);
+  return p ? `${p > 0 ? '+' : '−'}${nombre.format(Math.abs(p))} %, contre ${nombre.format(a)} avant` : `comme avant (${nombre.format(a)})`;
+}
+
+function tracer() {
+  const n = vue.parJour.length;
+  $('courbe').dataset.m = mesure;
+  $('plot').setAttribute('aria-label', `${MESURES[mesure][0]} par ${n <= 30 ? 'jour' : n <= 90 ? 'semaine' : 'mois'}`);
+  $('reperes').replaceChildren(
+    el('li', {}, el('i'), `${MESURES[mesure][0]} par ${n <= 30 ? 'jour' : n <= 90 ? 'semaine' : 'mois'}`),
+    el('li', {}, ...(vue.avant ? [el('i', { className: 'avant' }), `Les ${n} jours d’avant`] : [n === 365 ? 'Les mesures sont gardées un an : rien à comparer.' : 'Pas encore assez de jours pour comparer.'])),
+    ...(mesure ? [] : [el('li', { textContent: 'Une personne qui ouvre trois pages compte trois fois.' })]));
+  groupes = grouper(vue, mesure);
+  dessiner();
+  $('colonnes').replaceChildren(...['Date', MESURES[mesure][0], ...(vue.avant ? ['Avant'] : [])].map((t) => el('th', { scope: 'col', textContent: t })));
+  $('lignes').replaceChildren(...groupes.slice().reverse().map((g) => el('tr', {}, el('td', { textContent: g.long }), el('td', { textContent: nombre.format(g.v) }), ...(vue.avant ? [el('td', { textContent: nombre.format(g.a) })] : []))));
+}
+$('mesures').addEventListener('change', (e) => { mesure = Number(e.target.value); tracer(); });
+
 function barres(id, lignes, base) {
   const max = Math.max(...lignes.map((l) => l[1]), 1);
   $(id).replaceChildren(...lignes.map(([nom, v]) => {
     const barre = el('i');
-    barre.style.width = `${(v / max) * 60}%`;
+    barre.style.width = `${(v / max) * (base ? 72 : 82)}%`;
     const d = el('div', {}, barre, nombre.format(v));
     if (base) d.append(el('small', { textContent: `${Math.round((v / base) * 100)} %` }));
     return el('li', {}, el('span', { textContent: nom }), d);
@@ -249,125 +655,67 @@ function vide(id, texte) {
   $(id).replaceChildren(el('li', {}, el('span', { className: 'sous', textContent: texte })));
 }
 
-function carte(d, statuts) {
-  const nom = `${d.prenom} ${d.nom}`;
-  const badge = el('span', { textContent: d.statut });
-  const statut = el('select', {}, ...statuts.map((s) => el('option', { value: s, textContent: s, selected: s === d.statut })));
-  const notes = el('textarea', { rows: 2, maxLength: 500, value: d.notes });
-  const etat = el('span', { className: 'etat' });
-  etat.setAttribute('role', 'status');
-  const erreur = (texte) => { etat.className = 'etat erreur'; etat.textContent = texte; };
+function mesurer() {
+  const e = (k) => vue.evenements[k] || 0;
+  const total = (l, m) => somme(l.map((j) => j[m + 1]));
+  $('mesures').replaceChildren($('mesures').firstElementChild, ...MESURES.map(([nom], m) => el('label', {},
+    el('input', { type: 'radio', name: 'mesure', value: m, checked: m === mesure }),
+    el('span', { className: 'nom', textContent: nom }),
+    el('span', { className: 'grand', textContent: nombre.format(total(vue.parJour, m)) }),
+    el('span', { className: 'sous', textContent: vue.avant ? comparer(total(vue.parJour, m), total(vue.avant, m)) : '' }))));
+  tracer();
 
-  const garder = async () => {
-    etat.className = 'etat';
-    etat.textContent = 'Enregistrement…';
-    try {
-      await appel('suivre', d.id, statut.value, notes.value);
-      d.statut = badge.textContent = statut.value;
-      d.notes = notes.value;
-      etat.textContent = 'Enregistré';
-      compter();
-    } catch {
-      erreur('Pas enregistré. Réessayez.');
-    }
-  };
-  statut.addEventListener('change', garder);
-  notes.addEventListener('change', garder);
+  const etapes = ETAPES.map(([k, nom]) => [nom, e(k)]);
+  const ouvert = etapes[0][1];
+  ouvert ? barres('parcours', etapes, ouvert) : vide('parcours', 'Personne n’a ouvert la fenêtre sur cette période.');
+  const pertes = etapes.slice(1).map(([nom, v], i) => [etapes[i][0], etapes[i][1] - v]);
+  const pire = pertes.reduce((a, b) => (b[1] > a[1] ? b : a));
+  $('perte').textContent = ouvert < 5 ? '' : pire[1] > 0 ? `C’est après « ${pire[0]} » que l’on s’arrête le plus : ${nombre.format(pire[1])} fois.` : 'Personne ne s’arrête en route.';
 
-  const courriers = Object.entries(COURRIERS).map(([s, [nom, objet, message]]) => {
-    const corps = `Bonjour ${d.prenom},\n\n${message(d)}\n\nÀ bientôt,\nMerly`;
-    const lien = el('a', { className: 'lien', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps.replace(/\n/g, '\r\n'))}`, textContent: nom });
-    lien.addEventListener('click', () => { statut.value = s; garder(); });
-    return lien;
-  });
-
-  const supprimer = el('button', { type: 'button', className: 'danger', textContent: 'Effacer' });
-  const retour = () => { supprimer.textContent = 'Effacer'; };
-  supprimer.addEventListener('blur', retour);
-  supprimer.addEventListener('click', async () => {
-    if (supprimer.textContent === 'Effacer') { supprimer.textContent = 'Effacer pour toujours ?'; return; }
-    supprimer.disabled = true;
-    try {
-      await appel('effacer', d.id);
-      vue.demandes = vue.demandes.filter((x) => x !== d);
-      vue.total -= 1;
-      li.remove();
-      compter();
-    } catch {
-      supprimer.disabled = false;
-      retour();
-      erreur('Pas effacée. Réessayez.');
-    }
-  });
-
-  const li = el('li', {},
-    el('div', {},
-      el('h3', { textContent: nom }, badge),
-      el('p', { className: 'sous', textContent: date(d.date, { day: 'numeric', month: 'long', year: 'numeric' }) }),
-      el('p', { textContent: `${d.occupation}${d.precision ? `, ${d.precision}` : ''}` }),
-      el('p', { textContent: `Aimerait : ${d.envies || 'à voir'}` }),
-      el('p', { textContent: `WhatsApp : ${d.whatsapp || 'pas donné'}` }),
-      el('div', { className: 'actions' }, el('a', { className: 'lien', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent('Votre demande d’accès à Merly')}`, textContent: d.email }), supprimer),
-      el('p', { className: 'sous', textContent: 'Ouvrir un e-mail déjà écrit, et changer le statut :' }),
-      el('div', { className: 'actions' }, ...courriers)),
-    el('div', { className: 'suivi' }, el('label', {}, 'Statut', statut), el('label', {}, 'Notes, pour vous seul', notes), etat));
-  return li;
+  const trie = (l) => l.filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
+  const noms = (o) => trie(Object.entries(o).map(([k, v]) => [NOMS[k] || k, v]));
+  [['gestes', trie(GESTES.map(([k, nom]) => [nom, e(k)])), 'Aucune action sur cette période.'], ['pages', noms(vue.pages), 'Aucune visite sur cette période.'], ['ecrans', noms(vue.ecrans), 'Aucune visite sur cette période.']]
+    .forEach(([id, l, texte]) => (l.length ? barres(id, l) : vide(id, texte)));
 }
 
-let vue;
-function compter() {
-  const nouvelles = vue.demandes.filter((d) => d.statut === 'nouveau').length;
-  $('nouvelles').textContent = nombre.format(nouvelles);
-  $('compte').textContent = vue.total ? `${nombre.format(vue.total)} au total, les plus récentes d’abord${vue.total > vue.demandes.length ? `. Les ${vue.demandes.length} dernières sont ici, les autres dans le tableur` : ''}.` : 'Aucune demande pour l’instant. Un e-mail vous préviendra à la première.';
-}
+// Chargement
 
-function afficher(d) {
-  vue = d;
-  const e = (k) => d.evenements[k] || 0;
-  const vues = d.parJour.reduce((s, [, v]) => s + v, 0);
-  $('chiffres').replaceChildren(...[['Nouvelles demandes à lire', 0, 'nouvelles'], ['Demandes envoyées', e('acces-envoye')], ['Questions posées', e('question')], ['Pages vues', vues]].map(([nom, v, id]) => el('div', {}, el('dt', { textContent: nom }), el('dd', { textContent: nombre.format(v), id: id || '' }))));
-  const n = d.parJour.length;
-  $('titre-plot').textContent = `Pages vues par ${n <= 30 ? 'jour' : n <= 90 ? 'semaine' : 'mois'}`;
-  groupes = grouper(d.parJour);
-  dessiner();
-  $('lignes').replaceChildren(...groupes.slice().reverse().map((g) => el('tr', {}, el('td', { textContent: g.long }), el('td', { textContent: nombre.format(g.v) }))));
-
-  const ouvert = e('acces-ouvert');
-  ouvert ? barres('parcours', ETAPES.map(([k, nom]) => [nom, e(k)]), ouvert) : vide('parcours', 'Personne n’a ouvert la fenêtre sur cette période.');
-  const trie = (o) => Object.entries(o).map(([k, v]) => [NOMS[k] || k, v]).sort((a, b) => b[1] - a[1]);
-  const gestes = GESTES.map(([k, nom]) => [nom, e(k)]).filter((g) => g[1]).sort((a, b) => b[1] - a[1]);
-  gestes.length ? barres('gestes', gestes) : vide('gestes', 'Aucune action sur cette période.');
-  const reponses = REPONSES.map(([k, nom]) => [nom, e(k)]);
-  const total = reponses.reduce((s, [, v]) => s + v, 0);
-  $('sante').textContent = e('reponse-panne') ? 'Des questions sont restées sans réponse. Si cela continue, vérifiez la clé et le modèle Gemini dans les variables du site.' : 'Ce que sont devenues les questions posées à Merly. Les phrases de détresse ne sont jamais comptées.';
-  total ? barres('reponses', reponses, total) : vide('reponses', 'Aucune question sur cette période.');
-  ['pages', 'ecrans'].forEach((k) => (vues ? barres(k, trie(d[k])) : vide(k, 'Aucune visite sur cette période.')));
-
-  $('demandes').replaceChildren(...d.demandes.map((x) => carte(x, d.statuts)));
-  compter();
-}
-
-async function charger() {
+/** `tout` : aussi les demandes. Changer de période ne referme pas une fiche ouverte. */
+async function charger(tout) {
   const moi = ++demande;
-  $('contenu').setAttribute('aria-busy', 'true');
+  const premiere = !vue;
+  $('actualiser').disabled = true;
+  (tout && !premiere ? $('contenu') : $('site')).setAttribute('aria-busy', 'true');
   try {
     const d = await appel('donnees', Number(document.querySelector('[name=jours]:checked').value));
     // Une réponse plus ancienne que le dernier choix ne remplace pas la bonne.
     if (moi !== demande) return;
+    const garde = tout || premiere ? {} : { demandes: vue.demandes, nouvelles: vue.nouvelles, total: vue.total };
+    vue = { ...d, ...garde };
     $('message').hidden = true;
     $('contenu').hidden = false;
-    afficher(d);
+    $('heure').textContent = `À jour à ${new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date())}`;
+    $('tableur').href = vue.tableur;
+    $('tableur').hidden = false;
+    if (premiere && vue.nouvelles) filtre = 'nouveau';
+    if (tout || premiere) { accueillir(); ausculter(); lister(); }
+    mesurer();
   } catch {
     if (moi !== demande) return;
+    const encore = el('button', { type: 'button', className: 'bouton', textContent: 'Réessayer' });
+    encore.addEventListener('click', () => charger(tout));
     $('message').hidden = false;
-    const encore = el('button', { type: 'button', textContent: 'Réessayer' });
-    encore.addEventListener('click', charger);
-    $('message').replaceChildren('Les données ne sont pas arrivées. ', encore);
+    $('message').className = premiere ? '' : 'bandeau';
+    $('message').replaceChildren(el('p', { textContent: premiere ? 'Les données ne sont pas arrivées. Vérifiez votre connexion.' : 'Les nouvelles données ne sont pas arrivées. Celles d’avant sont toujours là.' }), encore);
   }
-  $('contenu').setAttribute('aria-busy', 'false');
+  if (moi !== demande) return;
+  $('actualiser').disabled = false;
+  $('contenu').removeAttribute('aria-busy');
+  $('site').removeAttribute('aria-busy');
 }
-$('periode').addEventListener('change', charger);
-charger();
+$('periode').addEventListener('change', () => charger(false));
+$('actualiser').addEventListener('click', () => charger(true));
+charger(true);
 </script>
 </body>
 </html>
