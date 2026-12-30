@@ -7,6 +7,16 @@ pub async fn migrate(pool: &PgPool) -> Result<(), MigrateError> {
     sqlx::migrate!().run(pool).await
 }
 
+/// Vrai la première fois seulement : WAHA peut envoyer deux fois le même message.
+pub async fn claim_message(pool: &PgPool, message_id: &str) -> Result<bool, sqlx::Error> {
+    let result =
+        sqlx::query("insert into processed (message_id) values ($1) on conflict do nothing")
+            .bind(message_id)
+            .execute(pool)
+            .await?;
+    Ok(result.rows_affected() == 1)
+}
+
 /// Ces tests demandent une base PostgreSQL, donc `cargo test` les saute :
 /// `DATABASE_URL=… cargo test -- --ignored`. sqlx crée une base jetable par test.
 #[cfg(test)]

@@ -1,7 +1,7 @@
 # Installation
 
 ## 0. Avant de commencer
-Un **deuxième numéro WhatsApp** (SIM dédiée) pour Merly, Docker, Rust, un compte Google, Supabase et Railway.
+Un **deuxième numéro WhatsApp** (SIM dédiée) pour Merly, Rust, un compte Google, Supabase et Railway. Docker est facultatif : il sert seulement à lancer WAHA sur son propre ordinateur (étape 4).
 Secrets aléatoires : `openssl rand -hex 32` (un pour l'API, un pour le HMAC).
 
 ## 1. Supabase
@@ -21,7 +21,9 @@ aistudio.google.com → Get API key → GEMINI_API_KEY. Choisir un modèle Flash
 5. `base64 -w0 service-account.json` (macOS : `base64 -i service-account.json`) → GOOGLE_SERVICE_ACCOUNT_JSON_B64. Ne jamais commiter le JSON.
 Fonctionne avec un compte Google gratuit.
 
-## 4. WAHA en local
+## 4. WAHA en local (facultatif)
+WAHA est distribué sous forme d'image Docker. Sans Docker sur l'ordinateur, passer à l'étape 5 : Railway lance la même image.
+
 ```
 docker run -it --rm -p 3000:3000 -e WAHA_API_KEY=VOTRE_CLE -e WAHA_DASHBOARD_USERNAME=admin -e WAHA_DASHBOARD_PASSWORD=UN_MOT_DE_PASSE -v "$PWD/.sessions:/app/.sessions" devlikeapro/waha
 ```
@@ -46,7 +48,7 @@ Service **merly-api** : Deploy from GitHub, variables de .env.example, WAHA_BASE
 Domaine public sur waha seulement le temps de scanner le QR, puis le retirer.
 
 ## 6. Premier test
-Envoyer « Bonsoir », lire l'identifiant reçu (le journaliser une fois en local, puis retirer ce log), remplir ALLOWED_CHAT_IDS et ADMIN_CHAT_ID, puis /sync.
+Ouvrir **Event Monitor** dans le tableau de bord de WAHA, envoyer « Bonsoir » à Merly et copier la valeur de `from` (elle finit par `@lid` ou `@c.us`). La mettre dans ALLOWED_CHAT_IDS et ADMIN_CHAT_ID, redémarrer merly-api, puis /sync. Merly ne journalise jamais cet identifiant.
 
 ## 7. Tableau de bord
 Sur Vercel : importer le dépôt, Root Directory = web, ajouter les variables de docs/DASHBOARD.md.

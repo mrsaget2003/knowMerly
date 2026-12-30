@@ -4,10 +4,21 @@ use std::fmt;
 
 const DEFAULT_PORT: u16 = 8080;
 
-/// Pas de `Debug` dérivé : `database_url` contient un mot de passe.
+/// Pas de `Debug` dérivé : ces valeurs contiennent des secrets.
 pub struct Config {
     pub port: u16,
     pub database_url: String,
+    pub waha: WahaConfig,
+    pub waha_hmac_key: String,
+    /// Vide : personne ne reçoit de réponse.
+    pub allowed_chat_ids: Vec<String>,
+}
+
+#[derive(Clone)]
+pub struct WahaConfig {
+    pub base_url: String,
+    pub api_key: String,
+    pub session: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -43,9 +54,28 @@ impl Config {
                 .map_err(|_| ConfigError::Invalid("PORT"))?,
             None => DEFAULT_PORT,
         };
-        let database_url = get("DATABASE_URL").ok_or(ConfigError::Missing("DATABASE_URL"))?;
+        let required = |name| get(name).ok_or(ConfigError::Missing(name));
 
-        Ok(Self { port, database_url })
+        Ok(Self {
+            port,
+            database_url: required("DATABASE_URL")?,
+            waha: WahaConfig {
+                base_url: required("WAHA_BASE_URL")?
+                    .trim()
+                    .trim_end_matches('/')
+                    .to_string(),
+                api_key: required("WAHA_API_KEY")?,
+                session: get("WAHA_SESSION").unwrap_or_else(|| "default".into()),
+            },
+            waha_hmac_key: required("WAHA_WEBHOOK_HMAC_KEY")?,
+            allowed_chat_ids: get("ALLOWED_CHAT_IDS")
+                .unwrap_or_default()
+                .split(',')
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+                .map(String::from)
+                .collect(),
+        })
     }
 }
 
@@ -53,29 +83,57 @@ impl Config {
 mod tests {
     use super::*;
 
-    fn load(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
+    const COMPLETE: [(&str, &str); 4] = [
+        ("DATABASE_URL", "postgres://localhost/merly"),
+        ("WAHA_BASE_URL", "http://localhost:3000/"),
+        ("WAHA_API_KEY", "cle"),
+        ("WAHA_WEBHOOK_HMAC_KEY", "secret"),
+    ];
+
+    /// Une configuration complète, où `changes` remplace ou ajoute des valeurs.
+    fn load(changes: &[(&str, &str)]) -> Result<Config, ConfigError> {
         Config::from_lookup(|name| {
-            vars.iter()
+            changes
+                .iter()
+                .chain(&COMPLETE)
                 .find(|(key, _)| *key == name)
                 .map(|(_, value)| value.to_string())
         })
     }
 
     #[test]
-    fn port_par_defaut() {
-        let config = load(&[("DATABASE_URL", "postgres://localhost/merly")]).ok();
-        assert_eq!(config.map(|c| c.port), Some(DEFAULT_PORT));
+    fn valeurs_par_defaut() -> Result<(), ConfigError> {
+        let config = load(&[])?;
+        assert_eq!(config.port, DEFAULT_PORT);
+        assert_eq!(config.waha.session, "default");
+        assert!(config.allowed_chat_ids.is_empty());
+        Ok(())
     }
 
     #[test]
     fn port_invalide_refuse() {
-        let result = load(&[("PORT", "abc"), ("DATABASE_URL", "postgres://localhost/m")]);
+        let result = load(&[("PORT", "abc")]);
         assert_eq!(result.err(), Some(ConfigError::Invalid("PORT")));
     }
 
     #[test]
-    fn base_vide_refusee() {
-        let result = load(&[("DATABASE_URL", "")]);
-        assert_eq!(result.err(), Some(ConfigError::Missing("DATABASE_URL")));
+    fn une_variable_obligatoire_vide_est_refusee() {
+        for (name, _) in COMPLETE {
+            let result = load(&[(name, " ")]);
+            assert_eq!(result.err(), Some(ConfigError::Missing(name)));
+        }
+    }
+
+    #[test]
+    fn les_identifiants_autorises_sont_separes_par_des_virgules() -> Result<(), ConfigError> {
+        let config = load(&[("ALLOWED_CHAT_IDS", " 111@lid, 509@c.us,,")])?;
+        assert_eq!(config.allowed_chat_ids, ["111@lid", "509@c.us"]);
+        Ok(())
+    }
+
+    #[test]
+    fn l_adresse_de_waha_perd_sa_barre_finale() -> Result<(), ConfigError> {
+        assert_eq!(load(&[])?.waha.base_url, "http://localhost:3000");
+        Ok(())
     }
 }

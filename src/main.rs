@@ -1,17 +1,32 @@
 mod config;
 mod db;
+mod waha;
+mod webhook;
 
-use std::{error::Error, net::Ipv6Addr, time::Duration};
+use std::{error::Error, net::Ipv6Addr, sync::Arc, time::Duration};
 
-use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
+use axum::{
+    Json, Router,
+    extract::State,
+    http::StatusCode,
+    routing::{get, post},
+};
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
-use crate::config::Config;
+use crate::{config::Config, waha::Waha};
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
+
+#[derive(Clone)]
+struct AppState {
+    pool: PgPool,
+    waha: Waha,
+    hmac_key: Arc<str>,
+    allowed_chat_ids: Arc<[String]>,
+}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -29,12 +44,21 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .acquire_timeout(Duration::from_secs(3))
         .connect_lazy(&config.database_url)?;
     tokio::spawn(migrate_until_ready(pool.clone()));
+    if config.allowed_chat_ids.is_empty() {
+        tracing::warn!("ALLOWED_CHAT_IDS est vide : Merly ne répondra à personne");
+    }
+    let state = AppState {
+        pool,
+        waha: Waha::new(config.waha)?,
+        hmac_key: config.waha_hmac_key.into(),
+        allowed_chat_ids: config.allowed_chat_ids.into(),
+    };
 
     // `[::]` est requis par le réseau privé de Railway.
     let listener = TcpListener::bind((Ipv6Addr::UNSPECIFIED, config.port)).await?;
     tracing::info!(port = config.port, "merly-api démarré");
 
-    axum::serve(listener, app(pool))
+    axum::serve(listener, app(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
@@ -49,12 +73,15 @@ async fn migrate_until_ready(pool: PgPool) {
     tracing::info!("migrations à jour");
 }
 
-fn app(pool: PgPool) -> Router {
-    Router::new().route("/health", get(health)).with_state(pool)
+fn app(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(health))
+        .route("/webhooks/waha", post(webhook::receive))
+        .with_state(state)
 }
 
 /// 200 si la base répond, 503 sinon.
-async fn health(State(pool): State<PgPool>) -> (StatusCode, Json<Value>) {
+async fn health(State(AppState { pool, .. }): State<AppState>) -> (StatusCode, Json<Value>) {
     match sqlx::query("select 1").execute(&pool).await {
         Ok(_) => (StatusCode::OK, Json(json!({ "status": "ok" }))),
         Err(_) => {

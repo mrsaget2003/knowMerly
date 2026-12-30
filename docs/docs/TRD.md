@@ -85,8 +85,8 @@ Le destinataire vient du serveur, jamais du modèle. Le texte d'un livre est une
 
 ## Sécurité
 - HMAC SHA-512 du corps brut, comparaison à temps constant, sinon 401.
-- Ignorer : fromMe, groupes, statuts, doublons, numéros non autorisés.
+- Ignorer : fromMe, groupes, statuts, chaînes, doublons, numéros non autorisés. Seuls les identifiants en `@c.us` ou `@lid` peuvent passer, même si un groupe est ajouté par erreur à ALLOWED_CHAT_IDS.
 - Détresse : détection par mots-clés (safety.rs) ET consigne au modèle. Message fixe de config/aide.md, qui fonctionne même si Gemini est en panne ou le quota atteint.
 
 ## Fiabilité
-Répondre 200 au webhook tout de suite, traiter en tâche Tokio, en file par conversation. 2 nouvelles tentatives sur erreur réseau ou 429, puis modèle de secours.
+Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. 2 nouvelles tentatives sur erreur réseau ou 429, puis modèle de secours.

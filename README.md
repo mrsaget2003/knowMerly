@@ -143,10 +143,11 @@ Le site pilote est prévu sur Netlify (`knowmerly.netlify.app`), réglé par [`n
 
 ### API
 
-Il faut Rust stable ([guide d'installation](docs/docs/INSTALL_RUST.md)) et une base PostgreSQL. Les variables sont dans [`.env.example`](.env.example) ; à ce stade, seule `DATABASE_URL` est obligatoire.
+Il faut Rust stable ([guide d'installation](docs/docs/INSTALL_RUST.md)) et une base PostgreSQL. Les variables sont dans [`.env.example`](.env.example) ; à ce stade, `DATABASE_URL`, `WAHA_BASE_URL`, `WAHA_API_KEY` et `WAHA_WEBHOOK_HMAC_KEY` sont obligatoires.
 
 ```sh
 export DATABASE_URL="postgres://..."      # PowerShell : $env:DATABASE_URL = "postgres://..."
+export WAHA_BASE_URL="http://localhost:3000" WAHA_API_KEY="..." WAHA_WEBHOOK_HMAC_KEY="..."
 cargo run
 curl http://localhost:8080/health         # 200 si la base répond, sinon 503
 ```
