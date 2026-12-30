@@ -1,5 +1,9 @@
+mod aide;
 mod config;
+mod conversation;
 mod db;
+mod safety;
+mod text;
 mod waha;
 mod webhook;
 
@@ -16,7 +20,7 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
-use crate::{config::Config, waha::Waha};
+use crate::{aide::Aide, config::Config, waha::Waha};
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
 
@@ -24,6 +28,7 @@ const MIGRATION_RETRY: Duration = Duration::from_secs(10);
 struct AppState {
     pool: PgPool,
     waha: Waha,
+    aide: Arc<Aide>,
     hmac_key: Arc<str>,
     allowed_chat_ids: Arc<[String]>,
 }
@@ -50,6 +55,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let state = AppState {
         pool,
         waha: Waha::new(config.waha)?,
+        aide: Arc::new(Aide::load()?),
         hmac_key: config.waha_hmac_key.into(),
         allowed_chat_ids: config.allowed_chat_ids.into(),
     };

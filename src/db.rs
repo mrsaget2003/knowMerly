@@ -1,5 +1,7 @@
 //! Accès à PostgreSQL.
 
+use std::fmt;
+
 use sqlx::{PgPool, migrate::MigrateError};
 
 /// Applique les migrations manquantes. Elles sont incluses dans le programme.
@@ -17,13 +19,102 @@ pub async fn claim_message(pool: &PgPool, message_id: &str) -> Result<bool, sqlx
     Ok(result.rows_affected() == 1)
 }
 
+#[derive(sqlx::FromRow)]
+pub struct Contact {
+    pub id: i64,
+    pub name: String,
+    /// Chiffres seulement, avec l'indicatif, comme dans un lien `wa.me`.
+    pub phone: String,
+}
+
+impl fmt::Display for Contact {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} : https://wa.me/{}", self.name, self.phone)
+    }
+}
+
+/// `None` : la personne n'a pas encore été informée.
+pub async fn has_consented(pool: &PgPool, chat_id: &str) -> Result<Option<bool>, sqlx::Error> {
+    sqlx::query_scalar("select consented_at is not null from users where chat_id = $1")
+        .bind(chat_id)
+        .fetch_optional(pool)
+        .await
+}
+
+pub async fn mark_informed(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Error> {
+    sqlx::query("insert into users (chat_id) values ($1) on conflict do nothing")
+        .bind(chat_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn give_consent(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Error> {
+    sqlx::query("update users set consented_at = now() where chat_id = $1")
+        .bind(chat_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Messages, souvenirs, tâches et rappels, tous ou aucun.
+pub async fn erase_history(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Error> {
+    let mut transaction = pool.begin().await?;
+    for query in [
+        "delete from messages where chat_id = $1",
+        "delete from memories where chat_id = $1",
+        "delete from tasks where chat_id = $1",
+        "delete from reminders where chat_id = $1",
+    ] {
+        sqlx::query(query)
+            .bind(chat_id)
+            .execute(&mut *transaction)
+            .await?;
+    }
+    transaction.commit().await
+}
+
+pub async fn contacts(pool: &PgPool, chat_id: &str) -> Result<Vec<Contact>, sqlx::Error> {
+    sqlx::query_as("select id, name, phone from trusted_contacts where chat_id = $1 order by id")
+        .bind(chat_id)
+        .fetch_all(pool)
+        .await
+}
+
+/// Un numéro déjà enregistré change seulement de nom.
+pub async fn save_contact(
+    pool: &PgPool,
+    chat_id: &str,
+    name: &str,
+    phone: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "insert into trusted_contacts (chat_id, name, phone) values ($1, $2, $3)
+         on conflict (chat_id, phone) do update set name = excluded.name",
+    )
+    .bind(chat_id)
+    .bind(name)
+    .bind(phone)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub async fn remove_contact(pool: &PgPool, id: i64) -> Result<(), sqlx::Error> {
+    sqlx::query("delete from trusted_contacts where id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 /// Ces tests demandent une base PostgreSQL, donc `cargo test` les saute :
 /// `DATABASE_URL=… cargo test -- --ignored`. sqlx crée une base jetable par test.
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const TABLES: [&str; 12] = [
+    const TABLES: [&str; 13] = [
         "_sqlx_migrations",
         "books",
         "events",
@@ -35,6 +126,7 @@ mod tests {
         "settings",
         "summaries",
         "tasks",
+        "trusted_contacts",
         "users",
     ];
 

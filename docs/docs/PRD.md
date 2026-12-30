@@ -10,8 +10,8 @@ Deux adultes, pour usage personnel.
 1. Conversation chaleureuse, vouvoiement par défaut, mémoire récente.
 2. Amie : blagues, devinettes, action ou vérité (sans contenu sexuel), « si j'étais humaine, ma journée parfaite serait… » (toujours présenté comme imaginé).
 3. Bibliothèque : chercher, lister, recevoir un livre, résumer un livre.
-4. Détresse : message sérieux et ressources d'aide.
-5. Commandes : /aide, /effacer, /memoire, /oublier, /sync (créateur seulement).
+4. Détresse : message sérieux, lien WhatsApp des proches de confiance ajoutés par la personne, ressources d'aide.
+5. Commandes : /aide, /effacer, /proche, /memoire, /oublier, /sync (créateur seulement).
 6. Mémoire longue : faits importants résumés avec mots-clés.
 7. Tâches et rappels, à l'heure d'Haïti.
 8. Bonjour quotidien, désactivé par défaut.

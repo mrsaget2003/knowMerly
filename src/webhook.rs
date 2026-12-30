@@ -9,9 +9,14 @@ use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
 use sha2::Sha512;
 
-use crate::{AppState, db};
+use crate::{
+    AppState,
+    conversation::{self, Reply},
+    db,
+    safety::is_distress,
+};
 
-const TEXT_ONLY: &str = "Pour l'instant, je ne lis que les messages écrits.";
+const TROUBLE: &str = "J'ai un souci technique. Réessayez dans un moment. En cas de danger, appelez un service d'urgence.";
 
 #[derive(Deserialize)]
 struct Event {
@@ -57,27 +62,62 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
         return StatusCode::OK;
     }
 
+    let distress = message.body.as_deref().is_some_and(is_distress);
     match db::claim_message(&state.pool, &message.id).await {
-        Ok(true) => {
-            tokio::spawn(reply(state, message));
-            StatusCode::OK
-        }
-        Ok(false) => StatusCode::OK,
+        Ok(true) => {}
+        Ok(false) => return StatusCode::OK,
+        // L'aide n'attend pas que la base revienne.
+        Err(error) if distress => tracing::error!(%error, "détresse traitée sans la base"),
         Err(error) => {
             tracing::error!(%error, "message non enregistré");
-            StatusCode::SERVICE_UNAVAILABLE
+            return StatusCode::SERVICE_UNAVAILABLE;
         }
+    }
+    if distress {
+        tokio::spawn(help(state, message.from));
+    } else {
+        tokio::spawn(answer(state, message));
+    }
+    StatusCode::OK
+}
+
+/// Passe avant l'accord, les commandes et la conversation. Fonctionne sans la base.
+async fn help(state: AppState, chat_id: String) {
+    let contacts = match db::contacts(&state.pool, &chat_id).await {
+        Ok(contacts) => contacts,
+        Err(error) => {
+            tracing::error!(%error, "proches de confiance illisibles");
+            Vec::new()
+        }
+    };
+    let text = state.aide.distress_message(&contacts);
+    if let Err(error) = state.waha.send_text(&chat_id, &text).await {
+        tracing::error!(%error, "message d'aide non envoyé");
     }
 }
 
-/// Un simple écho, en attendant la personnalité de Merly.
-async fn reply(state: AppState, message: Message) {
+async fn answer(state: AppState, message: Message) {
     let text = message
         .body
-        .filter(|body| !message.has_media && !body.trim().is_empty())
-        .unwrap_or_else(|| TEXT_ONLY.into());
-    if let Err(error) = state.waha.send_text(&message.from, &text).await {
+        .as_deref()
+        .filter(|body| !message.has_media && !body.trim().is_empty());
+    let reply = conversation::reply(&state.pool, &state.aide, &message.from, text)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::error!(%error, "réponse impossible");
+            Reply {
+                text: TROUBLE.into(),
+                informs: false,
+            }
+        });
+    if let Err(error) = state.waha.send_text(&message.from, &reply.text).await {
         tracing::error!(%error, "réponse non envoyée");
+        return;
+    }
+    if reply.informs
+        && let Err(error) = db::mark_informed(&state.pool, &message.from).await
+    {
+        tracing::error!(%error, "personne non enregistrée");
     }
 }
 
@@ -102,7 +142,13 @@ fn is_accepted(message: &Message, allowed: &[String]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicUsize, Ordering},
+        },
+        time::Duration,
+    };
 
     use axum::{Json, Router, routing::post};
     use serde_json::{Value, json};
@@ -110,7 +156,7 @@ mod tests {
     use tokio::{net::TcpListener, sync::mpsc, time::timeout};
 
     use super::*;
-    use crate::{app, config::WahaConfig, waha::Waha};
+    use crate::{aide::Aide, app, config::WahaConfig, waha::Waha};
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -186,10 +232,25 @@ mod tests {
     impl Bench {
         /// Le vrai serveur, devant un faux WAHA qui note ce qu'il reçoit.
         async fn start(pool: PgPool) -> Result<Self, Box<dyn std::error::Error>> {
+            Self::start_with_failures(pool, 0).await
+        }
+
+        /// Les `failures` premiers envois échouent.
+        async fn start_with_failures(
+            pool: PgPool,
+            failures: usize,
+        ) -> Result<Self, Box<dyn std::error::Error>> {
             let (sender, sent) = mpsc::unbounded_channel();
+            let left = Arc::new(AtomicUsize::new(failures));
             let waha = Router::new().route(
                 "/api/sendText",
                 post(async move |headers: HeaderMap, Json(body): Json<Value>| {
+                    let failed = left
+                        .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+                        .is_ok();
+                    if failed {
+                        return StatusCode::INTERNAL_SERVER_ERROR;
+                    }
                     let key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
                     let _ = sender.send((key.map(String::from), body));
                     StatusCode::CREATED
@@ -202,6 +263,7 @@ mod tests {
                     api_key: "cle".into(),
                     session: "default".into(),
                 })?,
+                aide: Aide::load()?.into(),
                 hmac_key: WAHA_KEY.into(),
                 allowed_chat_ids: [ALLOWED.to_string()].into(),
             };
@@ -230,7 +292,7 @@ mod tests {
         }
 
         async fn next_text(&mut self) -> Option<String> {
-            let (_, body) = timeout(Duration::from_secs(5), self.sent.recv())
+            let (_, body) = timeout(Duration::from_secs(10), self.sent.recv())
                 .await
                 .ok()??;
             body["text"].as_str().map(String::from)
@@ -251,6 +313,11 @@ mod tests {
         json!({ "event": "message", "session": "default", "payload": {
             "id": id, "from": from, "fromMe": false, "body": body, "hasMedia": false,
         }})
+    }
+
+    async fn agree(pool: &PgPool) -> Result<(), sqlx::Error> {
+        db::mark_informed(pool, ALLOWED).await?;
+        db::give_consent(pool, ALLOWED).await
     }
 
     fn unreachable_pool() -> Result<PgPool, sqlx::Error> {
@@ -286,6 +353,7 @@ mod tests {
     #[sqlx::test]
     #[ignore = "demande une base PostgreSQL"]
     async fn repond_par_un_echo(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
         let mut bench = Bench::start(pool).await?;
         assert_eq!(bench.post(incoming("m1", ALLOWED, "bonsoir")).await?, 200);
 
@@ -298,6 +366,7 @@ mod tests {
     #[sqlx::test]
     #[ignore = "demande une base PostgreSQL"]
     async fn un_doublon_ne_recoit_qu_une_reponse(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
         let mut bench = Bench::start(pool).await?;
         for (id, body) in [("m1", "un"), ("m1", "un"), ("m2", "deux")] {
             assert_eq!(bench.post(incoming(id, ALLOWED, body)).await?, 200);
@@ -311,6 +380,7 @@ mod tests {
     #[sqlx::test]
     #[ignore = "demande une base PostgreSQL"]
     async fn les_autres_sont_ignores_sans_trace(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
         let mut bench = Bench::start(pool.clone()).await?;
         let status = json!({ "event": "session.status", "payload": { "status": "WORKING" } });
         assert_eq!(bench.post(status).await?, 200);
@@ -329,11 +399,77 @@ mod tests {
     #[sqlx::test]
     #[ignore = "demande une base PostgreSQL"]
     async fn audio_ou_image_recoit_une_explication(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
         let mut bench = Bench::start(pool).await?;
         let mut event = incoming("m1", ALLOWED, "");
         event["payload"]["hasMedia"] = json!(true);
         assert_eq!(bench.post(event).await?, 200);
-        assert_eq!(bench.next_text().await.as_deref(), Some(TEXT_ONLY));
+        assert_eq!(
+            bench.next_text().await.as_deref(),
+            Some("Pour l'instant, je ne lis que les messages écrits.")
+        );
+        Ok(())
+    }
+
+    /// Le message d'aide part même si la base est en panne et si WAHA échoue deux fois.
+    #[tokio::test]
+    async fn la_detresse_passe_malgre_les_pannes() -> TestResult {
+        let mut bench = Bench::start_with_failures(unreachable_pool()?, 2).await?;
+        let event = incoming("m1", ALLOWED, "je n'en peux plus");
+        assert_eq!(bench.post(event).await?, 200);
+        let text = bench.next_text().await.unwrap_or_default();
+        assert!(text.contains("+509 29 19 9000"), "{text}");
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn la_detresse_passe_avant_l_accord(pool: PgPool) -> TestResult {
+        let mut bench = Bench::start(pool.clone()).await?;
+        bench
+            .post(incoming("m1", ALLOWED, "je veux mourir"))
+            .await?;
+        let text = bench.next_text().await.unwrap_or_default();
+        assert!(text.contains("+509 29 19 9000"), "{text}");
+        assert_eq!(db::has_consented(&pool, ALLOWED).await?, None);
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn la_detresse_donne_le_lien_du_proche_a_la_personne_seule(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
+        db::save_contact(&pool, ALLOWED, "Marie", "50934567890").await?;
+        let mut bench = Bench::start(pool).await?;
+        // Aussi dans la légende d'une image.
+        let mut event = incoming("m1", ALLOWED, "je veux en finir");
+        event["payload"]["hasMedia"] = json!(true);
+        bench.post(event).await?;
+        bench.post(incoming("m2", ALLOWED, "bonsoir")).await?;
+
+        let mut help = 0;
+        for _ in 0..2 {
+            let sent = timeout(Duration::from_secs(10), bench.sent.recv()).await?;
+            let (_, body) = sent.ok_or("rien reçu")?;
+            assert_eq!(body["chatId"], ALLOWED);
+            let text = body["text"].as_str().unwrap_or_default();
+            help += usize::from(text.contains("Marie : https://wa.me/50934567890"));
+        }
+        assert_eq!(help, 1);
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn l_accord_se_donne_en_deux_messages(pool: PgPool) -> TestResult {
+        let mut bench = Bench::start(pool.clone()).await?;
+        for (id, body) in [("m1", "Bonsoir"), ("m2", "oui")] {
+            bench.post(incoming(id, ALLOWED, body)).await?;
+            assert!(bench.next_text().await.is_some());
+            // L'accord s'enregistre juste après l'envoi.
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        assert_eq!(db::has_consented(&pool, ALLOWED).await?, Some(true));
         Ok(())
     }
 }

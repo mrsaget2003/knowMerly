@@ -10,7 +10,7 @@ WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
 Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
 
 ## Modules
-src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, tools.rs, drive.rs, library.rs, safety.rs, db.rs, events.rs
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, tools.rs, drive.rs, library.rs, safety.rs, db.rs, events.rs, conversation.rs (accord, commandes), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
 `llm.rs` expose un trait `LlmProvider` pour ajouter Claude plus tard.
 
@@ -50,6 +50,14 @@ alter table reminders enable row level security;
 alter table llm_usage enable row level security;
 alter table settings enable row level security;
 ```
+## Proches de confiance (migrations/0004_trusted_contacts.sql)
+```sql
+create table trusted_contacts (id bigserial primary key, chat_id text not null references users on delete cascade, name text not null, phone text not null, created_at timestamptz not null default now(), unique (chat_id, phone));
+alter table trusted_contacts enable row level security;
+```
+3 au plus par personne, ajoutés avec /proche. Le numéro est gardé sans « + », prêt pour `https://wa.me/`. Merly donne ce lien à la personne en détresse et n'écrit jamais au proche.
+
+## Mémoire, rappels et commandes
 Modules en plus : memory.rs, scheduler.rs, usage.rs.
 Outils en plus : recall_memory(query), add_task, list_tasks, complete_task, create_reminder(body, due_at, repeat), cancel_reminder. Le chat_id vient toujours du serveur.
 
@@ -59,7 +67,9 @@ Outils en plus : recall_memory(query), add_task, list_tasks, complete_task, crea
 
 **Regroupement.** Attendre DEBOUNCE_SECONDS (6) après le dernier message, puis répondre une fois. La détresse est traitée immédiatement.
 
-**/effacer** supprime aussi mémoires, tâches et rappels.
+**/effacer** supprime les messages, mémoires, tâches et rappels. L'accord et les proches de confiance restent ; un proche se retire avec « /proche retirer Nom ».
+
+**/aide** et **/effacer** répondent même sans accord.
 
 ## Rétention (tâche quotidienne dans le serveur)
 messages : HISTORY_DAYS (30) ; processed : 7 jours ; events : 90 jours. Contexte envoyé au modèle : 20 derniers messages.
@@ -86,7 +96,8 @@ Le destinataire vient du serveur, jamais du modèle. Le texte d'un livre est une
 ## Sécurité
 - HMAC SHA-512 du corps brut, comparaison à temps constant, sinon 401.
 - Ignorer : fromMe, groupes, statuts, chaînes, doublons, numéros non autorisés. Seuls les identifiants en `@c.us` ou `@lid` peuvent passer, même si un groupe est ajouté par erreur à ALLOWED_CHAT_IDS.
-- Détresse : détection par mots-clés (safety.rs) ET consigne au modèle. Message fixe de config/aide.md, qui fonctionne même si Gemini est en panne ou le quota atteint.
+- Détresse : détection par mots-clés (safety.rs) ET consigne au modèle. Messages variés mais écrits à l'avance dans `data/aide/aide.json`, jamais par le modèle : ils partent même si Gemini ou la base est en panne. Seuls les numéros avec une date `verifie` sont envoyés. Aucun numéro de proche dans ce fichier : le dépôt est public.
+- Sites : Merly ne visite et ne télécharge que sur les domaines de `data/site/web.json` (utilisé à partir de l'étape 6).
 
 ## Fiabilité
 Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. 2 nouvelles tentatives sur erreur réseau ou 429, puis modèle de secours.

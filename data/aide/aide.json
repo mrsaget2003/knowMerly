@@ -1,0 +1,57 @@
+{
+  "lisezmoi": "Ce que Merly envoie sur WhatsApp en cas de détresse, même si Gemini ou la base de données est en panne. Un numéro ne part que si « verifie » contient une date : l'appeler d'abord. Garder les mêmes numéros vérifiés que web/data/aide/help.json. JAMAIS le numéro d'un proche ici : ce fichier est public. Chaque personne ajoute les siens en écrivant /proche à Merly, et ils restent dans la base de données. Une modification compte au prochain déploiement du serveur.",
+  "numeros": [
+    {
+      "nom": "Consultation psychologique gratuite (Association haïtienne de psychologie)",
+      "tel": "+509 29 19 9000",
+      "source": "https://ahpsy.org.ht/. Numéro donné par le créateur, qui demande de l'afficher.",
+      "verifie": "2026-12-30"
+    },
+    {
+      "nom": "Ambulance",
+      "tel": "116",
+      "source": "https://www.gov.uk/foreign-travel-advice/haiti/getting-help et https://findahelpline.com/countries/ht",
+      "verifie": null
+    },
+    {
+      "nom": "Kay Fanm, violences faites aux femmes et aux filles",
+      "tel": "*322",
+      "source": "https://findahelpline.com/organizations/kay-fanm-ligne-d-urgence",
+      "verifie": null
+    },
+    {
+      "nom": "Pompiers",
+      "tel": "115",
+      "source": "https://www.gov.uk/foreign-travel-advice/haiti/getting-help",
+      "verifie": null
+    },
+    {
+      "nom": "Police",
+      "tel": "114",
+      "source": "À trancher : 114 selon https://voyage.gc.ca/destinations/haiti, 122 selon https://www.gov.uk/foreign-travel-advice/haiti/getting-help",
+      "verifie": null
+    }
+  ],
+  "messages": [
+    "Je suis là, et je prends ce que vous dites au sérieux. Êtes-vous en sécurité maintenant ?\nSi vous êtes en danger, appelez tout de suite un service d'urgence ou allez au centre de santé le plus proche, et demandez à un proche de rester avec vous.",
+    "Merci de me l'avoir dit. Ce que vous vivez compte. Êtes-vous en sécurité en ce moment ?\nSi le danger est là, appelez un service d'urgence maintenant, ou rejoignez un centre de santé avec quelqu'un.",
+    "Je vous lis, et je ne prends pas ça à la légère. Dites-moi d'abord : êtes-vous en sécurité, là où vous êtes ?\nSi ce n'est pas le cas, éloignez-vous du danger et appelez un service d'urgence tout de suite.",
+    "Ce que vous m'écrivez est important. Avant tout : êtes-vous en sécurité à cet instant ?\nSi vous risquez d'être en danger, ne restez pas sans personne. Appelez un service d'urgence ou allez au centre de santé le plus proche.",
+    "Je vous crois, et votre vie compte. Êtes-vous en sécurité maintenant ?\nEn cas de danger, un service d'urgence ou le centre de santé le plus proche peut vous aider tout de suite. Demandez à quelqu'un de vous accompagner.",
+    "Vous avez bien fait de l'écrire. Une seule question d'abord : êtes-vous en sécurité ?\nSi la réponse est non, ou si vous hésitez, appelez un service d'urgence maintenant et demandez à un proche de venir."
+  ],
+  "avec_proche": [
+    "Vous pouvez aussi écrire tout de suite à quelqu'un de confiance :",
+    "Un message suffit, même un seul mot :",
+    "Vous m'avez confié ce contact pour les moments comme celui-ci :",
+    "Une voix connue peut aider, là, maintenant :",
+    "Vous n'avez pas à porter ça sans personne. Touchez le lien pour écrire :"
+  ],
+  "sans_proche": [
+    "Y a-t-il quelqu'un en qui vous avez confiance ? Écrivez-lui maintenant, même un seul mot.",
+    "Pensez à une personne qui vous fait du bien. Pouvez-vous l'appeler tout de suite ?",
+    "Demandez à un proche de rester avec vous, sur place ou au téléphone.",
+    "Un voisin, une amie, quelqu'un de la famille : qui pourrait venir près de vous ?",
+    "Vous n'avez pas à tout expliquer. « J'ai besoin de toi » suffit, envoyé à une personne de confiance."
+  ]
+}

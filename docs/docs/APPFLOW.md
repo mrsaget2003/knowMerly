@@ -6,8 +6,10 @@ flowchart TD
 A[Message] --> B{Signature valide, autorisé, nouveau ?}
 B -- non --> X[Ignorer]
 B -- oui --> C{Détresse ?}
-C -- oui --> S[Message de sécurité et ressources]
-C -- non --> D{Consentement donné ?}
+C -- oui --> S[Message de sécurité, lien du proche, numéros d'aide]
+C -- non --> P{/aide ou /effacer ?}
+P -- oui --> G
+P -- non --> D{Consentement donné ?}
 D -- non --> E[Accueil, attendre OUI]
 D -- oui --> F{Commande ?}
 F -- oui --> G[Exécuter]
@@ -17,6 +19,11 @@ H --> I[Indicateur d'écriture, réponse]
 
 ## Regroupement et détresse
 La détection de détresse se fait à la réception, avant toute attente. Sinon, les messages rapprochés sont regroupés.
+
+La réponse change à chaque fois. Si la personne a ajouté un proche, elle reçoit son lien WhatsApp et choisit de lui écrire. Merly n'écrit jamais au proche.
+
+## Proche de confiance
+« /proche Marie +509 … » → lien à toucher pour vérifier le numéro. « /proche » → la liste. « /proche retirer Marie » → retiré. 3 au plus.
 
 ## Rappel
 Demande → date confirmée → enregistré → message à l'heure.
@@ -33,4 +40,5 @@ Aucun résultat : le dire, proposer une autre recherche, ne pas inventer de titr
 | Quota atteint | « J'ai besoin d'une pause, réessayez un peu plus tard. » |
 | Fichier trop gros | « Ce livre est trop lourd pour que je l'envoie ici. » |
 | Drive indisponible | « Je n'arrive pas à ouvrir la bibliothèque pour le moment. » |
+| Panne pendant une réponse | « J'ai un souci technique. Réessayez dans un moment. En cas de danger, appelez un service d'urgence. » |
 | Audio ou image | « Pour l'instant, je ne lis que les messages écrits. » |

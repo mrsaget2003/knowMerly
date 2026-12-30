@@ -6,6 +6,8 @@ use serde_json::json;
 
 use crate::config::WahaConfig;
 
+const RETRY_DELAYS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+
 #[derive(Clone)]
 pub struct Waha {
     client: reqwest::Client,
@@ -20,7 +22,18 @@ impl Waha {
         Ok(Self { client, config })
     }
 
+    /// Réessaie deux fois si WAHA ne répond pas ou se dit en panne.
     pub async fn send_text(&self, chat_id: &str, text: &str) -> Result<(), reqwest::Error> {
+        for delay in RETRY_DELAYS {
+            match self.try_send_text(chat_id, text).await {
+                Err(error) if is_temporary(&error) => tokio::time::sleep(delay).await,
+                result => return result,
+            }
+        }
+        self.try_send_text(chat_id, text).await
+    }
+
+    async fn try_send_text(&self, chat_id: &str, text: &str) -> Result<(), reqwest::Error> {
         self.client
             .post(format!("{}/api/sendText", self.config.base_url))
             .header("X-Api-Key", &self.config.api_key)
@@ -30,4 +43,10 @@ impl Waha {
             .error_for_status()?;
         Ok(())
     }
+}
+
+fn is_temporary(error: &reqwest::Error) -> bool {
+    error
+        .status()
+        .is_none_or(|status| status.is_server_error() || status.as_u16() == 429)
 }
