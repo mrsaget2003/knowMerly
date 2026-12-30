@@ -84,9 +84,11 @@ export function Questions({ ia }: { ia: boolean }) {
     try {
       const avant = tours.flatMap((t) => (t.a ? [{ q: t.q, a: t.a }] : [])).slice(-8);
       const [reponse] = await Promise.all([askQuestion(q, avant), fall]);
+      mesure("reponse");
       answer({ a: reponse });
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
+      mesure(code === "trop" ? "reponse-limite" : code === "refus" ? "reponse-refus" : "reponse-panne");
       answer({ kind: code === "trop" || code === "refus" ? code : "mail" });
     }
   };

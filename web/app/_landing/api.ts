@@ -2,7 +2,7 @@
 
 import { appscriptUrl as url, hasBackend } from "../site";
 
-export type Demande = { prenom: string; nom: string; occupation: string; precision: string; envies: string[]; email: string; site: string };
+export type Demande = { prenom: string; nom: string; occupation: string; precision: string; envies: string[]; email: string; whatsapp: string; majeur: boolean; site: string };
 
 /** Corps en texte brut : Apps Script ne répond pas aux requêtes de contrôle CORS qu'un JSON déclencherait. */
 async function post<T>(type: string, data: object): Promise<T> {

@@ -4,14 +4,17 @@
  */
 
 const FUSEAU = 'America/Port-au-Prince';
-const DEMANDES = ['id', 'date', 'prenom', 'nom', 'occupation', 'precision', 'envies', 'email', 'statut', 'notes'];
+/** L'adresse que voient les visiteurs. Les e-mails partent du compte qui installe le script : seul celui-ci leur écrit. */
+const CONTACT = 'knowmerly@gmail.com';
+// Une nouvelle colonne se met à la fin : un tableur déjà rempli reste lisible.
+const DEMANDES = ['id', 'date', 'prenom', 'nom', 'occupation', 'precision', 'envies', 'email', 'statut', 'notes', 'whatsapp'];
 const MESURES = ['date', 'page', 'ecran', 'evenement', 'nombre'];
-const STATUTS = ['nouveau', 'contacté', 'accepté', 'refusé'];
+const STATUTS = ['nouveau', 'en attente', 'contacté', 'accepté', 'refusé'];
 const PAGES = ['/', '/documentation', '/changelog', '/usage', '/confidentialite', '/conditions', '/credits'];
 const ECRANS = ['mobile', 'tablette', 'bureau'];
 const EVENEMENTS = [
   'page', 'commencer', 'acces-menu', 'acces-bas', 'acces-ouvert', 'acces-etape-2', 'acces-etape-3', 'acces-etape-4',
-  'acces-envoye', 'question', 'ecrire', 'musique', 'whatsapp',
+  'acces-envoye', 'question', 'reponse', 'reponse-panne', 'reponse-limite', 'reponse-refus', 'ecrire', 'musique', 'whatsapp',
 ];
 const MOIS_GARDES = 12;
 
@@ -61,24 +64,62 @@ function demande_(c) {
     precision: texte_(c.precision, 120),
     envies: (Array.isArray(c.envies) ? c.envies : []).slice(0, 6).map((v) => texte_(v, 40)).filter(Boolean).join(', '),
     email: texte_(c.email, 120),
+    whatsapp: texte_(c.whatsapp, 30).replace(/[\s().-]/g, ''),
   };
+  // Merly est réservée aux adultes. Le numéro est facultatif, avec l'indicatif du pays.
+  if (c.majeur !== true || (d.whatsapp && !/^\+[1-9]\d{7,14}$/.test(d.whatsapp))) return { ok: false, erreur: 'incomplet' };
   if (!d.prenom || !d.nom || !d.occupation || !/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:".]{2,}$/.test(d.email)) return { ok: false, erreur: 'incomplet' };
   if (!permis_('demande')) return { ok: false, erreur: 'trop' };
 
-  ajouter_('Demandes', [[Utilities.getUuid(), new Date(), d.prenom, d.nom, d.occupation, d.precision, d.envies, d.email, 'nouveau', '']]);
+  const ancien = enregistrer_(d);
 
   try {
     MailApp.sendEmail({
       to: Session.getEffectiveUser().getEmail(),
       replyTo: d.email,
-      subject: 'Merly : nouvelle demande d’accès',
-      body: `${d.prenom} ${d.nom} demande un accès.\n\nEn ce moment : ${d.occupation}${d.precision ? ` (${d.precision})` : ''}\nAimerait : ${d.envies || 'à voir'}\nE-mail : ${d.email}\n\nRépondre à ce message lui écrit directement.`,
+      subject: ancien ? 'Merly : une demande envoyée de nouveau' : 'Merly : nouvelle demande d’accès',
+      body: `${d.prenom} ${d.nom} demande un accès.${ancien ? `\nCette adresse avait déjà une demande, « ${ancien} ». ${ancien === 'accepté' ? 'Elle n’a pas été modifiée.' : 'Elle a été mise à jour.'}` : ''}\n\nEn ce moment : ${d.occupation}${d.precision ? ` (${d.precision})` : ''}\nAimerait : ${d.envies || 'à voir'}\nE-mail : ${d.email}\nWhatsApp : ${d.whatsapp || 'pas donné'}\n\nRépondre à ce message lui écrit directement.`,
     });
   } catch (err) {
     // La demande est enregistrée : un e-mail perdu ne doit pas la faire échouer.
     console.warn('notification non envoyée');
   }
+  if (!ancien) confirmer_(d.email);
+  // La même réponse dans tous les cas : personne ne peut savoir si une adresse est déjà connue.
   return { ok: true };
+}
+
+/** Une adresse, une demande. Rend l'ancien statut, ou '' pour une nouvelle demande. */
+function enregistrer_(d) {
+  return verrou_(() => {
+    const lignes = lire_('Demandes', DEMANDES);
+    const index = lignes.findIndex((l) => String(l.email).toLowerCase() === d.email.toLowerCase());
+    const ancienne = lignes[index];
+    // N'importe qui peut écrire l'adresse d'un autre : une demande acceptée, et son numéro, ne changent plus.
+    if (ancienne && ancienne.statut === 'accepté') return ancienne.statut;
+    const ligne = { id: Utilities.getUuid(), statut: 'nouveau', notes: '', ...ancienne, ...d, date: new Date() };
+    if (ancienne && !d.whatsapp) ligne.whatsapp = ancienne.whatsapp;
+    ecrire_('Demandes', ancienne ? index + 2 : lignes.length + 2, [DEMANDES.map((c) => ligne[c])]);
+    return ancienne ? ancienne.statut : '';
+  });
+}
+
+/** Texte fixe, sans rien de ce qui a été saisi : ce message ne peut pas servir à envoyer du spam. */
+function confirmer_(email) {
+  // D'un autre compte, l'adresse privée du créateur serait visible.
+  if (Session.getEffectiveUser().getEmail() !== CONTACT) return;
+  try {
+    // 100 e-mails par jour : on garde de la place pour prévenir le créateur.
+    if (MailApp.getRemainingDailyQuota() <= 20) return;
+    MailApp.sendEmail({
+      to: email,
+      name: 'Merly',
+      subject: 'Merly : votre demande est bien arrivée',
+      body: 'Bonjour,\n\nVotre demande d’accès à Merly est bien arrivée. Une vraie personne la lira et vous répondra à cette adresse. Le pilote est petit : cela peut prendre un peu de temps, et nous ne pourrons pas accueillir tout le monde.\n\nPour corriger votre demande ou la faire effacer, répondez à ce message.\n\nVous n’avez rien demandé ? Quelqu’un a peut-être écrit votre adresse par erreur. Répondez « effacer » et nous supprimerons la demande.\n\nMerly\nhttps://knowmerly.netlify.app',
+    });
+  } catch (err) {
+    console.warn('confirmation non envoyée');
+  }
 }
 
 // Mesure d'usage : des compteurs, sans identifiant
@@ -121,7 +162,8 @@ function donnees(jours) {
     pages[m.page] = (pages[m.page] || 0) + m.nombre;
     ecrans[m.ecran] = (ecrans[m.ecran] || 0) + m.nombre;
   });
-  const demandes = lire_('Demandes', DEMANDES).reverse();
+  // Une demande mise à jour remonte : l'ordre des lignes ne suffit pas.
+  const demandes = lire_('Demandes', DEMANDES).reverse().sort((a, b) => (Number(new Date(b.date)) || 0) - (Number(new Date(a.date)) || 0));
   return {
     parJour: cles.map((k) => [k, parJour[k]]),
     evenements,
@@ -168,14 +210,14 @@ function installer() {
     reglages.setProperty('SHEET_ID', classeur.getId());
   }
   [['Demandes', DEMANDES], ['Mesures', MESURES]].forEach(([nom, colonnes]) => {
-    if (classeur.getSheetByName(nom)) return;
-    const feuille = classeur.insertSheet(nom);
+    const feuille = classeur.getSheetByName(nom) || classeur.insertSheet(nom);
     feuille.getRange(1, 1, 1, colonnes.length).setValues([colonnes]);
     feuille.setFrozenRows(1);
   });
   if (!ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'nettoyer')) {
     ScriptApp.newTrigger('nettoyer').timeBased().everyDays(1).atHour(3).create();
   }
+  if (Session.getEffectiveUser().getEmail() !== CONTACT) console.warn('Ce compte n’est pas ' + CONTACT + ' : les visiteurs ne recevront pas d’e-mail de confirmation.');
   console.log('Tableur : ' + classeur.getUrl());
 }
 
@@ -249,10 +291,12 @@ function feuille_(nom) {
 }
 
 function ajouter_(nom, lignes) {
-  verrou_(() => {
-    const feuille = feuille_(nom);
-    feuille.getRange(feuille.getLastRow() + 1, 1, lignes.length, lignes[0].length).setValues(lignes.map((l) => l.map(cellule_)));
-  });
+  verrou_(() => ecrire_(nom, feuille_(nom).getLastRow() + 1, lignes));
+}
+
+/** À appeler sous verrou_. */
+function ecrire_(nom, rang, lignes) {
+  feuille_(nom).getRange(rang, 1, lignes.length, lignes[0].length).setValues(lignes.map((l) => l.map(cellule_)));
 }
 
 function lire_(nom, colonnes) {

@@ -8,8 +8,8 @@
 
 ### Le site
 
-- Une demande d’accès en quatre questions.
-- Un tableau de bord privé, pour que le créateur lise les demandes.
+- Une demande d’accès en quatre questions, réservée aux adultes. Vous pouvez y laisser votre numéro WhatsApp.
+- Un tableau de bord privé, pour que le créateur lise les demandes et y réponde.
 - Une conversation avec Merly, pour lui poser vos questions. Elle répond en tenant compte de ce qui a déjà été dit.
 - De la musique lofi et instrumentale, des sons et un curseur. La musique et les sons se coupent dans l’en-tête.
 - Une page d’accueil en clair et en sombre. En défilant, on sort de l’écran du téléphone et on découvre la pièce où il est posé.

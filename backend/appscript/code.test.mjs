@@ -7,7 +7,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("./Code.gs", import.meta.url), "utf8");
 const plat = (v) => JSON.parse(JSON.stringify(v));
 
-function monde({ visiteur = "" } = {}) {
+function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
   const m = { props: {}, feuilles: {}, mails: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
   const feuille = (nom) => {
     const rows = (m.feuilles[nom] = []);
@@ -31,24 +31,24 @@ function monde({ visiteur = "" } = {}) {
     console: { log, warn: log, error: log },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (t) => ({ t, setMimeType() { return this; } }) },
     HtmlService: { createHtmlOutputFromFile: (f) => ({ page: f, setTitle() { return this; }, addMetaTag() { return this; } }) },
-    Session: { getActiveUser: () => ({ getEmail: () => m.visiteur }), getEffectiveUser: () => ({ getEmail: () => "moi@exemple.test" }) },
+    Session: { getActiveUser: () => ({ getEmail: () => m.visiteur }), getEffectiveUser: () => ({ getEmail: () => compte }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => m.props[k] ?? null, setProperty: (k, v) => (m.props[k] = v) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => m.cache[k] ?? null, put: (k, v) => (m.cache[k] = v) }) },
     LockService: { getScriptLock: () => ({ waitLock() { assert.equal(m.verrou, false, "verrou imbriqué"); m.verrou = true; }, releaseLock() { m.verrou = false; } }) },
     SpreadsheetApp: { create: () => classeur, openById: () => classeur, flush() {} },
     ScriptApp: { getProjectTriggers: () => m.triggers, newTrigger: (f) => ({ timeBased() { return this; }, everyDays() { return this; }, atHour() { return this; }, create: () => m.triggers.push({ getHandlerFunction: () => f }) }) },
-    MailApp: { sendEmail: (x) => { if (m.panneMail) throw new Error("quota"); m.mails.push(x); } },
+    MailApp: { sendEmail: (x) => { if (m.panneMail) throw new Error("quota"); m.mails.push(x); }, getRemainingDailyQuota: () => m.quota ?? 100 },
     Utilities: { getUuid: () => `id-${++uuid}`, formatDate: (d, tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d) },
   });
   vm.runInContext(source, ctx);
-  m.visiteur = "moi@exemple.test";
+  m.visiteur = compte;
   ctx.installer();
   m.visiteur = visiteur;
   m.poster = (o) => JSON.parse(ctx.doPost({ postData: { contents: typeof o === "string" ? o : JSON.stringify(o) } }).t);
   m.ctx = ctx;
   return m;
 }
-const personne = { type: "demande", prenom: "Ana", nom: "Test", occupation: "J’étudie", precision: "", envies: ["Être écouté"], email: "ana@exemple.test", site: "" };
+const personne = { type: "demande", prenom: "Ana", nom: "Test", occupation: "J’étudie", precision: "", envies: ["Être écouté"], email: "ana@exemple.test", whatsapp: "", majeur: true, site: "" };
 
 test("une demande est enregistrée et notifiée", () => {
   const m = monde();
@@ -68,7 +68,7 @@ test("un e-mail de notification en échec ne perd pas la demande", () => {
 
 test("les entrées invalides sont refusées", () => {
   const m = monde();
-  for (const c of ["", "{", "null", "[]", { type: "constructor" }, { type: "donnees" }, { type: "question", question: "Bonjour" }, { ...personne, email: "x" }, { ...personne, email: "a@b.co,c@d.co" }, { ...personne, prenom: 3 }, "x".repeat(9000)]) assert.equal(m.poster(c).ok, false);
+  for (const c of ["", "{", "null", "[]", { type: "constructor" }, { type: "donnees" }, { type: "question", question: "Bonjour" }, { ...personne, email: "x" }, { ...personne, email: "a@b.co,c@d.co" }, { ...personne, prenom: 3 }, { ...personne, majeur: false }, { ...personne, majeur: "oui" }, { ...personne, whatsapp: "34567890" }, { ...personne, whatsapp: "+509 abc" }, "x".repeat(9000)]) assert.equal(m.poster(c).ok, false);
   assert.equal(m.feuilles.Demandes.length, 1);
 });
 
@@ -114,7 +114,7 @@ test("le propriétaire suit, note et efface une demande", () => {
   const m = monde({ visiteur: "moi@exemple.test" });
   assert.equal(m.ctx.doGet().page, "Dashboard");
   m.poster(personne);
-  m.poster({ ...personne, prenom: "Bo" });
+  m.poster({ ...personne, prenom: "Bo", email: "bo@exemple.test" });
   m.poster({ type: "mesure", ecran: "bureau", pages: { "/": { page: 3, "acces-ouvert": 1 } } });
   let d = plat(m.ctx.donnees(7));
   assert.equal(d.parJour.length, 7);
@@ -126,6 +126,50 @@ test("le propriétaire suit, note et efface une demande", () => {
   d = plat(m.ctx.donnees(7));
   assert.deepEqual([d.nouvelles, d.demandes[0].statut, d.demandes[0].notes], [0, "accepté", "=note"]);
   assert.throws(() => m.ctx.effacer("id-2"), /introuvable/);
+});
+
+test("la même adresse met à jour la demande, sans toucher au suivi", () => {
+  const m = monde({ visiteur: "moi@exemple.test" });
+  m.poster({ ...personne, whatsapp: "+509 3456 7890" });
+  m.poster({ ...personne, email: "bo@exemple.test" });
+  m.ctx.suivre("id-1", "en attente", "à rappeler");
+  assert.deepEqual(m.poster({ ...personne, prenom: "Anna", email: "ANA@exemple.test" }), { ok: true });
+  const [d] = plat(m.ctx.donnees(30)).demandes.filter((x) => x.id === "id-1");
+  assert.equal(m.feuilles.Demandes.length, 3);
+  assert.deepEqual([d.prenom, d.statut, d.notes, d.whatsapp], ["Anna", "en attente", "à rappeler", "+50934567890"]);
+  assert.match(m.mails.at(-1).subject, /de nouveau/);
+});
+
+test("une demande acceptée ne peut plus être modifiée du dehors", () => {
+  const m = monde({ visiteur: "moi@exemple.test" });
+  m.poster({ ...personne, whatsapp: "+50934567890" });
+  m.ctx.suivre("id-1", "accepté", "");
+  const avant = plat(m.feuilles.Demandes);
+  assert.deepEqual(m.poster({ ...personne, whatsapp: "+50999999999" }), { ok: true });
+  assert.deepEqual(plat(m.feuilles.Demandes), avant);
+  assert.match(m.mails.at(-1).body, /pas été modifiée/);
+});
+
+test("la confirmation part une fois, sans rien de saisi, et jamais d'un compte privé", () => {
+  const pour = (m) => m.mails.filter((x) => x.to === "ana@exemple.test");
+  const prive = monde();
+  prive.poster(personne);
+  assert.equal(pour(prive).length, 0);
+  const m = monde({ compte: "knowmerly@gmail.com" });
+  m.poster({ ...personne, prenom: "http://spam" });
+  m.poster(personne);
+  assert.equal(pour(m).length, 1);
+  assert.ok(!JSON.stringify(pour(m)).includes("spam"));
+  const plein = monde({ compte: "knowmerly@gmail.com" });
+  plein.quota = 20;
+  plein.poster(personne);
+  assert.deepEqual(plein.mails.map((x) => x.to), ["knowmerly@gmail.com"]);
+});
+
+test("les réponses du chatbot sont comptées", () => {
+  const m = monde({ visiteur: "moi@exemple.test" });
+  m.poster({ type: "mesure", ecran: "mobile", pages: { "/": { reponse: 4, "reponse-panne": 1, "reponse-limite": 2 } } });
+  assert.deepEqual(plat(m.ctx.donnees(7)).evenements, { reponse: 4, "reponse-panne": 1, "reponse-limite": 2 });
 });
 
 test("le nettoyage garde les demandes acceptées et ce qui est récent", () => {

@@ -7,6 +7,7 @@ import { type Demande, mesure, sendDemande } from "./api";
 import { gsap } from "./gsap";
 import { Icon, type IconName } from "./icons";
 import { CURVE } from "./Logo";
+import { numero } from "./numero";
 import { usePref } from "./prefs";
 import { sfx } from "./sound";
 import styles from "./Acces.module.css";
@@ -25,7 +26,7 @@ const envies: [string, IconName][] = [
 ];
 
 const titles = ["Comment vous appelez-vous ?", "Que faites-vous en ce moment ?", "Qu’aimeriez-vous trouver ici ?", "Où vous répondre ?"];
-const empty: Demande = { prenom: "", nom: "", occupation: "", precision: "", envies: [], email: "", site: "" };
+const empty: Demande = { prenom: "", nom: "", occupation: "", precision: "", envies: [], email: "", whatsapp: "", majeur: false, site: "" };
 
 /** Chaque réponse fait descendre la lumière un peu plus près du creux du logo. */
 function Chemin({ step }: { step: number }) {
@@ -112,7 +113,7 @@ export function Acces() {
   };
 
   const summary = () =>
-    `Prénom : ${data.prenom}\nNom : ${data.nom}\nEn ce moment : ${data.occupation}${data.precision && ` (${data.precision})`}\nJ’aimerais : ${data.envies.join(", ") || "à voir"}\nE-mail : ${data.email}`;
+    `Prénom : ${data.prenom}\nNom : ${data.nom}\nEn ce moment : ${data.occupation}${data.precision && ` (${data.precision})`}\nJ’aimerais : ${data.envies.join(", ") || "à voir"}\nE-mail : ${data.email}\nWhatsApp : ${numero(data.whatsapp) || "à demander"}\nJ’ai 18 ans ou plus : oui`;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,7 +127,7 @@ export function Acces() {
     }
     setStatus("envoi");
     try {
-      await sendDemande(data);
+      await sendDemande({ ...data, whatsapp: numero(data.whatsapp) ?? "" });
       mesure("acces-envoye");
       setStatus("");
       setStep(4);
@@ -155,16 +156,25 @@ export function Acces() {
             </h2>
 
             {step === 0 && (
-              <div className={styles.duo}>
-                <label>
-                  Prénom
-                  <input required maxLength={60} autoComplete="given-name" value={data.prenom} onChange={(e) => set({ prenom: e.target.value })} />
+              <>
+                <div className={styles.duo}>
+                  <label>
+                    Prénom
+                    <input required maxLength={60} autoComplete="given-name" value={data.prenom} onChange={(e) => set({ prenom: e.target.value })} />
+                  </label>
+                  <label>
+                    Nom
+                    <input required maxLength={60} autoComplete="family-name" value={data.nom} onChange={(e) => set({ nom: e.target.value })} />
+                  </label>
+                </div>
+                <label className={styles.case}>
+                  <input ref={(el) => el?.setCustomValidity(data.majeur ? "" : "Cochez cette case si vous avez 18 ans ou plus.")} type="checkbox" required checked={data.majeur} onChange={(e) => set({ majeur: e.target.checked })} aria-describedby="acces-majeur" />
+                  <span>
+                    J’ai 18 ans ou plus
+                    <small id="acces-majeur">Merly est réservée aux adultes.</small>
+                  </span>
                 </label>
-                <label>
-                  Nom
-                  <input required maxLength={60} autoComplete="family-name" value={data.nom} onChange={(e) => set({ nom: e.target.value })} />
-                </label>
-              </div>
+              </>
             )}
 
             {step === 1 && (
@@ -206,10 +216,24 @@ export function Acces() {
                   Votre e-mail
                   <input type="email" required maxLength={120} autoComplete="email" value={data.email} onChange={(e) => set({ email: e.target.value })} aria-describedby="acces-note" />
                 </label>
+                <label>
+                  Votre numéro WhatsApp, si vous voulez
+                  <input
+                    ref={(el) => el?.setCustomValidity(numero(data.whatsapp) === null ? "Ajoutez l’indicatif du pays, par exemple +509." : "")}
+                    type="tel"
+                    maxLength={30}
+                    autoComplete="tel"
+                    value={data.whatsapp}
+                    onChange={(e) => set({ whatsapp: e.target.value })}
+                    onBlur={() => set({ whatsapp: numero(data.whatsapp) ?? data.whatsapp })}
+                    aria-describedby="acces-numero"
+                  />
+                  <small id="acces-numero">Avec l’indicatif du pays, par exemple +509. Il sert seulement à vous inviter si une place s’ouvre.</small>
+                </label>
                 {/* Piège à robots : une personne ne voit pas ce champ. */}
                 <input className="visually-hidden" tabIndex={-1} aria-hidden="true" autoComplete="off" name="site" value={data.site} onChange={(e) => set({ site: e.target.value })} />
                 <p id="acces-note" className={styles.note}>
-                  Vos réponses servent seulement à étudier votre demande. Elles arrivent chez le créateur de Merly, dans un tableur Google, et sont effacées sur demande.{" "}
+                  Vos réponses servent seulement à étudier votre demande et à vous répondre. Elles arrivent chez le créateur de Merly, dans un tableur Google, et sont effacées sur demande.{" "}
                   <Link href="/confidentialite">En savoir plus</Link>
                 </p>
               </>

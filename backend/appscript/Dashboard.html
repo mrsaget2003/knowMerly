@@ -115,6 +115,7 @@ button:disabled { opacity: .5; cursor: default; }
     <div class="grille">
       <section><h2>De l’ouverture à la demande</h2><p class="sous">Combien de fois chaque étape a été atteinte.</p><ol class="barres" id="parcours"></ol></section>
       <section><h2>Ce que les gens touchent</h2><p class="sous">Nombre d’actions sur le site.</p><ul class="barres" id="gestes"></ul></section>
+      <section><h2>Santé du chatbot</h2><p class="sous" id="sante"></p><ul class="barres" id="reponses"></ul></section>
       <section><h2>Pages vues, par page</h2><ul class="barres" id="pages"></ul></section>
       <section><h2>Pages vues, par écran</h2><ul class="barres" id="ecrans"></ul></section>
     </div>
@@ -147,7 +148,14 @@ function svg(tag, attributs, texte) {
 const appel = (fonction, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fonction](...args));
 
 const ETAPES = [['acces-ouvert', 'Fenêtre ouverte'], ['acces-etape-2', 'Question 2'], ['acces-etape-3', 'Question 3'], ['acces-etape-4', 'Question 4'], ['acces-envoye', 'Demande envoyée']];
-const GESTES = [['commencer', 'Commencer sur WhatsApp'], ['acces-menu', 'Demander un accès, menu'], ['acces-bas', 'Demander un accès, bas de page'], ['question', 'Question posée'], ['ecrire', 'Écrivez-lui'], ['whatsapp', 'WhatsApp ouvert'], ['musique', 'Musique lancée']];
+const GESTES = [['commencer', 'Commencer sur WhatsApp'], ['acces-menu', 'Demander un accès, menu'], ['acces-bas', 'Demander un accès, bas de page'], ['question', 'Question posée'], ['ecrire', 'Écrivez-nous'], ['whatsapp', 'WhatsApp ouvert'], ['musique', 'Musique lancée']];
+const REPONSES = [['reponse', 'Réponse donnée'], ['reponse-panne', 'Panne'], ['reponse-limite', 'Trop de messages'], ['reponse-refus', 'Refus de Gemini']];
+/** Statut : [bouton, objet, message]. L'e-mail s'ouvre prêt à relire : rien ne part tout seul. */
+const COURRIERS = {
+  'accepté': ['Accepter', 'Votre place dans le pilote de Merly', (d) => `Une place est ouverte pour vous dans le pilote de Merly.\n\n${d.whatsapp ? `Vous nous avez donné ce numéro WhatsApp : ${d.whatsapp}. Répondez « oui » s’il est toujours bon, ou envoyez-nous le bon.` : 'Répondez à ce message avec votre numéro WhatsApp et l’indicatif du pays, par exemple +509. Merly ne répond qu’aux numéros invités.'}\n\nNous vous écrirons ensuite pour vous donner le numéro de Merly. À votre premier message, elle vous expliquera ce que deviennent vos échanges, et attendra votre « OUI » avant de commencer.`],
+  'en attente': ['Mettre en attente', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande. Le pilote est complet pour le moment. Nous la gardons, et nous vous écrirons si une place s’ouvre.\n\nSi vous changez d’avis, répondez à ce message et nous l’effacerons.'],
+  'refusé': ['Refuser', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande et pour l’intérêt que vous portez à Merly. Nous ne pouvons pas vous proposer de place dans ce pilote : il est très petit.\n\nVous pouvez suivre les nouveautés sur https://knowmerly.netlify.app/changelog, et nous demander à tout moment d’effacer votre demande.'],
+};
 const NOMS = { '/': 'Accueil', '/documentation': 'Documentation', '/changelog': 'Nouveautés', '/usage': 'Usage responsable', '/confidentialite': 'Confidentialité', '/conditions': 'Conditions', '/credits': 'Crédits', mobile: 'Téléphone', tablette: 'Tablette', bureau: 'Ordinateur' };
 
 let groupes = [];
@@ -266,6 +274,13 @@ function carte(d, statuts) {
   statut.addEventListener('change', garder);
   notes.addEventListener('change', garder);
 
+  const courriers = Object.entries(COURRIERS).map(([s, [nom, objet, message]]) => {
+    const corps = `Bonjour ${d.prenom},\n\n${message(d)}\n\nÀ bientôt,\nMerly`;
+    const lien = el('a', { className: 'lien', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps.replace(/\n/g, '\r\n'))}`, textContent: nom });
+    lien.addEventListener('click', () => { statut.value = s; garder(); });
+    return lien;
+  });
+
   const supprimer = el('button', { type: 'button', className: 'danger', textContent: 'Effacer' });
   const retour = () => { supprimer.textContent = 'Effacer'; };
   supprimer.addEventListener('blur', retour);
@@ -291,7 +306,10 @@ function carte(d, statuts) {
       el('p', { className: 'sous', textContent: date(d.date, { day: 'numeric', month: 'long', year: 'numeric' }) }),
       el('p', { textContent: `${d.occupation}${d.precision ? `, ${d.precision}` : ''}` }),
       el('p', { textContent: `Aimerait : ${d.envies || 'à voir'}` }),
-      el('div', { className: 'actions' }, el('a', { className: 'lien', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent('Votre demande d’accès à Merly')}`, textContent: d.email }), supprimer)),
+      el('p', { textContent: `WhatsApp : ${d.whatsapp || 'pas donné'}` }),
+      el('div', { className: 'actions' }, el('a', { className: 'lien', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent('Votre demande d’accès à Merly')}`, textContent: d.email }), supprimer),
+      el('p', { className: 'sous', textContent: 'Ouvrir un e-mail déjà écrit, et changer le statut :' }),
+      el('div', { className: 'actions' }, ...courriers)),
     el('div', { className: 'suivi' }, el('label', {}, 'Statut', statut), el('label', {}, 'Notes, pour vous seul', notes), etat));
   return li;
 }
@@ -319,6 +337,10 @@ function afficher(d) {
   const trie = (o) => Object.entries(o).map(([k, v]) => [NOMS[k] || k, v]).sort((a, b) => b[1] - a[1]);
   const gestes = GESTES.map(([k, nom]) => [nom, e(k)]).filter((g) => g[1]).sort((a, b) => b[1] - a[1]);
   gestes.length ? barres('gestes', gestes) : vide('gestes', 'Aucune action sur cette période.');
+  const reponses = REPONSES.map(([k, nom]) => [nom, e(k)]);
+  const total = reponses.reduce((s, [, v]) => s + v, 0);
+  $('sante').textContent = e('reponse-panne') ? 'Des questions sont restées sans réponse. Si cela continue, vérifiez la clé et le modèle Gemini dans les variables du site.' : 'Ce que sont devenues les questions posées à Merly. Les phrases de détresse ne sont jamais comptées.';
+  total ? barres('reponses', reponses, total) : vide('reponses', 'Aucune question sur cette période.');
   ['pages', 'ecrans'].forEach((k) => (vues ? barres(k, trie(d[k])) : vide(k, 'Aucune visite sur cette période.')));
 
   $('demandes').replaceChildren(...d.demandes.map((x) => carte(x, d.statuts)));

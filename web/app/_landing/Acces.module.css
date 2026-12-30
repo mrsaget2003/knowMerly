@@ -96,6 +96,33 @@
   font-size: 1.0625rem;
 }
 
+.etape small {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.etape .case {
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+
+.case input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.case small {
+  display: block;
+}
+
 .duo,
 .choix {
   display: grid;
@@ -216,6 +243,15 @@
 @media (max-width: 480px) {
   .duo {
     grid-template-columns: 1fr;
+  }
+
+  .actions {
+    gap: 8px;
+  }
+
+  .actions > :last-child {
+    padding-inline: 18px;
+    white-space: nowrap;
   }
 
   .choix label {

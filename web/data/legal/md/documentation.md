@@ -14,7 +14,7 @@ Aucune date n’est promise. Les avancées sont notées dans les [nouveautés](/
 
 ## Rejoindre le pilote
 
-1. [Demandez un accès](#acces) : quatre questions, une minute.
+1. [Demandez un accès](#acces) : quatre questions, une minute. Il faut avoir 18 ans ou plus. Votre numéro WhatsApp est facultatif.
 2. Le créateur lit votre demande et vous répond par e-mail.
 3. Si une place s’ouvre, votre numéro est ajouté à la liste des personnes invitées.
 4. Au premier message, Merly explique ce qu’elle est et ce que deviennent vos messages. Elle attend votre « OUI » avant de commencer.
