@@ -47,7 +47,7 @@ Vous écrivez, elle vous écoute.
   </tr>
 </table>
 
-Merly est une IA. Elle ne remplace ni vos proches, ni un professionnel de santé, ni un service d'urgence. En cas de détresse, elle devient sérieuse et donne des [lignes d'aide](https://findahelpline.com/countries/ht).
+Merly est une IA. Elle ne remplace ni vos proches, ni un professionnel de santé, ni un service d'urgence. En cas de détresse, elle devient sérieuse et donne le numéro gratuit de l'[Association haïtienne de psychologie](https://ahpsy.org.ht/) : +509 29 19 9000.
 
 ---
 

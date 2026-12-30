@@ -11,14 +11,14 @@
     "title": "Nouveautés",
     "intro": "Ce qui a changé, et ce qui vient ensuite.",
     "description": "Ce qui a changé dans Merly, et ce qui vient ensuite.",
-    "icons": ["star-fall", "history"]
+    "icons": ["star-fall", "heart-shine", "history"]
   },
   "usage": {
     "file": "usage.md",
     "title": "Usage responsable",
     "intro": "Merly est une IA. Elle peut écouter et aider à y voir clair, mais elle a des limites. Les voici.",
     "description": "Ce que Merly est, ce qu’elle n’est pas, où trouver de l’aide et ce qu’il ne faut pas demander.",
-    "date": "29 décembre 2026",
+    "date": "30 décembre 2026",
     "icons": ["heart-shine", "shield-check", "close-circle", "user-id", "smile-circle", "letter"]
   },
   "confidentialite": {

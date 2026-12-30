@@ -6,10 +6,13 @@ import instruction from "../../../data/ai-web/instruction.json" with { type: "js
 type Tour = { q: string; a: string };
 type Etape = { type: string; content?: { type: string; text?: string }[] };
 
-/** data/ai-web/instruction.json, avec les liens et les numéros vérifiés de data/aide/help.json. */
-const aide = [...help.liens.map((l) => l.url), ...help.numeros.filter((n) => n.verifie).map((n) => `${n.nom} : ${n.tel}`)].join(" ; ");
+/** data/ai-web/instruction.json, avec les numéros vérifiés de data/aide/help.json. */
+const aide = help.numeros
+  .filter((n) => n.verifie)
+  .map((n) => `${n.nom} : ${n.tel}`)
+  .join(" ; ");
 const liste = (lignes: string[]) => lignes.map((ligne) => `- ${ligne}`).join("\n");
-const instructions = `${instruction.role.join("\n")}\n\nFaits :\n${liste(instruction.faits)}\n\nRègles :\n${liste(instruction.regles)}`.replace("{aide}", aide);
+const instructions = `${instruction.role.join("\n")}\n\nFaits :\n${liste(instruction.faits)}\n\nRègles :\n${liste(instruction.regles)}`.replaceAll("{aide}", aide);
 
 const refus = (erreur: string, status: number) => Response.json({ erreur }, { status });
 const texte = (valeur: unknown, max: number) =>

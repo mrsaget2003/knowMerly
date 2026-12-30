@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { contactEmail, helpLinks, mailto, portfolioUrl, sourceUrl, whatsappUrl } from "../site";
+import { contactEmail, mailto, portfolioUrl, sourceUrl, whatsappUrl } from "../site";
 import { gsap, ScrollTrigger, useGSAP } from "./gsap";
 import { Icon, type IconName } from "./icons";
 import { usePref } from "./prefs";
@@ -13,7 +13,7 @@ const links: [string, string, IconName][] = [
   ["/documentation", "Documentation", "document-text"],
   ["/#questions", "Questions", "question-circle"],
   ["/changelog", "Nouveautés", "history"],
-  [helpLinks[0].url, helpLinks[0].nom, "heart-shine"],
+  ["/usage#besoin-d-aide-maintenant", "Besoin d’aide", "heart-shine"],
   ["/usage", "Usage responsable", "shield-check"],
   [sourceUrl, "Code source", "code-square"],
   ["/confidentialite", "Confidentialité", "lock-keyhole-minimalistic"],

@@ -2,7 +2,7 @@
 
 Si vous êtes en danger, appelez tout de suite un service d’urgence ou allez au centre de santé le plus proche. Demandez à un proche de rester avec vous.
 
-[Voir les lignes d’aide en Haïti](https://findahelpline.com/countries/ht)
+Pour une consultation psychologique gratuite en Haïti, appelez l’Association haïtienne de psychologie : [+509 29 19 9000](tel:+50929199000)
 
 ## Ce qu’elle n’est pas
 

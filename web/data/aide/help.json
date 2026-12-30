@@ -1,18 +1,17 @@
 {
   "lisezmoi": "Lu par la conversation et le pied de page. Un numéro ne s'affiche que si « verifie » contient une date : l'appeler d'abord, puis écrire par exemple \"2026-12-30\".",
   "message": "Je prends ce que vous dites au sérieux. Êtes-vous en sécurité maintenant ? Si vous êtes en danger, appelez tout de suite un service d’urgence et demandez à un proche de rester avec vous.",
-  "liens": [{ "nom": "Lignes d’aide en Haïti", "url": "https://findahelpline.com/countries/ht" }],
   "numeros": [
+    {
+      "nom": "Consultation psychologique gratuite",
+      "tel": "+509 29 19 9000",
+      "source": "Association haïtienne de psychologie : https://ahpsy.org.ht/. Numéro donné par le créateur, qui demande de l'afficher.",
+      "verifie": "2026-12-30"
+    },
     {
       "nom": "Ambulance",
       "tel": "116",
       "source": "https://www.gov.uk/foreign-travel-advice/haiti/getting-help et https://findahelpline.com/countries/ht",
-      "verifie": null
-    },
-    {
-      "nom": "Aide psychologique, en français et en kreyòl",
-      "tel": "+509 29 19 9000",
-      "source": "https://findahelpline.com/organizations/asistans-psikolojik-an-ijans (Association haïtienne de psychologie)",
       "verifie": null
     },
     {

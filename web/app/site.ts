@@ -7,10 +7,10 @@ export const portfolioUrl = "https://mrsaget2003.netlify.app";
 /** Backend Apps Script (backend/appscript). Vide : le site passe par l'e-mail et ne mesure rien. */
 export const appscriptUrl = process.env.NEXT_PUBLIC_APPSCRIPT_URL ?? "";
 export const hasBackend = appscriptUrl !== "";
-/** Liens et numéros d'aide : data/aide/help.json. Un numéro non vérifié n'est jamais montré. */
+/** Numéros d'aide, tous en Haïti : data/aide/help.json. Un numéro non vérifié n'est jamais montré. */
 export const helpMessage = help.message;
-export const helpLinks = help.liens;
-export const helpNumbers = help.numeros.filter((n) => n.verifie);
+/** Espaces insécables : un numéro ne se coupe jamais en deux lignes. */
+export const helpNumbers = help.numeros.filter((n) => n.verifie).map(({ nom, tel }) => ({ nom, tel, affiche: tel.replaceAll(" ", "\u00a0"), href: `tel:${tel.replaceAll(" ", "")}` }));
 
 const number = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
 /** Sans numéro, le bouton ouvre la demande d'accès (Acces.tsx). */

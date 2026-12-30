@@ -93,11 +93,11 @@ test("une réponse coupée garde ses phrases entières", async () => {
 test("l'aide vient de help.json, sans numéro non vérifié", async () => {
   await poser({ question: "Bonjour" });
   const { system_instruction: texte } = JSON.parse(String(appels[0].init.body));
-  assert.ok(texte.includes(help.liens[0].url) && !texte.includes("{aide}"));
+  assert.ok(!texte.includes("{aide}"));
   for (const { tel, verifie } of help.numeros) {
     if (verifie) assert.match(verifie, /^\d{4}-\d\d-\d\d$/);
     assert.equal(texte.includes(` : ${tel}`), Boolean(verifie));
   }
-  // Les textes qui ne lisent pas le JSON donnent le même lien.
-  for (const chemin of ["data/legal/md/usage.md", "../docs/config/aide.md"]) assert.ok(lire(chemin).includes(help.liens[0].url), chemin);
+  // Les textes qui ne lisent pas le JSON donnent le même numéro.
+  for (const chemin of ["data/legal/md/usage.md", "../docs/config/aide.md"]) assert.ok(lire(chemin).includes(help.numeros.find((n) => n.verifie).tel), chemin);
 });

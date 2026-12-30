@@ -4,6 +4,10 @@
 - La mémoire et les rappels.
 - Une application mobile avec Expo, après la version WhatsApp.
 
+## 30 décembre 2026
+
+- Un numéro pour une consultation psychologique gratuite en Haïti, dans la conversation et l’[usage responsable](/usage).
+
 ## 29 décembre 2026
 
 ### Le site

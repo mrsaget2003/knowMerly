@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { contactEmail, fr, helpLinks, helpMessage, helpNumbers, mailto, sourceUrl } from "../site";
+import { contactEmail, fr, helpMessage, helpNumbers, mailto, sourceUrl } from "../site";
 import { askQuestion, mesure } from "./api";
 import { Creux, type Etat } from "./Creux";
 import { gsap, useGSAP } from "./gsap";
@@ -20,7 +20,7 @@ const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u
 
 /** Seules ces adresses deviennent des liens dans une réponse : le modèle n'en choisit pas d'autres. */
 const LIENS: Record<string, string> = {
-  ...Object.fromEntries(helpLinks.map(({ url }) => [url, url])),
+  ...Object.fromEntries(helpNumbers.map(({ affiche, href }) => [affiche, href])),
   [sourceUrl]: sourceUrl,
   [contactEmail]: mailto("Une question sur Merly"),
   ...Object.fromEntries(["/documentation", "/changelog", "/usage", "/confidentialite", "/conditions", "/credits"].map((page) => [page, page])),
@@ -122,15 +122,10 @@ export function Questions({ ia }: { ia: boolean }) {
                     {t.kind === "aide" ? (
                       <p>
                         {fr(helpMessage)}
-                        {helpNumbers.map(({ nom, tel }) => (
-                          <span key={tel} className={styles.aide}>
-                            {nom}&nbsp;: <a href={`tel:${tel.replace(/ /g, "")}`}>{tel.replace(/ /g, "\u00a0")}</a>
+                        {helpNumbers.map(({ nom, affiche, href }) => (
+                          <span key={href} className={styles.aide}>
+                            {nom}&nbsp;: <a href={href}>{affiche}</a>
                           </span>
-                        ))}
-                        {helpLinks.map(({ nom, url }) => (
-                          <a key={url} className={styles.aide} href={url}>
-                            {nom}
-                          </a>
                         ))}
                       </p>
                     ) : t.kind === "mail" ? (
@@ -144,7 +139,7 @@ export function Questions({ ia }: { ia: boolean }) {
                       <p>{fr("Je ne peux pas répondre à ce message. Vous pouvez m’en écrire un autre.")}</p>
                     ) : t.a ? (
                       <p>
-                        {fr(t.a)
+                        {fr(helpNumbers.reduce((a, { tel, affiche }) => a.replaceAll(tel, affiche), t.a))
                           .split(" ")
                           .map((word, i) => (
                             <span key={i} className={styles.mot} style={{ "--i": i } as React.CSSProperties}>

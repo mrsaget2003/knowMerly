@@ -61,7 +61,7 @@ Netlify suit la branche `main` et lit [`netlify.toml`](../netlify.toml) : dossie
 | `app/_landing/` | L'accueil, l'en-tête, le pied de page, la demande d'accès, le curseur et les sons |
 | `app/api/questions/` | La conversation du site avec Gemini |
 | `data/ai-web/instruction.json` | Ce que Merly sait et sa façon de parler dans cette conversation |
-| `data/aide/help.json` | Les liens et les numéros d'aide. Un numéro s'affiche seulement s'il a une date de vérification |
+| `data/aide/help.json` | Les numéros d'aide, en Haïti. Un numéro s'affiche seulement s'il a une date de vérification |
 | `app/_legal/` | La mise en page des textes |
 | `data/legal/` | Documentation, nouveautés, politiques et crédits : un Markdown par page, titres et icônes dans `legal.json` |
 | `scripts/` | Préparation des images, et rendus Blender |
