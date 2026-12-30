@@ -1,4 +1,5 @@
 mod config;
+mod db;
 
 use std::{error::Error, net::Ipv6Addr, time::Duration};
 
@@ -9,6 +10,8 @@ use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 use crate::config::Config;
+
+const MIGRATION_RETRY: Duration = Duration::from_secs(10);
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -25,6 +28,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .max_connections(5)
         .acquire_timeout(Duration::from_secs(3))
         .connect_lazy(&config.database_url)?;
+    tokio::spawn(migrate_until_ready(pool.clone()));
 
     // `[::]` est requis par le réseau privé de Railway.
     let listener = TcpListener::bind((Ipv6Addr::UNSPECIFIED, config.port)).await?;
@@ -34,6 +38,15 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// Réessaie tant que la base est indisponible, sans bloquer /health.
+async fn migrate_until_ready(pool: PgPool) {
+    while let Err(error) = db::migrate(&pool).await {
+        tracing::warn!(%error, "migrations non appliquées, nouvel essai bientôt");
+        tokio::time::sleep(MIGRATION_RETRY).await;
+    }
+    tracing::info!("migrations à jour");
 }
 
 fn app(pool: PgPool) -> Router {

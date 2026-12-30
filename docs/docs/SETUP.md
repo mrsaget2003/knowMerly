@@ -7,7 +7,7 @@ Secrets aléatoires : `openssl rand -hex 32` (un pour l'API, un pour le HMAC).
 ## 1. Supabase
 1. New project, région proche des utilisateurs, noter le mot de passe.
 2. Connect → **Session pooler** → copier l'URL dans DATABASE_URL.
-3. Appliquer la migration : `sqlx migrate run`.
+3. Rien à faire pour les tables : le serveur applique `migrations/` à chaque démarrage.
 Un projet gratuit inactif 7 jours peut être mis en pause : le rouvrir dans le tableau de bord.
 
 ## 2. Gemini

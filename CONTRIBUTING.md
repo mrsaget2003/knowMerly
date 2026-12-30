@@ -27,6 +27,8 @@ API, à la racine :
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+# Avec un PostgreSQL de test (jamais la vraie base) :
+DATABASE_URL=postgres://… cargo test -- --ignored
 ```
 
 Site, dans `web/` :

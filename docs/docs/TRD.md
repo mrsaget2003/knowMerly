@@ -32,7 +32,9 @@ alter table summaries enable row level security;
 alter table processed enable row level security;
 alter table events enable row level security;
 ```
-Aucune politique RLS : seul le serveur accède aux tables.
+Aucune politique RLS : seul le serveur accède aux tables. `0003_rls_migrations.sql` ferme aussi la table interne de sqlx.
+
+Le serveur applique les migrations manquantes au démarrage et réessaie toutes les 10 s si la base est indisponible. Ne jamais modifier une migration déjà appliquée : en ajouter une.
 
 ## Ajouts v1 (migrations/0002_v1.sql)
 ```sql

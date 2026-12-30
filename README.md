@@ -151,7 +151,7 @@ cargo run
 curl http://localhost:8080/health         # 200 si la base répond, sinon 503
 ```
 
-Pour créer les tables : `cargo install sqlx-cli`, puis `sqlx migrate run`.
+Les tables se créent toutes seules au démarrage du serveur.
 
 ### Documents
 
