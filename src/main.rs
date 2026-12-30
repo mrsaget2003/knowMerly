@@ -2,12 +2,14 @@ mod aide;
 mod config;
 mod conversation;
 mod db;
+mod http;
+mod llm;
 mod safety;
 mod text;
 mod waha;
 mod webhook;
 
-use std::{error::Error, net::Ipv6Addr, sync::Arc, time::Duration};
+use std::{collections::HashMap, error::Error, net::Ipv6Addr, sync::Arc, time::Duration};
 
 use axum::{
     Json, Router,
@@ -17,20 +19,25 @@ use axum::{
 };
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
-use tokio::net::TcpListener;
+use tokio::{net::TcpListener, sync::Mutex};
 use tracing_subscriber::EnvFilter;
 
-use crate::{aide::Aide, config::Config, waha::Waha};
+use crate::{aide::Aide, config::Config, llm::Gemini, waha::Waha};
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
+
+type Turns = Arc<HashMap<String, Mutex<()>>>;
 
 #[derive(Clone)]
 struct AppState {
     pool: PgPool,
     waha: Waha,
     aide: Arc<Aide>,
+    gemini: Arc<Gemini>,
     hmac_key: Arc<str>,
     allowed_chat_ids: Arc<[String]>,
+    /// Une réponse à la fois par conversation.
+    turns: Turns,
 }
 
 #[tokio::main]
@@ -56,7 +63,9 @@ async fn main() -> Result<(), Box<dyn Error>> {
         pool,
         waha: Waha::new(config.waha)?,
         aide: Arc::new(Aide::load()?),
+        gemini: Arc::new(Gemini::new(config.gemini)?),
         hmac_key: config.waha_hmac_key.into(),
+        turns: turns(&config.allowed_chat_ids),
         allowed_chat_ids: config.allowed_chat_ids.into(),
     };
 
@@ -68,6 +77,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+fn turns(chat_ids: &[String]) -> Turns {
+    let turns = chat_ids.iter().map(|id| (id.clone(), Mutex::default()));
+    Arc::new(turns.collect())
 }
 
 /// Réessaie tant que la base est indisponible, sans bloquer /health.

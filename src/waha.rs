@@ -8,6 +8,9 @@ use crate::config::WahaConfig;
 
 const RETRY_DELAYS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
 
+/// Un simple confort : ne doit pas retarder la réponse.
+const TYPING_TIMEOUT: Duration = Duration::from_secs(2);
+
 #[derive(Clone)]
 pub struct Waha {
     client: reqwest::Client,
@@ -16,9 +19,7 @@ pub struct Waha {
 
 impl Waha {
     pub fn new(config: WahaConfig) -> Result<Self, reqwest::Error> {
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(15))
-            .build()?;
+        let client = crate::http::client(Duration::from_secs(15))?;
         Ok(Self { client, config })
     }
 
@@ -31,6 +32,19 @@ impl Waha {
             }
         }
         self.try_send_text(chat_id, text).await
+    }
+
+    /// Montre « écrit… » dans la conversation, jusqu'au prochain message.
+    pub async fn start_typing(&self, chat_id: &str) -> Result<(), reqwest::Error> {
+        self.client
+            .post(format!("{}/api/startTyping", self.config.base_url))
+            .header("X-Api-Key", &self.config.api_key)
+            .timeout(TYPING_TIMEOUT)
+            .json(&json!({ "session": self.config.session, "chatId": chat_id }))
+            .send()
+            .await?
+            .error_for_status()?;
+        Ok(())
     }
 
     async fn try_send_text(&self, chat_id: &str, text: &str) -> Result<(), reqwest::Error> {

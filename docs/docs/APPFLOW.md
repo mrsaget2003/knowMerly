@@ -37,6 +37,7 @@ Aucun résultat : le dire, proposer une autre recherche, ne pas inventer de titr
 ## Cas d'erreur
 | Cas | Réponse de Merly |
 |---|---|
+| Message bloqué par Google | « Je ne peux pas répondre à ce message… », avec les numéros d'aide |
 | Quota atteint | « J'ai besoin d'une pause, réessayez un peu plus tard. » |
 | Fichier trop gros | « Ce livre est trop lourd pour que je l'envoie ici. » |
 | Drive indisponible | « Je n'arrive pas à ouvrir la bibliothèque pour le moment. » |

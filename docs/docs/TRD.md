@@ -12,7 +12,9 @@ Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pil
 ## Modules
 src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, tools.rs, drive.rs, library.rs, safety.rs, db.rs, events.rs, conversation.rs (accord, commandes), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
-`llm.rs` expose un trait `LlmProvider` pour ajouter Claude plus tard.
+`llm.rs` a une seule fonction publique, `answer`. En faire un trait `LlmProvider` le jour où un deuxième fournisseur arrive (Claude).
+
+**Instructions de Gemini** : docs/personality.md, inclus dans le programme, puis les règles de `conversation.rs` (ce qui marche déjà, commandes, numéros vérifiés). Mettre ces règles à jour à chaque nouvelle capacité.
 
 ## Base de données (migrations/0001_init.sql)
 ```sql
@@ -100,4 +102,6 @@ Le destinataire vient du serveur, jamais du modèle. Le texte d'un livre est une
 - Sites : Merly ne visite et ne télécharge que sur les domaines de `data/site/web.json` (utilisé à partir de l'étape 6).
 
 ## Fiabilité
-Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. 2 nouvelles tentatives sur erreur réseau ou 429, puis modèle de secours.
+Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. WAHA : 2 nouvelles tentatives sur erreur réseau, 429 ou 5xx. Gemini : modèle principal puis modèle de secours, deux fois, 45 s au plus. Un message bloqué par les filtres de Google n'est pas renvoyé. Un échange n'est gardé qu'une fois la réponse envoyée, et seulement avec l'accord de la personne.
+
+Les messages de détresse restent dans l'historique, pour que Gemini connaisse le contexte, mais sans les proches ni leurs liens.

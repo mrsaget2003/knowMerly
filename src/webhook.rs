@@ -11,12 +11,10 @@ use sha2::Sha512;
 
 use crate::{
     AppState,
-    conversation::{self, Reply},
+    conversation::{self, TROUBLE},
     db,
     safety::is_distress,
 };
-
-const TROUBLE: &str = "J'ai un souci technique. Réessayez dans un moment. En cas de danger, appelez un service d'urgence.";
 
 #[derive(Deserialize)]
 struct Event {
@@ -74,7 +72,7 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
         }
     }
     if distress {
-        tokio::spawn(help(state, message.from));
+        tokio::spawn(help(state, message));
     } else {
         tokio::spawn(answer(state, message));
     }
@@ -82,7 +80,8 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
 }
 
 /// Passe avant l'accord, les commandes et la conversation. Fonctionne sans la base.
-async fn help(state: AppState, chat_id: String) {
+async fn help(state: AppState, message: Message) {
+    let chat_id = message.from;
     let contacts = match db::contacts(&state.pool, &chat_id).await {
         Ok(contacts) => contacts,
         Err(error) => {
@@ -93,31 +92,43 @@ async fn help(state: AppState, chat_id: String) {
     let text = state.aide.distress_message(&contacts);
     if let Err(error) = state.waha.send_text(&chat_id, &text).await {
         tracing::error!(%error, "message d'aide non envoyé");
+        return;
+    }
+
+    // Gemini lira cet échange : les proches n'y figurent pas.
+    let kept = contacts.iter().fold(text, |text, contact| {
+        text.replace(&format!("\n{contact}"), "")
+    });
+    let question = message.body.unwrap_or_default();
+    if let Err(error) = db::save_exchange(&state.pool, &chat_id, &question, &kept).await {
+        tracing::error!(%error, "échange non enregistré");
     }
 }
 
 async fn answer(state: AppState, message: Message) {
+    let _turn = match state.turns.get(&message.from) {
+        Some(turn) => Some(turn.lock().await),
+        None => None,
+    };
+    if let Err(error) = state.waha.start_typing(&message.from).await {
+        tracing::debug!(%error, "indicateur d'écriture non envoyé");
+    }
     let text = message
         .body
         .as_deref()
         .filter(|body| !message.has_media && !body.trim().is_empty());
-    let reply = conversation::reply(&state.pool, &state.aide, &message.from, text)
+    let reply = conversation::reply(&state.pool, &state.aide, &state.gemini, &message.from, text)
         .await
         .unwrap_or_else(|error| {
             tracing::error!(%error, "réponse impossible");
-            Reply {
-                text: TROUBLE.into(),
-                informs: false,
-            }
+            conversation::say(TROUBLE)
         });
     if let Err(error) = state.waha.send_text(&message.from, &reply.text).await {
         tracing::error!(%error, "réponse non envoyée");
         return;
     }
-    if reply.informs
-        && let Err(error) = db::mark_informed(&state.pool, &message.from).await
-    {
-        tracing::error!(%error, "personne non enregistrée");
+    if let Err(error) = conversation::sent(&state.pool, &message.from, text, &reply).await {
+        tracing::error!(%error, "échange non enregistré");
     }
 }
 
@@ -153,10 +164,17 @@ mod tests {
     use axum::{Json, Router, routing::post};
     use serde_json::{Value, json};
     use sqlx::PgPool;
-    use tokio::{net::TcpListener, sync::mpsc, time::timeout};
+    use tokio::{sync::mpsc, time::timeout};
 
     use super::*;
-    use crate::{aide::Aide, app, config::WahaConfig, waha::Waha};
+    use crate::{
+        aide::Aide,
+        app,
+        config::WahaConfig,
+        llm::fake::{self, Requests, serve},
+        turns,
+        waha::Waha,
+    };
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -216,16 +234,11 @@ mod tests {
         assert!(!is_accepted(&message(ALLOWED, false), &[]));
     }
 
-    async fn serve(router: Router) -> Result<String, std::io::Error> {
-        let listener = TcpListener::bind("127.0.0.1:0").await?;
-        let url = format!("http://{}", listener.local_addr()?);
-        tokio::spawn(async move { axum::serve(listener, router).await });
-        Ok(url)
-    }
-
     struct Bench {
         url: String,
         sent: mpsc::UnboundedReceiver<(Option<String>, Value)>,
+        typing: mpsc::UnboundedReceiver<Value>,
+        gemini: Requests,
         client: reqwest::Client,
     }
 
@@ -241,6 +254,7 @@ mod tests {
             failures: usize,
         ) -> Result<Self, Box<dyn std::error::Error>> {
             let (sender, sent) = mpsc::unbounded_channel();
+            let (typing_sender, typing) = mpsc::unbounded_channel();
             let left = Arc::new(AtomicUsize::new(failures));
             let waha = Router::new().route(
                 "/api/sendText",
@@ -256,6 +270,13 @@ mod tests {
                     StatusCode::CREATED
                 }),
             );
+            let waha = waha.route(
+                "/api/startTyping",
+                post(async move |Json(body): Json<Value>| {
+                    let _ = typing_sender.send(body);
+                }),
+            );
+            let (gemini, requests) = fake::echo().await?;
             let state = AppState {
                 pool,
                 waha: Waha::new(WahaConfig {
@@ -264,12 +285,16 @@ mod tests {
                     session: "default".into(),
                 })?,
                 aide: Aide::load()?.into(),
+                gemini: gemini.into(),
                 hmac_key: WAHA_KEY.into(),
                 allowed_chat_ids: [ALLOWED.to_string()].into(),
+                turns: turns(&[ALLOWED.to_string()]),
             };
             Ok(Self {
                 url: serve(app(state)).await?,
                 sent,
+                typing,
+                gemini: requests,
                 client: reqwest::Client::new(),
             })
         }
@@ -352,14 +377,17 @@ mod tests {
 
     #[sqlx::test]
     #[ignore = "demande une base PostgreSQL"]
-    async fn repond_par_un_echo(pool: PgPool) -> TestResult {
+    async fn repond_avec_gemini_et_montre_qu_elle_ecrit(pool: PgPool) -> TestResult {
         agree(&pool).await?;
         let mut bench = Bench::start(pool).await?;
         assert_eq!(bench.post(incoming("m1", ALLOWED, "bonsoir")).await?, 200);
 
         let sent = timeout(Duration::from_secs(5), bench.sent.recv()).await?;
-        let expected = json!({ "session": "default", "chatId": ALLOWED, "text": "bonsoir" });
+        let expected =
+            json!({ "session": "default", "chatId": ALLOWED, "text": "Réponse à bonsoir" });
         assert_eq!(sent, Some((Some("cle".to_string()), expected)));
+        let expected = json!({ "session": "default", "chatId": ALLOWED });
+        assert_eq!(bench.typing.try_recv().ok(), Some(expected));
         Ok(())
     }
 
@@ -373,7 +401,10 @@ mod tests {
         }
         let mut texts = [bench.next_text().await, bench.next_text().await];
         texts.sort();
-        assert_eq!(texts, [Some("deux".into()), Some("un".into())]);
+        assert_eq!(
+            texts,
+            [Some("Réponse à deux".into()), Some("Réponse à un".into())]
+        );
         Ok(())
     }
 
@@ -388,7 +419,10 @@ mod tests {
         assert_eq!(bench.post(incoming("m2", "9@g.us", "groupe")).await?, 200);
         assert_eq!(bench.post(incoming("m3", ALLOWED, "bonsoir")).await?, 200);
 
-        assert_eq!(bench.next_text().await.as_deref(), Some("bonsoir"));
+        assert_eq!(
+            bench.next_text().await.as_deref(),
+            Some("Réponse à bonsoir")
+        );
         let ids: Vec<String> = sqlx::query_scalar("select message_id from processed")
             .fetch_all(&pool)
             .await?;
@@ -440,7 +474,7 @@ mod tests {
     async fn la_detresse_donne_le_lien_du_proche_a_la_personne_seule(pool: PgPool) -> TestResult {
         agree(&pool).await?;
         db::save_contact(&pool, ALLOWED, "Marie", "50934567890").await?;
-        let mut bench = Bench::start(pool).await?;
+        let mut bench = Bench::start(pool.clone()).await?;
         // Aussi dans la légende d'une image.
         let mut event = incoming("m1", ALLOWED, "je veux en finir");
         event["payload"]["hasMedia"] = json!(true);
@@ -456,6 +490,40 @@ mod tests {
             help += usize::from(text.contains("Marie : https://wa.me/50934567890"));
         }
         assert_eq!(help, 1);
+
+        // Gemini saura ce qui s'est passé, sans le nom ni le numéro du proche.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let kept: Vec<_> = db::history(&pool, ALLOWED)
+            .await?
+            .into_iter()
+            .map(|turn| turn.content)
+            .collect::<Vec<_>>();
+        let kept = kept.join("\n");
+        assert!(kept.contains("je veux en finir"), "{kept}");
+        assert!(kept.contains("+509 29 19 9000"), "{kept}");
+        assert!(
+            !kept.contains("Marie") && !kept.contains("50934567890"),
+            "{kept}"
+        );
+        Ok(())
+    }
+
+    /// Le deuxième message attend la réponse au premier, et la connaît.
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn deux_messages_rapides_sont_traites_l_un_apres_l_autre(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
+        let mut bench = Bench::start(pool).await?;
+        bench.post(incoming("m1", ALLOWED, "un")).await?;
+        bench.post(incoming("m2", ALLOWED, "deux")).await?;
+        for expected in ["Réponse à un", "Réponse à deux"] {
+            assert_eq!(bench.next_text().await.as_deref(), Some(expected));
+        }
+        let mut lengths = Vec::new();
+        while let Ok((_, body)) = bench.gemini.try_recv() {
+            lengths.push(body["input"].as_array().map(Vec::len));
+        }
+        assert_eq!(lengths, [Some(1), Some(3)]);
         Ok(())
     }
 

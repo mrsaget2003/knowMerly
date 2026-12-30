@@ -24,7 +24,7 @@ Vous écrivez, elle vous écoute.
   <img src="_README/assets/couverture.jpg" alt="Le site de Merly sur un téléphone" width="900">
 </p>
 
-> **Où en est le projet ?** Le site est construit. Les conversations sur WhatsApp ne marchent pas encore : le serveur a sa base, et répond seulement à `GET /health`. La v1 est un pilote privé pour deux adultes. Le [plan](docs/docs/BUILD_PLAN.md) décrit la suite.
+> **Où en est le projet ?** Le site est construit. Le serveur sait recevoir un message WhatsApp, demander l'accord, donner de l'aide en cas de détresse et répondre avec Gemini, mais il n'est pas encore en ligne. La v1 est un pilote privé pour deux adultes. Le [plan](docs/docs/BUILD_PLAN.md) décrit la suite.
 
 ---
 
@@ -126,7 +126,7 @@ Faille de sécurité : [SECURITY.md](SECURITY.md), jamais d'issue publique.
 | Site | Next.js 16, React 19, TypeScript, GSAP | [`web/`](web/README.md) |
 | Demandes d'accès et mesures du site | Google Apps Script | [`backend/appscript/`](backend/appscript/README.md) |
 | WhatsApp | WAHA | prévu |
-| IA | Gemini | sur le site ; prévu sur WhatsApp |
+| IA | Gemini | sur le site et dans `src/llm.rs` |
 
 ### Site
 
@@ -143,11 +143,12 @@ Le site pilote est prévu sur Netlify (`knowmerly.netlify.app`), réglé par [`n
 
 ### API
 
-Il faut Rust stable ([guide d'installation](docs/docs/INSTALL_RUST.md)) et une base PostgreSQL. Les variables sont dans [`.env.example`](.env.example) ; à ce stade, `DATABASE_URL`, `WAHA_BASE_URL`, `WAHA_API_KEY` et `WAHA_WEBHOOK_HMAC_KEY` sont obligatoires.
+Il faut Rust stable ([guide d'installation](docs/docs/INSTALL_RUST.md)) et une base PostgreSQL. Les variables sont dans [`.env.example`](.env.example) ; à ce stade, `DATABASE_URL`, `WAHA_BASE_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_HMAC_KEY`, `GEMINI_API_KEY` et `GEMINI_MODEL` sont obligatoires.
 
 ```sh
 export DATABASE_URL="postgres://..."      # PowerShell : $env:DATABASE_URL = "postgres://..."
 export WAHA_BASE_URL="http://localhost:3000" WAHA_API_KEY="..." WAHA_WEBHOOK_HMAC_KEY="..."
+export GEMINI_API_KEY="..." GEMINI_MODEL="gemini-helium"
 cargo run
 curl http://localhost:8080/health         # 200 si la base répond, sinon 503
 ```

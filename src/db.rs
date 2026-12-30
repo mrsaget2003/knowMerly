@@ -81,6 +81,47 @@ pub async fn contacts(pool: &PgPool, chat_id: &str) -> Result<Vec<Contact>, sqlx
         .await
 }
 
+#[derive(sqlx::FromRow)]
+pub struct Turn {
+    /// `user` ou `assistant`.
+    pub role: String,
+    pub content: String,
+}
+
+/// Les 20 derniers messages, du plus ancien au plus récent.
+pub async fn history(pool: &PgPool, chat_id: &str) -> Result<Vec<Turn>, sqlx::Error> {
+    sqlx::query_as(
+        "select role, content from
+           (select id, role, content from messages where chat_id = $1 order by id desc limit 20) as last
+         order by id",
+    )
+    .bind(chat_id)
+    .fetch_all(pool)
+    .await
+}
+
+/// Rien n'est gardé sans accord.
+pub async fn save_exchange(
+    pool: &PgPool,
+    chat_id: &str,
+    question: &str,
+    answer: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "insert into messages (chat_id, role, content)
+         select chat_id, role, content
+         from users, (values (1, 'user', $2), (2, 'assistant', $3)) as turn (rank, role, content)
+         where chat_id = $1 and consented_at is not null
+         order by rank",
+    )
+    .bind(chat_id)
+    .bind(question)
+    .bind(answer)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// Un numéro déjà enregistré change seulement de nom.
 pub async fn save_contact(
     pool: &PgPool,
@@ -177,6 +218,39 @@ mod tests {
             .fetch_one(&pool)
             .await?;
         assert_eq!(lignes, 1);
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn l_historique_garde_les_20_derniers_messages_avec_accord(
+        pool: PgPool,
+    ) -> Result<(), sqlx::Error> {
+        for id in ["a", "b"] {
+            mark_informed(&pool, id).await?;
+        }
+        save_exchange(&pool, "a", "sans accord", "non").await?;
+        give_consent(&pool, "a").await?;
+        give_consent(&pool, "b").await?;
+        save_exchange(&pool, "b", "autre personne", "non").await?;
+        for n in 1..=11 {
+            save_exchange(&pool, "a", &format!("q{n}"), &format!("r{n}")).await?;
+        }
+
+        let turns: Vec<_> = history(&pool, "a")
+            .await?
+            .into_iter()
+            .map(|turn| (turn.role, turn.content))
+            .collect();
+        let expected: Vec<_> = (2..=11)
+            .flat_map(|n| {
+                [
+                    ("user".to_string(), format!("q{n}")),
+                    ("assistant".to_string(), format!("r{n}")),
+                ]
+            })
+            .collect();
+        assert_eq!(turns, expected);
         Ok(())
     }
 }

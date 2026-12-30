@@ -3,6 +3,7 @@
 use std::fmt;
 
 const DEFAULT_PORT: u16 = 8080;
+const GEMINI_URL: &str = "https://generativelanguage.googleapis.com";
 
 /// Pas de `Debug` dérivé : ces valeurs contiennent des secrets.
 pub struct Config {
@@ -10,6 +11,7 @@ pub struct Config {
     pub database_url: String,
     pub waha: WahaConfig,
     pub waha_hmac_key: String,
+    pub gemini: GeminiConfig,
     /// Vide : personne ne reçoit de réponse.
     pub allowed_chat_ids: Vec<String>,
 }
@@ -19,6 +21,13 @@ pub struct WahaConfig {
     pub base_url: String,
     pub api_key: String,
     pub session: String,
+}
+
+pub struct GeminiConfig {
+    pub url: String,
+    pub api_key: String,
+    /// Le modèle principal, puis celui de secours s'il existe.
+    pub models: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -68,6 +77,18 @@ impl Config {
                 session: get("WAHA_SESSION").unwrap_or_else(|| "default".into()),
             },
             waha_hmac_key: required("WAHA_WEBHOOK_HMAC_KEY")?,
+            gemini: GeminiConfig {
+                url: GEMINI_URL.into(),
+                api_key: required("GEMINI_API_KEY")?.trim().into(),
+                models: [
+                    Some(required("GEMINI_MODEL")?),
+                    get("GEMINI_FALLBACK_MODEL"),
+                ]
+                .into_iter()
+                .flatten()
+                .map(|model| model.trim().into())
+                .collect(),
+            },
             allowed_chat_ids: get("ALLOWED_CHAT_IDS")
                 .unwrap_or_default()
                 .split(',')
@@ -83,11 +104,13 @@ impl Config {
 mod tests {
     use super::*;
 
-    const COMPLETE: [(&str, &str); 4] = [
+    const COMPLETE: [(&str, &str); 6] = [
         ("DATABASE_URL", "postgres://localhost/merly"),
         ("WAHA_BASE_URL", "http://localhost:3000/"),
         ("WAHA_API_KEY", "cle"),
         ("WAHA_WEBHOOK_HMAC_KEY", "secret"),
+        ("GEMINI_API_KEY", "cle"),
+        ("GEMINI_MODEL", "principal"),
     ];
 
     /// Une configuration complète, où `changes` remplace ou ajoute des valeurs.
@@ -128,6 +151,14 @@ mod tests {
     fn les_identifiants_autorises_sont_separes_par_des_virgules() -> Result<(), ConfigError> {
         let config = load(&[("ALLOWED_CHAT_IDS", " 111@lid, 509@c.us,,")])?;
         assert_eq!(config.allowed_chat_ids, ["111@lid", "509@c.us"]);
+        Ok(())
+    }
+
+    #[test]
+    fn le_modele_de_secours_est_facultatif() -> Result<(), ConfigError> {
+        assert_eq!(load(&[])?.gemini.models, ["principal"]);
+        let config = load(&[("GEMINI_FALLBACK_MODEL", " secours ")])?;
+        assert_eq!(config.gemini.models, ["principal", "secours"]);
         Ok(())
     }
 
