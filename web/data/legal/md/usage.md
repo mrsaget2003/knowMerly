@@ -12,7 +12,7 @@ Elle peut se tromper ou mal comprendre. Pour votre santé, votre argent ou vos d
 
 Elle n’est pas une personne et n’a pas de relation amoureuse.
 
-## Ce qu’il ne faut pas lui demander
+## Ce qu’il ne faut pas demander
 
 - D’aider à blesser quelqu’un, vous compris.
 - Du contenu sexuel, haineux ou humiliant.
@@ -30,4 +30,4 @@ Le pilote est réservé aux adultes.
 
 ## Signaler un problème
 
-Une réponse blessante, dangereuse ou fausse ? Écrivez à [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com?subject=Signaler%20une%20r%C3%A9ponse%20de%20Merly). Un accès peut être retiré si ces règles ne sont pas respectées.
+Une réponse blessante, dangereuse ou fausse ? Écrivez à [knowmerly@gmail.com](mailto:knowmerly@gmail.com?subject=Signaler%20une%20r%C3%A9ponse%20de%20Merly). Un accès peut être retiré si ces règles ne sont pas respectées.

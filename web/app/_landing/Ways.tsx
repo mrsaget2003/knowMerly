@@ -29,7 +29,7 @@ const ways = [
   {
     name: "Rappeler",
     icon: "bell",
-    text: "Vous lui dites quand. Elle confirme le jour et l’heure, puis vous écrit au bon moment.",
+    text: "Vous dites quand. Elle confirme le jour et l’heure, puis vous écrit au bon moment.",
     groups: [
       ["Rappels", "alarm", ["À l’heure d’Haïti", "Confirmés avant d’être créés", "Avec vos tâches du jour"]],
       ["Le matin", "sunrise", ["Un bonjour quotidien", "Désactivé tant que vous ne le demandez pas"]],

@@ -356,8 +356,8 @@
   cursor: pointer;
 }
 
-/* Même règle que boot.ts : sans animation sur téléphone et tablette, le réglage n'a rien à régler. */
-@media not ((min-width: 1025px) and (hover: hover) and (pointer: fine)) {
+/* Même règle que boot.ts : sur un écran très bas, le réglage n'a rien à régler. */
+@media (max-height: 480px) {
   .mouvement {
     display: none;
   }

@@ -59,9 +59,9 @@ Copier [`.env.example`](.env.example) vers `.env.local`. Tout est facultatif.
   <img src="../_README/assets/mobile.jpg" alt="Accueil, conversation, menu et demande d'accès sur téléphone" width="860">
 </p>
 
-- **Ordinateur** : animations, curseur et scène au défilement. Le menu permet de les arrêter.
-- **Téléphone et tablette** : aucune animation, le même contenu.
-- **Mouvement réduit** demandé par l'appareil : aucune animation non plus.
+- **Tous les écrans** : la scène au défilement et les animations. Le menu permet de les arrêter.
+- **Téléphone et tablette** : une version plus légère, sans écran de chargement ni curseur, avec des images plus petites.
+- **Mouvement réduit** demandé par l'appareil, ou téléphone couché : aucune animation, le même contenu.
 - Thème clair ou sombre, selon l'appareil ou le choix de la personne.
 
 Couleurs, polices et règles : [design.md](../docs/docs/design.md).

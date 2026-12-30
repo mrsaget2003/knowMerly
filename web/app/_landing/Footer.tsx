@@ -85,8 +85,8 @@ export function Footer() {
           <div className={styles.ridge} data-crete />
           <div className={styles.sun} data-soleil />
           <p className={styles.giant}>
-            <a href={mailto("Merly")} aria-label={`Écrivez-lui, à ${contactEmail}`} data-libelle="Ouvrir un e-mail" data-mesure="ecrire">
-              {Array.from("Écrivez-lui").map((letter, i) => (
+            <a href={mailto("Merly")} aria-label={`Écrivez-nous, à ${contactEmail}`} data-libelle="Ouvrir un e-mail" data-mesure="ecrire">
+              {Array.from("Écrivez-nous").map((letter, i) => (
                 <span key={i} data-lettre aria-hidden="true" style={{ "--i": i } as React.CSSProperties}>
                   {letter}
                 </span>

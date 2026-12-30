@@ -1,6 +1,6 @@
 ## Qui s’en occupe
 
-Merly est un projet personnel, tenu par une seule personne. Pour toute question ou demande : [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com?subject=Mes%20donn%C3%A9es).
+Merly est un projet personnel, tenu par une seule personne. Pour toute question ou demande : [knowmerly@gmail.com](mailto:knowmerly@gmail.com?subject=Mes%20donn%C3%A9es).
 
 ## La demande d’accès
 
@@ -46,4 +46,4 @@ Aucune conversation ne servira d’exemple ou de publicité.
 
 ## Voir, corriger, effacer
 
-Écrivez à [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com?subject=Mes%20donn%C3%A9es) depuis l’adresse que vous avez donnée. Rien n’est vendu ni partagé pour de la publicité.
+Écrivez à [knowmerly@gmail.com](mailto:knowmerly@gmail.com?subject=Mes%20donn%C3%A9es) depuis l’adresse que vous avez donnée. Rien n’est vendu ni partagé pour de la publicité.

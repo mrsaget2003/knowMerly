@@ -8,7 +8,7 @@
 ### Mieux comprendre, se sentir écouté.
 
 Merly est une confidente IA sur WhatsApp, avec une bibliothèque de livres.<br>
-Vous lui écrivez, elle vous écoute.
+Vous écrivez, elle vous écoute.
 
 <br>
 
@@ -60,15 +60,15 @@ Merly est une IA. Elle ne remplace ni vos proches, ni un professionnel de santé
 <p align="center"><sub>Accueil · Conversation d'exemple · Menu · Demande d'accès</sub></p>
 
 <p align="center">
-  <img src="_README/assets/ordinateur-conversation.jpg" alt="Sur ordinateur, le téléphone se lève devant les montagnes et la conversation s'écrit" width="900">
+  <img src="_README/assets/ordinateur-conversation.jpg" alt="Le téléphone posé devant une fenêtre ronde, avec la conversation d'exemple" width="900">
 </p>
 
-<p align="center"><sub>Sur ordinateur, la conversation s'écrit pendant le défilement</sub></p>
+<p align="center"><sub>En défilant, on sort de l'écran du téléphone et on découvre la pièce</sub></p>
 
 <table>
   <tr>
     <td width="50%"><img src="_README/assets/ordinateur-menu.jpg" alt="Le menu, en thème sombre"></td>
-    <td width="50%"><img src="_README/assets/ordinateur-nuit.jpg" alt="Le bas de page, avec « Écrivez-lui »"></td>
+    <td width="50%"><img src="_README/assets/ordinateur-nuit.jpg" alt="Le bas de page, avec « Écrivez-nous »"></td>
   </tr>
 </table>
 

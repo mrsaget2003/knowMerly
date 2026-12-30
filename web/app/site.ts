@@ -1,5 +1,5 @@
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://knowmerly.netlify.app";
-export const contactEmail = "mrsaget2003.dev@gmail.com";
+export const contactEmail = "knowmerly@gmail.com";
 export const sourceUrl = "https://github.com/mrsaget2003/knowMerly";
 export const portfolioUrl = "https://mrsaget2003.netlify.app";
 /** Backend Apps Script (backend/appscript). Vide : le site passe par l'e-mail et ne mesure rien. */

@@ -59,7 +59,9 @@ export function Creux({ etat }: { etat: Etat }) {
       ([entry]) => {
         if (!entry.isIntersecting) return;
         loader.disconnect();
-        for (let i = 0; i < FRAMES; i++) {
+        // Téléphone et tablette : une image sur deux, la plus proche remplace celle qui manque. La dernière est toujours là.
+        const step = innerWidth <= 1024 ? 2 : 1;
+        for (let i = FRAMES - 1; i >= 0; i -= step) {
           const image = new Image();
           image.onload = draw;
           image.src = src(i);

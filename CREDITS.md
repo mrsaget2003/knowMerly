@@ -19,10 +19,10 @@ General Sans © 2017-2021 Indian Type Foundry, tous droits réservés. « Genera
 
 | Photo | Emplacement | Auteur | Licence |
 |---|---|---|---|
-| [Montagnes bleues en plans successifs](https://unsplash.com/photos/panoramic-photography-of-mountains-kKvQJ6rK6S4) | `public/images/assets/montagnes-shurshu.jpg`, `public/images/webapp/hero/plan*` | [Shur Shu](https://unsplash.com/@shurshu) | [Unsplash](https://unsplash.com/license) |
+| [Montagnes bleues en plans successifs](https://unsplash.com/photos/panoramic-photography-of-mountains-kKvQJ6rK6S4) | `public/images/assets/montagnes-shurshu.jpg`, `public/images/webapp/hero/plan*`, `public/images/webapp/hero/vue-*` | [Shur Shu](https://unsplash.com/@shurshu) | [Unsplash](https://unsplash.com/license) |
 | [Champ de fleurs sauvages](https://unsplash.com/photos/field-of-wildflowers-under-a-clear-blue-sky-yqOFu37BqZY) | `public/images/assets/fleurs-spencer-demera.jpg`, `public/images/webapp/footer/` | [Spencer DeMera](https://unsplash.com/@spencer_demera) | [Unsplash](https://unsplash.com/license) |
 
-Les photos ont été détourées et recolorées. Le téléphone (`public/images/webapp/hero/telephone.webp`) et la séquence `public/images/webapp/questions/creux/` sont des rendus Blender originaux.
+Les photos ont été détourées et recolorées. Le téléphone (`public/images/webapp/hero/telephone.webp`), la pièce (`public/images/webapp/hero/piece-*`) et la séquence `public/images/webapp/questions/creux/` sont des rendus Blender originaux.
 
 La couverture du README (`_README/assets/couverture.jpg`) place une capture du site dans un mockup de téléphone fourni par mrsaget2003. Source et licence du mockup à confirmer.
 

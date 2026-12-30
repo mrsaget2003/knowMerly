@@ -3,7 +3,7 @@
     "file": "documentation.md",
     "title": "Documentation",
     "intro": "Merly est une confidente IA sur WhatsApp. Elle est en construction : cette page décrit ce que fera la première version, et ce qui existe déjà.",
-    "description": "Comment rejoindre le pilote de Merly, ce que vous pourrez lui demander, ses commandes et la façon d’aider le projet.",
+    "description": "Comment rejoindre le pilote de Merly, ce que vous pourrez demander, ses commandes et la façon d’aider le projet.",
     "icons": ["history", "hand-shake", "chat-round-dots", "code-square", "volume-loud", "hand-heart"]
   },
   "changelog": {
@@ -17,7 +17,7 @@
     "file": "usage.md",
     "title": "Usage responsable",
     "intro": "Merly est une IA. Elle peut écouter et aider à y voir clair, mais elle a des limites. Les voici.",
-    "description": "Ce que Merly est, ce qu’elle n’est pas, où trouver de l’aide et ce qu’il ne faut pas lui demander.",
+    "description": "Ce que Merly est, ce qu’elle n’est pas, où trouver de l’aide et ce qu’il ne faut pas demander.",
     "date": "29 décembre 2026",
     "icons": ["heart-shine", "shield-check", "close-circle", "user-id", "smile-circle", "letter"]
   },

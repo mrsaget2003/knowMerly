@@ -12,16 +12,6 @@
   background: linear-gradient(var(--background) 6%, var(--sky) 62svh);
 }
 
-:global([data-motion="on"]) .hero {
-  height: 560svh;
-}
-
-:global([data-motion="on"]) .scene {
-  position: sticky;
-  top: 0;
-  height: 100lvh;
-}
-
 /* La photo fait 3 × 2 ; la crête lumineuse est à 26 % de sa hauteur et 61 % de sa largeur. */
 .land {
   --w: max(114vw, 100svh);
@@ -182,42 +172,101 @@
   font-size: 0.875rem;
 }
 
-/* Téléphone : rendu Blender percé à l'écran (scripts/telephone.blender.py), posé sur la conversation. */
-.stage {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  /* 496px : place du titre et du bouton sur un écran bas ou couché. */
-  padding: max(66svh, 496px) 16px 64px;
-  perspective: 1600px;
+/* La scène fixe. --p est la hauteur du téléphone à l'arrêt ; la pièce et la vue sont en proportion de lui (scripts/fenetre.blender.py). */
+.piste {
+  --p: min(88lvh, 860px);
 }
 
-:global([data-motion="on"]) .stage {
+.cadre {
+  position: relative;
+  height: calc(var(--p) * 1.14);
+  overflow: clip;
+  background: var(--background);
+}
+
+/* Pas de will-change ici : tout serait gardé en mémoire à la taille du zoom de départ, et un grand écran resterait blanc. Il est sur les deux images. */
+.monde {
   position: absolute;
-  z-index: auto;
-  inset: 0;
-  align-items: center;
-  height: 100svh;
-  padding: 24px 16px;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
 }
 
-.phone {
-  --w: min(390px, 88vw, 43svh);
-  position: relative;
-  width: var(--w);
-  aspect-ratio: 890 / 1800;
-  container-type: inline-size;
+.monde > * {
+  position: absolute;
+  top: calc(var(--hh) / -2);
+  left: calc(var(--ww) / -2);
+  width: var(--ww);
+  height: var(--hh);
+}
+
+.piece {
+  --ww: calc(var(--p) * 3.4);
+  --hh: calc(var(--p) * 1.9);
+  content: url("/images/webapp/hero/piece-large-jour.webp");
   will-change: transform;
 }
 
-/* Tant que GSAP n'est pas prêt, le téléphone attend sous l'écran. GSAP reprend ce décalage à son compte. */
-:global([data-motion="on"]) .phone {
-  translate: 0 110svh;
+.vue {
+  --ww: calc(var(--p) * 1.8);
+  --hh: calc(var(--p) * 1.8);
+  margin-top: calc(var(--p) * -0.045);
+  content: url("/images/webapp/hero/vue-jour.webp");
+  will-change: transform;
 }
 
-:global([data-motion="off"]) .phone {
-  --w: min(390px, 88vw);
+:global([data-theme="dark"]) .piece {
+  content: url("/images/webapp/hero/piece-large-nuit.webp");
+}
+
+:global([data-theme="dark"]) .vue {
+  content: url("/images/webapp/hero/vue-nuit.webp");
+}
+
+.marque {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  width: clamp(92px, 11vw, 148px);
+  aspect-ratio: 1;
+  margin: calc(clamp(92px, 11vw, 148px) / -2);
+  color: var(--accent);
+  will-change: transform;
+}
+
+.marque svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.marque path,
+.marque circle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+:global([data-motion="on"]) .piste {
+  height: 560lvh;
+}
+
+:global([data-motion="on"]) .cadre {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+}
+
+:global([data-motion="on"]) .marque {
+  display: block;
+}
+
+/* Téléphone : rendu Blender percé à l'écran (scripts/telephone.blender.py), posé sur la conversation. */
+.phone {
+  --hh: var(--p);
+  --ww: calc(var(--p) * 890 / 1800);
+  container-type: inline-size;
 }
 
 .phone::after {
@@ -513,15 +562,10 @@
   }
 }
 
-/* Peu de hauteur, ou titre sur trois lignes : la crête descend pour que la lumière ne touche pas le texte. */
+/* Titre sur trois lignes : la crête descend pour que la lumière ne touche pas le texte. */
 @media (max-width: 500px) {
   .land {
     --crest: 70svh;
-  }
-
-  /* Sans animation, le téléphone est déjà là : la lumière se pose au-dessus de lui. */
-  :global([data-motion="off"]) .land {
-    --crest: 62svh;
   }
 }
 
@@ -537,9 +581,53 @@
   }
 }
 
-/* Écran bas ou couché : la lumière se lève sous le bouton, juste au-dessus du téléphone. */
+/* Écran bas ou couché : le paysage garde sa place sous le bouton. */
 @media (max-height: 640px) {
-  :global([data-motion="off"]) .land {
-    --crest: 452px;
+  .scene {
+    min-height: 680px;
   }
+
+  .land {
+    --crest: 520px;
+  }
+}
+
+@media (orientation: portrait) {
+  .piste {
+    --p: min(86lvh, 88vw * 1800 / 890, 860px);
+  }
+
+  .piece {
+    --ww: calc(var(--p) * 1.9);
+    --hh: calc(var(--p) * 2.5);
+    content: url("/images/webapp/hero/piece-haut-jour.webp");
+  }
+
+  :global([data-theme="dark"]) .piece {
+    content: url("/images/webapp/hero/piece-haut-nuit.webp");
+  }
+
+  :global([data-motion="on"]) .piste {
+    height: 500lvh;
+  }
+}
+
+/* Sans animation, le téléphone garde une taille lisible, même si l'écran est plus court que lui. */
+:global([data-motion="off"]) .piste {
+  --p: min(780px, 88vw * 1800 / 890);
+}
+
+/* La pièce prend elle-même la forme de la colline. */
+:global([data-motion="off"]) .piste::before {
+  content: none;
+}
+
+:global([data-motion="off"]) .cadre {
+  margin-top: -4vw;
+  background: none;
+  border-radius: 50% 50% 0 0 / 4vw 4vw 0 0;
+}
+
+:global([data-motion="off"]) .piste {
+  background: none;
 }

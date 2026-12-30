@@ -5,7 +5,7 @@
 
 /* La section recouvre la scène du haut, qui reste immobile dessous. */
 :global([data-motion="on"]) .section {
-  margin-top: -100svh;
+  margin-top: -100lvh;
 }
 
 .intro {

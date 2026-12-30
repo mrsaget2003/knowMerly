@@ -24,4 +24,4 @@ Elles sont décrites dans la page [confidentialité](/confidentialite).
 
 ## Changements et contact
 
-Si ces conditions changent, la date en haut de la page change aussi. Une question : [mrsaget2003.dev@gmail.com](mailto:mrsaget2003.dev@gmail.com?subject=Conditions%20de%20Merly).
+Si ces conditions changent, la date en haut de la page change aussi. Une question : [knowmerly@gmail.com](mailto:knowmerly@gmail.com?subject=Conditions%20de%20Merly).

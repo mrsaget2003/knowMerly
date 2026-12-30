@@ -18,7 +18,7 @@ const links = [
 ] as const;
 
 const more = [
-  [mailto("Merly"), "Écrire au créateur"],
+  [mailto("Merly"), "Écrivez-nous"],
   ["/usage", "Usage responsable"],
   ["/confidentialite", "Confidentialité"],
   ["/conditions", "Conditions"],

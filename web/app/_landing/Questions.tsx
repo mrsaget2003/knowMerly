@@ -101,8 +101,8 @@ export function Questions() {
                       </p>
                     ) : t.kind === "mail" ? (
                       <p>
-                        Je ne peux pas répondre ici pour le moment. Mon créateur, lui, le peut&nbsp;:{" "}
-                        <a href={mailto("Une question sur Merly", t.q)}>lui envoyer cette question</a>
+                        Je ne peux pas répondre ici pour le moment. Écrivez-nous&nbsp;:{" "}
+                        <a href={mailto("Une question sur Merly", t.q)}>envoyer cette question</a>
                       </p>
                     ) : t.a ? (
                       <p>
