@@ -42,6 +42,10 @@ Avant le premier échange, chaque personne invitée sera informée de ceci et de
 - Le créateur a techniquement accès à la base de données.
 - `/effacer` supprime votre historique.
 
+Avec `/proche`, vous pouvez aussi confier à Merly le nom et le numéro WhatsApp de trois proches de confiance au plus. Demandez-leur d’abord leur accord. Dans un moment difficile, Merly vous donne leur lien WhatsApp. Elle ne leur écrit jamais et n’envoie pas cette liste à Gemini. La liste reste après `/effacer` : pour retirer un proche, écrivez `/proche retirer` suivi de son nom.
+
+Votre numéro a été ajouté sans votre accord ? Écrivez à [knowmerly@gmail.com](mailto:knowmerly@gmail.com?subject=Retirer%20mon%20num%C3%A9ro) pour le faire retirer.
+
 Aucune conversation ne servira d’exemple ou de publicité.
 
 ## Voir, corriger, effacer

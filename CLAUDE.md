@@ -13,5 +13,5 @@ Lire avant de coder : docs/PRD.md, docs/TRD.md, docs/APPFLOW.md, docs/API_CONFIG
 - Aucun envoi à l'initiative de Merly, sauf les rappels créés par la personne et le bonjour quotidien qu'elle a activé.
 - Lire aussi docs/DASHBOARD.md pour le site (dossier web/, Next.js).
 - Le modèle ne choisit jamais un chemin ou une URL : seulement un identifiant présent dans la table books.
-- Livres : uniquement le dossier Drive configuré, en lecture seule. Aucun téléchargement depuis des sites pirates.
+- Livres : le dossier Drive configuré, en lecture seule, et les sites légaux de data/site/web.json, dans la limite de `visiter` et `telecharger`. Aucun autre site. Aucun téléchargement depuis des sites pirates.
 - Demander avant d'ajouter une dépendance ou un service.

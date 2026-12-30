@@ -99,5 +99,5 @@ test("l'aide vient de help.json, sans numéro non vérifié", async () => {
     assert.equal(texte.includes(` : ${tel}`), Boolean(verifie));
   }
   // Les textes qui ne lisent pas le JSON donnent le même numéro.
-  for (const chemin of ["data/legal/md/usage.md", "../docs/config/aide.md"]) assert.ok(lire(chemin).includes(help.numeros.find((n) => n.verifie).tel), chemin);
+  for (const chemin of ["data/legal/md/usage.md", "../data/aide/aide.json"]) assert.ok(lire(chemin).includes(help.numeros.find((n) => n.verifie).tel), chemin);
 });
