@@ -44,6 +44,16 @@ Copier [`.env.example`](.env.example) vers `.env.local`. Tout est facultatif.
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
 | `NEXT_PUBLIC_APPSCRIPT_URL` | La demande d'accès prépare un e-mail, et rien n'est mesuré. Installation : [backend/appscript](../backend/appscript/README.md) |
 
+## Mettre en ligne
+
+Netlify suit la branche `main` et lit [`netlify.toml`](../netlify.toml) : dossier `web`, commande, version de Node et adaptateur Next.js. Rien à régler à la main pour la construction.
+
+1. Installer [Apps Script](../backend/appscript/README.md) et copier l'adresse « Site », qui finit par `/exec`.
+2. Dans Netlify, **Project configuration, Environment variables** : ajouter `GEMINI_API_KEY` (cocher « Contains secret values ») et `NEXT_PUBLIC_APPSCRIPT_URL` (sans la cocher : elle est publique).
+3. Laisser `NEXT_PUBLIC_WHATSAPP_NUMBER` vide tant que Merly ne répond pas sur WhatsApp.
+4. **Deploys, Trigger deploy**. Les variables sont lues pendant la construction : après un changement, il faut toujours reconstruire.
+5. Vérifier l'accueil, une question à Merly et une demande d'accès.
+
 ## Où trouver quoi
 
 | Dossier | Contenu |

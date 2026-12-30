@@ -16,6 +16,7 @@ target/
 node_modules/
 .next/
 .vercel/
+.netlify/
 
 # Captures de test
 .playwright-mcp/

@@ -6,3 +6,8 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+# L'adaptateur Next.js. Netlify ne l'ajoute pas seul, car package.json est dans web/ :
+# sans lui, le dossier .next est publié tel quel et l'accueil répond « Page not found ».
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
