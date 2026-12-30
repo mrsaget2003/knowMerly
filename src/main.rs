@@ -2,7 +2,9 @@ mod aide;
 mod config;
 mod conversation;
 mod db;
+mod drive;
 mod http;
+mod library;
 mod llm;
 mod safety;
 mod text;
@@ -22,7 +24,7 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::{net::TcpListener, sync::Mutex};
 use tracing_subscriber::EnvFilter;
 
-use crate::{aide::Aide, config::Config, llm::Gemini, waha::Waha};
+use crate::{aide::Aide, config::Config, drive::Drive, library::Library, llm::Gemini, waha::Waha};
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
 
@@ -34,6 +36,8 @@ struct AppState {
     waha: Waha,
     aide: Arc<Aide>,
     gemini: Arc<Gemini>,
+    library: Option<Arc<Library>>,
+    admin_chat_id: Option<Arc<str>>,
     hmac_key: Arc<str>,
     allowed_chat_ids: Arc<[String]>,
     /// Une réponse à la fois par conversation.
@@ -55,12 +59,24 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .max_connections(5)
         .acquire_timeout(Duration::from_secs(3))
         .connect_lazy(&config.database_url)?;
-    tokio::spawn(migrate_until_ready(pool.clone()));
     if config.allowed_chat_ids.is_empty() {
         tracing::warn!("ALLOWED_CHAT_IDS est vide : Merly ne répondra à personne");
     }
+    let library = match config.drive {
+        Some(drive) => Some(Arc::new(Library {
+            drive: Drive::new(drive)?,
+            max_bytes: config.max_file_bytes,
+        })),
+        None => {
+            tracing::warn!("DRIVE_FOLDER_ID ou le compte de service manque : pas de bibliothèque");
+            None
+        }
+    };
+    tokio::spawn(prepare(pool.clone(), library.clone()));
     let state = AppState {
         pool,
+        library,
+        admin_chat_id: config.admin_chat_id.map(Into::into),
         waha: Waha::new(config.waha)?,
         aide: Arc::new(Aide::load()?),
         gemini: Arc::new(Gemini::new(config.gemini)?),
@@ -82,6 +98,37 @@ async fn main() -> Result<(), Box<dyn Error>> {
 fn turns(chat_ids: &[String]) -> Turns {
     let turns = chat_ids.iter().map(|id| (id.clone(), Mutex::default()));
     Arc::new(turns.collect())
+}
+
+#[cfg(test)]
+impl AppState {
+    /// Sans bibliothèque ni administrateur : à ajouter au besoin.
+    fn for_tests(pool: PgPool, waha_url: &str, gemini: Gemini) -> Result<Self, Box<dyn Error>> {
+        let allowed = ["111@lid".to_string()];
+        Ok(Self {
+            pool,
+            waha: Waha::new(config::WahaConfig {
+                base_url: waha_url.into(),
+                api_key: "cle".into(),
+                session: "default".into(),
+            })?,
+            aide: Arc::new(Aide::load()?),
+            gemini: Arc::new(gemini),
+            library: None,
+            admin_chat_id: None,
+            hmac_key: "my-secret-key".into(),
+            turns: turns(&allowed),
+            allowed_chat_ids: allowed.into(),
+        })
+    }
+}
+
+/// Les tables d'abord, les livres ensuite.
+async fn prepare(pool: PgPool, library: Option<Arc<Library>>) {
+    migrate_until_ready(pool.clone()).await;
+    if let Some(library) = library {
+        library.keep_in_sync(pool).await;
+    }
 }
 
 /// Réessaie tant que la base est indisponible, sans bloquer /health.

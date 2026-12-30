@@ -122,6 +122,83 @@ pub async fn save_exchange(
     Ok(())
 }
 
+#[derive(Debug, Default, PartialEq, sqlx::FromRow)]
+pub struct Book {
+    pub drive_id: String,
+    pub title: String,
+    pub author: Option<String>,
+    pub folder: Option<String>,
+    pub mime: String,
+    pub size_bytes: Option<i64>,
+}
+
+/// Remplace la liste des livres, sans toucher aux résumés de ceux qui restent.
+/// `modified_at` : la date de Drive, au format RFC 3339.
+pub async fn replace_books(
+    pool: &PgPool,
+    books: &[(Book, Option<String>)],
+) -> Result<(), sqlx::Error> {
+    let mut transaction = pool.begin().await?;
+    for (book, modified_at) in books {
+        sqlx::query(
+            "insert into books (drive_id, title, author, folder, mime, size_bytes, modified_at)
+             values ($1, $2, $3, $4, $5, $6, $7::timestamptz)
+             on conflict (drive_id) do update set
+               title = excluded.title, author = excluded.author, folder = excluded.folder,
+               mime = excluded.mime, size_bytes = excluded.size_bytes, modified_at = excluded.modified_at",
+        )
+        .bind(&book.drive_id)
+        .bind(&book.title)
+        .bind(&book.author)
+        .bind(&book.folder)
+        .bind(&book.mime)
+        .bind(book.size_bytes)
+        .bind(modified_at)
+        .execute(&mut *transaction)
+        .await?;
+    }
+    let ids: Vec<&str> = books
+        .iter()
+        .map(|(book, _)| book.drive_id.as_str())
+        .collect();
+    sqlx::query("delete from books where drive_id <> all($1)")
+        .bind(ids)
+        .execute(&mut *transaction)
+        .await?;
+    transaction.commit().await
+}
+
+/// Jusqu'à 5 livres, les plus proches d'abord. Sans recherche : 5 au hasard.
+pub async fn search_books(pool: &PgPool, query: &str) -> Result<Vec<Book>, sqlx::Error> {
+    sqlx::query_as(
+        "select drive_id, title, author, folder, mime, size_bytes
+         from books, lateral (select case when $1 = '' then random() else word_similarity(
+           unaccent(lower($1)), unaccent(lower(concat_ws(' ', author, title, author, folder)))
+         ) end as score) as match
+         where $1 = '' or score > 0.4
+         order by score desc
+         limit 5",
+    )
+    .bind(query.trim())
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn count_books(pool: &PgPool) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar("select count(*) from books")
+        .fetch_one(pool)
+        .await
+}
+
+pub async fn find_book(pool: &PgPool, drive_id: &str) -> Result<Option<Book>, sqlx::Error> {
+    sqlx::query_as(
+        "select drive_id, title, author, folder, mime, size_bytes from books where drive_id = $1",
+    )
+    .bind(drive_id)
+    .fetch_optional(pool)
+    .await
+}
+
 /// Un numéro déjà enregistré change seulement de nom.
 pub async fn save_contact(
     pool: &PgPool,
@@ -251,6 +328,65 @@ mod tests {
             })
             .collect();
         assert_eq!(turns, expected);
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn un_livre_se_trouve_malgre_les_accents_et_les_fautes(
+        pool: PgPool,
+    ) -> Result<(), sqlx::Error> {
+        let books: Vec<_> = [
+            (
+                "Gouverneurs de la rosée",
+                "Jacques Roumain",
+                "Romans haïtiens",
+            ),
+            ("La confiance en soi", "Charles Pépin", "Psychologie"),
+            ("L'Étranger", "Albert Camus", "Romans"),
+            ("Les Misérables", "Victor Hugo", "Romans"),
+            ("Le Petit Prince", "Antoine de Saint-Exupéry", "Contes"),
+            ("Candide", "Voltaire", "Contes"),
+        ]
+        .into_iter()
+        .map(|(title, author, folder)| {
+            let book = Book {
+                drive_id: title.into(),
+                title: title.into(),
+                author: Some(author.into()),
+                folder: Some(folder.into()),
+                mime: "application/pdf".into(),
+                size_bytes: Some(1),
+            };
+            (book, Some("2026-12-01T10:00:00.000Z".to_string()))
+        })
+        .collect();
+        replace_books(&pool, &books).await?;
+
+        for (query, expected) in [
+            ("confiance en soi", "La confiance en soi"),
+            ("ROUMAIN", "Gouverneurs de la rosée"),
+            ("gouverneur de la rosee", "Gouverneurs de la rosée"),
+            ("etranger camus", "L'Étranger"),
+            ("victor ugo", "Les Misérables"),
+            ("psychologie", "La confiance en soi"),
+        ] {
+            let found = search_books(&pool, query).await?;
+            let first = found.first().map(|book| book.title.as_str());
+            assert_eq!(first, Some(expected), "{query}");
+        }
+        assert!(
+            search_books(&pool, "astrophysique quantique")
+                .await?
+                .is_empty()
+        );
+        assert_eq!(search_books(&pool, " ").await?.len(), 5);
+        assert_eq!(count_books(&pool).await?, 6);
+        assert_eq!(
+            find_book(&pool, "Candide").await?.as_ref(),
+            books.last().map(|b| &b.0)
+        );
+        assert_eq!(find_book(&pool, "../secret").await?, None);
         Ok(())
     }
 }

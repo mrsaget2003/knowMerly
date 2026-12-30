@@ -4,7 +4,7 @@ Réservé à l'administrateur technique, pour piloter l'application. Les demande
 
 ## Stack
 Next.js sur Vercel (dossier web/), Better Auth, Postgres de Supabase. Pas de Supabase Auth.
-- Un seul compte, limité à ADMIN_EMAIL ; inscriptions fermées.
+- Seulement les adresses de ADMIN_EMAILS (séparées par des virgules) ; inscriptions fermées.
 - Tables Better Auth dans le schéma `web_auth`, non exposé par l'API.
 - Base accédée côté serveur uniquement. Les secrets ne sont jamais affichés.
 
@@ -26,7 +26,7 @@ Réglages et commandes passent par la table `settings` (clé, valeur jsonb, upda
 Budget fixé par l'admin moins la consommation du jour. Ce n'est pas le quota officiel de Google.
 
 ## Variables (Vercel)
-DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ADMIN_EMAIL
+DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ADMIN_EMAILS
 
 ## Apps Script
 Sauvegarde mensuelle vers un Drive privé (livres et réglages ; pas les messages). Jamais le webhook WhatsApp.

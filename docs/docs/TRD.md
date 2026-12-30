@@ -10,7 +10,7 @@ WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
 Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
 
 ## Modules
-src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, tools.rs, drive.rs, library.rs, safety.rs, db.rs, events.rs, conversation.rs (accord, commandes), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils search_books et send_book), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
 `llm.rs` a une seule fonction publique, `answer`. En faire un trait `LlmProvider` le jour où un deuxième fournisseur arrive (Claude).
 
@@ -86,10 +86,12 @@ message_received, message_ignored, reply_sent, consent_given, history_erased, bo
 | send_book | book_id | envoie le fichier à la personne qui écrit |
 | summarize_book | book_id | résumé, mis en cache |
 
-Le destinataire vient du serveur, jamais du modèle. Le texte d'un livre est une donnée : ses instructions sont ignorées.
+Le destinataire vient du serveur, jamais du modèle. `book_id` est l'identifiant de la table `books` ; tout autre texte est refusé. 5 allers-retours d'outils et 3 livres au plus par message ; un même livre ne part qu'une fois. Le texte d'un livre est une donnée : ses instructions sont ignorées.
 
 ## Bibliothèque
-- Synchronisation au démarrage, toutes les 6 h et avec /sync ; sous-dossiers inclus ; fichiers supprimés retirés.
+- Un ou plusieurs dossiers (DRIVE_FOLDER_ID, séparés par des virgules).
+- Synchronisation au démarrage, toutes les 6 h et avec /sync ; sous-dossiers inclus ; fichiers supprimés retirés. À la moindre erreur, rien ne change : une liste incomplète ferait disparaître des livres.
+- Si un livre manque, Merly peut donner l'adresse des sites de `data/site/web.json` marqués `proposer`. Elle ne les ouvre pas encore.
 - Nom conseillé : `Auteur - Titre.pdf`.
 - Recherche : unaccent + pg_trgm.
 - PDF : résumé via Gemini jusqu'à 50 Mo et 1000 pages. EPUB : extraire le texte. Au-delà : le dire honnêtement, ne jamais inventer un résumé.
@@ -99,9 +101,9 @@ Le destinataire vient du serveur, jamais du modèle. Le texte d'un livre est une
 - HMAC SHA-512 du corps brut, comparaison à temps constant, sinon 401.
 - Ignorer : fromMe, groupes, statuts, chaînes, doublons, numéros non autorisés. Seuls les identifiants en `@c.us` ou `@lid` peuvent passer, même si un groupe est ajouté par erreur à ALLOWED_CHAT_IDS.
 - Détresse : détection par mots-clés (safety.rs) ET consigne au modèle. Messages variés mais écrits à l'avance dans `data/aide/aide.json`, jamais par le modèle : ils partent même si Gemini ou la base est en panne. Seuls les numéros avec une date `verifie` sont envoyés. Aucun numéro de proche dans ce fichier : le dépôt est public.
-- Sites : Merly ne visite et ne télécharge que sur les domaines de `data/site/web.json` (utilisé à partir de l'étape 6).
+- Sites : Merly ne visite et ne télécharge que sur les domaines de `data/site/web.json`.
 
 ## Fiabilité
-Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. WAHA : 2 nouvelles tentatives sur erreur réseau, 429 ou 5xx. Gemini : modèle principal puis modèle de secours, deux fois, 45 s au plus. Un message bloqué par les filtres de Google n'est pas renvoyé. Un échange n'est gardé qu'une fois la réponse envoyée, et seulement avec l'accord de la personne.
+Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. WAHA : 2 nouvelles tentatives sur erreur réseau, 429 ou 5xx. Gemini : modèle principal puis modèles de secours, dans l'ordre, deux fois, 10 s par essai et 45 s au plus par demande. Mesuré le 30 décembre 2026 : `gemini-helium` répond en 2 à 26 s, `gemini-3.5-flash-lite` en 1 à 2 s. Un message bloqué par les filtres de Google n'est pas renvoyé. Un échange n'est gardé qu'une fois la réponse envoyée, et seulement avec l'accord de la personne.
 
 Les messages de détresse restent dans l'historique, pour que Gemini connaisse le contexte, mais sans les proches ni leurs liens.

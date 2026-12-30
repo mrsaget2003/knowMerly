@@ -5,7 +5,7 @@ Il reçoit les demandes d'accès, compte l'usage du site et affiche un tableau d
 | Fichier | Rôle |
 |---|---|
 | `Code.gs` | Réception, tableur, nettoyage |
-| `Dashboard.html` | Tableau de bord, visible par le propriétaire seulement |
+| `Dashboard.html` | Tableau de bord, visible par le propriétaire et les comptes de `ADMINS` |
 | `appsscript.json` | Réglages et autorisations |
 | `code.test.mjs` | Tests, sans service Google |
 
@@ -26,6 +26,18 @@ Il reçoit les demandes d'accès, compte l'usage du site et affiche un tableau d
 6. Mettre l'adresse du premier (elle finit par `/exec`) dans `web/.env.local` et dans les variables Netlify, puis reconstruire le site.
 
 Sans cette adresse, le site marche quand même : la demande d'accès prépare un e-mail, et rien n'est mesuré.
+
+## Ouvrir le tableau de bord à d'autres comptes
+
+Pour l'ouvrir avec un compte Google qui n'est pas celui du script :
+
+1. Mettre à jour `Code.gs`, puis relancer `installer` avec le compte du script. Sans cela, plus personne n'entre.
+2. **Paramètres du projet, Propriétés du script** : ajouter `ADMINS`, avec les adresses séparées par des virgules. Ne pas les écrire dans le code : ce dépôt est public.
+3. Ouvrir le tableur, **Partager**, et ajouter ces adresses en **Éditeur**, avec l'accès général sur « Limité ».
+4. **Déployer, Nouveau déploiement, Application Web** : exécuter en tant que « **Utilisateur accédant à l'application Web** », accès « **Tous les utilisateurs disposant d'un compte Google** ». Cette adresse est à garder dans les favoris de ces comptes.
+5. À la première ouverture, Google dit que l'application n'est pas validée : c'est normal pour un script personnel. Choisir **Paramètres avancés**, puis continuer.
+
+Un compte absent de `ADMINS` voit seulement « Merly ». Pour retirer un accès : l'enlever de `ADMINS` **et** du partage du tableur. Ne jamais changer le déploiement « Site » : il doit rester « Moi ».
 
 ## Vérifier
 

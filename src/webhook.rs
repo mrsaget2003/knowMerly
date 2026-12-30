@@ -117,7 +117,7 @@ async fn answer(state: AppState, message: Message) {
         .body
         .as_deref()
         .filter(|body| !message.has_media && !body.trim().is_empty());
-    let reply = conversation::reply(&state.pool, &state.aide, &state.gemini, &message.from, text)
+    let reply = conversation::reply(&state, &message.from, text)
         .await
         .unwrap_or_else(|error| {
             tracing::error!(%error, "réponse impossible");
@@ -168,12 +168,8 @@ mod tests {
 
     use super::*;
     use crate::{
-        aide::Aide,
         app,
-        config::WahaConfig,
         llm::fake::{self, Requests, serve},
-        turns,
-        waha::Waha,
     };
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -277,19 +273,7 @@ mod tests {
                 }),
             );
             let (gemini, requests) = fake::echo().await?;
-            let state = AppState {
-                pool,
-                waha: Waha::new(WahaConfig {
-                    base_url: serve(waha).await?,
-                    api_key: "cle".into(),
-                    session: "default".into(),
-                })?,
-                aide: Aide::load()?.into(),
-                gemini: gemini.into(),
-                hmac_key: WAHA_KEY.into(),
-                allowed_chat_ids: [ALLOWED.to_string()].into(),
-                turns: turns(&[ALLOWED.to_string()]),
-            };
+            let state = AppState::for_tests(pool, &serve(waha).await?, gemini)?;
             Ok(Self {
                 url: serve(app(state)).await?,
                 sent,

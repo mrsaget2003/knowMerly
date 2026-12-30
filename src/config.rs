@@ -2,7 +2,10 @@
 
 use std::fmt;
 
+use base64::{Engine, prelude::BASE64_STANDARD};
+
 const DEFAULT_PORT: u16 = 8080;
+const DEFAULT_MAX_FILE_MB: u32 = 40;
 const GEMINI_URL: &str = "https://generativelanguage.googleapis.com";
 
 /// Pas de `Debug` dérivé : ces valeurs contiennent des secrets.
@@ -12,6 +15,11 @@ pub struct Config {
     pub waha: WahaConfig,
     pub waha_hmac_key: String,
     pub gemini: GeminiConfig,
+    /// Absent : Merly répond sans bibliothèque.
+    pub drive: Option<DriveConfig>,
+    pub max_file_bytes: u64,
+    /// Peut lancer /sync.
+    pub admin_chat_id: Option<String>,
     /// Vide : personne ne reçoit de réponse.
     pub allowed_chat_ids: Vec<String>,
 }
@@ -26,8 +34,14 @@ pub struct WahaConfig {
 pub struct GeminiConfig {
     pub url: String,
     pub api_key: String,
-    /// Le modèle principal, puis celui de secours s'il existe.
+    /// Le modèle principal, puis ceux de secours, dans l'ordre d'essai.
     pub models: Vec<String>,
+}
+
+pub struct DriveConfig {
+    /// Le fichier JSON du compte de service.
+    pub account: Vec<u8>,
+    pub folders: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -65,6 +79,31 @@ impl Config {
         };
         let required = |name| get(name).ok_or(ConfigError::Missing(name));
 
+        let max_file_mb: u32 = match get("MAX_FILE_MB") {
+            Some(value) => value
+                .trim()
+                .parse()
+                .map_err(|_| ConfigError::Invalid("MAX_FILE_MB"))?,
+            None => DEFAULT_MAX_FILE_MB,
+        };
+        let max_file_bytes = u64::from(max_file_mb) << 20;
+
+        let drive = match (
+            get("GOOGLE_SERVICE_ACCOUNT_JSON_B64"),
+            get("DRIVE_FOLDER_ID"),
+        ) {
+            (Some(account), Some(folders)) => Some(DriveConfig {
+                account: BASE64_STANDARD
+                    .decode(account.split_whitespace().collect::<String>())
+                    .map_err(|_| ConfigError::Invalid("GOOGLE_SERVICE_ACCOUNT_JSON_B64"))?,
+                folders: list(&folders)
+                    .map(|folder| folder_id(&folder))
+                    .collect::<Option<_>>()
+                    .ok_or(ConfigError::Invalid("DRIVE_FOLDER_ID"))?,
+            }),
+            _ => None,
+        };
+
         Ok(Self {
             port,
             database_url: required("DATABASE_URL")?,
@@ -80,24 +119,35 @@ impl Config {
             gemini: GeminiConfig {
                 url: GEMINI_URL.into(),
                 api_key: required("GEMINI_API_KEY")?.trim().into(),
-                models: [
-                    Some(required("GEMINI_MODEL")?),
-                    get("GEMINI_FALLBACK_MODEL"),
-                ]
-                .into_iter()
-                .flatten()
-                .map(|model| model.trim().into())
-                .collect(),
+                models: list(&required("GEMINI_MODEL")?)
+                    .chain(list(&get("GEMINI_FALLBACK_MODEL").unwrap_or_default()))
+                    .collect(),
             },
-            allowed_chat_ids: get("ALLOWED_CHAT_IDS")
-                .unwrap_or_default()
-                .split(',')
-                .map(str::trim)
-                .filter(|id| !id.is_empty())
-                .map(String::from)
-                .collect(),
+            drive,
+            max_file_bytes,
+            admin_chat_id: get("ADMIN_CHAT_ID").map(|id| id.trim().into()),
+            allowed_chat_ids: list(&get("ALLOWED_CHAT_IDS").unwrap_or_default()).collect(),
         })
     }
+}
+
+/// Des valeurs séparées par des virgules.
+fn list(value: &str) -> impl Iterator<Item = String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .map(String::from)
+}
+
+/// Accepte aussi l'adresse du dossier, telle que copiée dans le navigateur.
+fn folder_id(value: &str) -> Option<String> {
+    let id = match value.split_once("/folders/") {
+        Some((_, rest)) => rest.split(['?', '/', '#']).next()?,
+        None => value,
+    };
+    let is_valid = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    (!id.is_empty() && id.chars().all(is_valid)).then(|| id.into())
 }
 
 #[cfg(test)]
@@ -155,10 +205,43 @@ mod tests {
     }
 
     #[test]
-    fn le_modele_de_secours_est_facultatif() -> Result<(), ConfigError> {
+    fn plusieurs_dossiers_drive_par_identifiant_ou_par_adresse() -> Result<(), ConfigError> {
+        assert!(load(&[])?.drive.is_none());
+        assert!(load(&[("DRIVE_FOLDER_ID", "abc")])?.drive.is_none());
+
+        // « {} » en base64, coupé en deux lignes comme le font certains outils.
+        let account = ("GOOGLE_SERVICE_ACCOUNT_JSON_B64", "e3\n0=");
+        let folders = "abc_-1, https://drive.google.com/drive/u/0/folders/def?usp=sharing";
+        let drive = load(&[account, ("DRIVE_FOLDER_ID", folders)])?.drive;
+        let drive = drive.ok_or(ConfigError::Missing("drive"))?;
+        assert_eq!(drive.account, b"{}");
+        assert_eq!(drive.folders, ["abc_-1", "def"]);
+
+        let quote = load(&[account, ("DRIVE_FOLDER_ID", "abc' or '1")]);
+        assert_eq!(quote.err(), Some(ConfigError::Invalid("DRIVE_FOLDER_ID")));
+        let account = load(&[
+            ("GOOGLE_SERVICE_ACCOUNT_JSON_B64", "é"),
+            ("DRIVE_FOLDER_ID", "abc"),
+        ]);
+        let expected = ConfigError::Invalid("GOOGLE_SERVICE_ACCOUNT_JSON_B64");
+        assert_eq!(account.err(), Some(expected));
+        Ok(())
+    }
+
+    #[test]
+    fn la_limite_de_fichier_est_en_mo() -> Result<(), ConfigError> {
+        assert_eq!(load(&[])?.max_file_bytes, 40 << 20);
+        assert_eq!(load(&[("MAX_FILE_MB", "2")])?.max_file_bytes, 2 << 20);
+        let result = load(&[("MAX_FILE_MB", "beaucoup")]);
+        assert_eq!(result.err(), Some(ConfigError::Invalid("MAX_FILE_MB")));
+        Ok(())
+    }
+
+    #[test]
+    fn les_modeles_de_secours_sont_facultatifs() -> Result<(), ConfigError> {
         assert_eq!(load(&[])?.gemini.models, ["principal"]);
-        let config = load(&[("GEMINI_FALLBACK_MODEL", " secours ")])?;
-        assert_eq!(config.gemini.models, ["principal", "secours"]);
+        let config = load(&[("GEMINI_FALLBACK_MODEL", " un, deux ,")])?;
+        assert_eq!(config.gemini.models, ["principal", "un", "deux"]);
         Ok(())
     }
 

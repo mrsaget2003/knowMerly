@@ -50,7 +50,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  if (!estProprietaire_()) return ContentService.createTextOutput('Merly');
+  if (!estAdmin_()) return ContentService.createTextOutput('Merly');
   return HtmlService.createHtmlOutputFromFile('Dashboard').setTitle('Merly, tableau de bord').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -147,7 +147,7 @@ function mesure_(c) {
 // Tableau de bord : fonctions appelées par Dashboard.html
 
 function donnees(jours) {
-  exigerProprietaire_();
+  exigerAdmin_();
   const duree = [7, 30, 90, 365].includes(jours) ? jours : 30;
   const maintenant = Date.now();
   // La période, et avant elle la même durée pour comparer. Sur un an, rien à comparer : les mesures sont gardées 12 mois.
@@ -195,7 +195,7 @@ function donnees(jours) {
 }
 
 function suivre(id, statut, notes) {
-  exigerProprietaire_();
+  exigerAdmin_();
   if (!STATUTS.includes(statut)) throw new Error('Statut inconnu');
   return verrou_(() => {
     const ligne = trouver_(id);
@@ -205,7 +205,7 @@ function suivre(id, statut, notes) {
 }
 
 function effacer(id) {
-  exigerProprietaire_();
+  exigerAdmin_();
   return verrou_(() => {
     feuille_('Demandes').deleteRow(trouver_(id));
     return true;
@@ -216,8 +216,11 @@ function effacer(id) {
 
 /** À lancer une fois depuis l'éditeur. Peut être relancée sans rien perdre. */
 function installer() {
-  exigerProprietaire_();
   const reglages = PropertiesService.getScriptProperties();
+  // La première fois, depuis l'éditeur, le compte qui exécute devient propriétaire. Ensuite, lui seul peut relancer.
+  const proprietaire = reglages.getProperty('PROPRIETAIRE') || Session.getEffectiveUser().getEmail().toLowerCase();
+  if (!visiteur_() || visiteur_() !== proprietaire) throw new Error('Accès refusé');
+  reglages.setProperty('PROPRIETAIRE', proprietaire);
   let classeur;
   if (reglages.getProperty('SHEET_ID')) {
     classeur = SpreadsheetApp.openById(reglages.getProperty('SHEET_ID'));
@@ -261,13 +264,23 @@ function nettoyer() {
 
 // Outils
 
-function estProprietaire_() {
-  const visiteur = Session.getActiveUser().getEmail();
-  return Boolean(visiteur) && visiteur === Session.getEffectiveUser().getEmail();
+function visiteur_() {
+  return Session.getActiveUser().getEmail().toLowerCase();
 }
 
-function exigerProprietaire_() {
-  if (!estProprietaire_()) throw new Error('Accès refusé');
+/**
+ * Le compte qui a lancé `installer`, et ceux de la propriété ADMINS (séparés par des virgules).
+ * Ne pas comparer avec getEffectiveUser : dans un déploiement « en tant qu'utilisateur », c'est le visiteur lui-même.
+ */
+function estAdmin_() {
+  const reglages = PropertiesService.getScriptProperties();
+  const admins = `${reglages.getProperty('PROPRIETAIRE') || ''},${reglages.getProperty('ADMINS') || ''}`.toLowerCase().split(',').map((a) => a.trim());
+  const visiteur = visiteur_();
+  return Boolean(visiteur) && admins.includes(visiteur);
+}
+
+function exigerAdmin_() {
+  if (!estAdmin_()) throw new Error('Accès refusé');
 }
 
 /** Une ligne de texte propre, sans caractère de contrôle, coupée à `max`. */

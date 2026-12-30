@@ -2,11 +2,14 @@
 
 use std::time::Duration;
 
+use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::json;
 
 use crate::config::WahaConfig;
 
 const RETRY_DELAYS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+
+const FILE_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Un simple confort : ne doit pas retarder la réponse.
 const TYPING_TIMEOUT: Duration = Duration::from_secs(2);
@@ -41,6 +44,28 @@ impl Waha {
             .header("X-Api-Key", &self.config.api_key)
             .timeout(TYPING_TIMEOUT)
             .json(&json!({ "session": self.config.session, "chatId": chat_id }))
+            .send()
+            .await?
+            .error_for_status()?;
+        Ok(())
+    }
+
+    /// Un seul essai : après un délai dépassé, le livre est peut-être déjà parti.
+    pub async fn send_file(
+        &self,
+        chat_id: &str,
+        mime: &str,
+        name: &str,
+        content: &[u8],
+    ) -> Result<(), reqwest::Error> {
+        let file = json!({
+            "mimetype": mime, "filename": name, "data": BASE64_STANDARD.encode(content),
+        });
+        self.client
+            .post(format!("{}/api/sendFile", self.config.base_url))
+            .header("X-Api-Key", &self.config.api_key)
+            .timeout(FILE_TIMEOUT)
+            .json(&json!({ "session": self.config.session, "chatId": chat_id, "file": file }))
             .send()
             .await?
             .error_for_status()?;

@@ -1,9 +1,10 @@
 {
-  "lisezmoi": "Les seuls sites que Merly pourra ouvrir ou dont elle pourra télécharger un livre. Un domaine absent est refusé. Seulement des sources légales : lire leurs conditions avant d'en ajouter une. « visiter » : Merly peut lire une page. Donner le lien est toujours permis. « telecharger » : Merly peut récupérer un fichier.",
+  "lisezmoi": "Les seuls sites que Merly pourra ouvrir ou dont elle pourra télécharger un livre. Un domaine absent est refusé. Seulement des sources légales : lire leurs conditions avant d'en ajouter une. « visiter » : Merly peut lire une page. « proposer » : Merly peut donner l'adresse quand un livre manque. « telecharger » : Merly peut récupérer un fichier.",
   "sites": [
     {
       "nom": "Wikisource en français",
       "domaine": "fr.wikisource.org",
+      "proposer": true,
       "visiter": true,
       "telecharger": false,
       "conditions": "Textes libres. Les fichiers EPUB et PDF passent par ws-export.wmcloud.org.",
@@ -12,6 +13,7 @@
     {
       "nom": "Export de Wikisource",
       "domaine": "ws-export.wmcloud.org",
+      "proposer": false,
       "visiter": false,
       "telecharger": true,
       "conditions": "Outil officiel d'export des textes de Wikisource.",
@@ -20,6 +22,7 @@
     {
       "nom": "Gallica, Bibliothèque nationale de France",
       "domaine": "gallica.bnf.fr",
+      "proposer": true,
       "visiter": true,
       "telecharger": true,
       "conditions": "Usage non commercial gratuit, avec la mention « Source gallica.bnf.fr / BnF ». Certains documents de partenaires ont d'autres règles.",
@@ -28,6 +31,7 @@
     {
       "nom": "Project Gutenberg",
       "domaine": "www.gutenberg.org",
+      "proposer": true,
       "visiter": false,
       "telecharger": false,
       "conditions": "Réservé aux humains : un programme y est bloqué. Merly donne seulement le lien.",
@@ -36,6 +40,7 @@
     {
       "nom": "Miroir de Project Gutenberg",
       "domaine": "gutenberg.pglaf.org",
+      "proposer": false,
       "visiter": false,
       "telecharger": true,
       "conditions": "Miroir prévu pour les téléchargements automatiques. Libre de droits aux États-Unis : vérifier pour les autres pays.",
@@ -44,6 +49,7 @@
     {
       "nom": "Bibliothèque numérique des Caraïbes (dLOC)",
       "domaine": "dloc.com",
+      "proposer": true,
       "visiter": true,
       "telecharger": false,
       "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",

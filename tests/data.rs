@@ -22,7 +22,7 @@ fn les_sites_autorises_sont_des_domaines_uniques() -> TestResult {
             "{domain} : écrire le domaine seul, sans https:// ni /"
         );
         assert!(domains.insert(domain), "{domain} est en double");
-        for field in ["visiter", "telecharger"] {
+        for field in ["proposer", "visiter", "telecharger"] {
             assert!(site[field].is_boolean(), "{domain} : {field} manquant");
         }
         for field in ["nom", "conditions", "source"] {

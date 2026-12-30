@@ -7,10 +7,13 @@ use serde_json::{Value, json};
 
 use crate::{config::GeminiConfig, db::Turn, http};
 
-/// Pour un seul essai, puis pour tous les essais d'une réponse.
-const TIMEOUT: Duration = Duration::from_secs(20);
+/// Pour un seul essai, puis pour tous les essais d'une même demande.
+/// Le modèle principal met parfois 25 s : le secours répond alors plus vite.
+const TIMEOUT: Duration = Duration::from_secs(10);
 const TOTAL_TIMEOUT: Duration = Duration::from_secs(45);
 const PAUSE: Duration = Duration::from_secs(1);
+/// Par message : chercher, envoyer, puis répondre en demandent trois.
+const MAX_ROUNDS: usize = 5;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum LlmError {
@@ -18,6 +21,19 @@ pub enum LlmError {
     Refused,
     Quota,
     Unavailable,
+}
+
+/// Ce que Gemini peut demander au serveur de faire.
+pub trait Tools {
+    /// Les fonctions, au format de Google. Vide : aucun outil.
+    fn declarations(&self) -> Vec<Value>;
+    fn call(&mut self, name: &str, arguments: &Value) -> impl Future<Output = Value> + Send;
+}
+
+enum Answer {
+    Text(String),
+    /// Les étapes de Gemini, avec au moins une fonction à appeler.
+    Calls(Vec<Value>),
 }
 
 pub struct Gemini {
@@ -31,12 +47,12 @@ impl Gemini {
         Ok(Self { client, config })
     }
 
-    /// Essaie le modèle principal, puis celui de secours, deux fois chacun.
     pub async fn answer(
         &self,
         instructions: &str,
         history: &[Turn],
         text: &str,
+        tools: &mut (impl Tools + Send),
     ) -> Result<String, LlmError> {
         let mut input: Vec<Value> = history
             .iter()
@@ -46,7 +62,39 @@ impl Gemini {
             })
             .collect();
         input.push(step("user_input", text));
+        let declarations = tools.declarations();
 
+        for _ in 0..MAX_ROUNDS {
+            let steps = match self.ask_any(instructions, &input, &declarations).await? {
+                Answer::Text(text) => return Ok(text),
+                Answer::Calls(steps) => steps,
+            };
+            let mut results = Vec::new();
+            for call in steps.iter().filter(|step| is_call(step)) {
+                let name = call["name"].as_str().unwrap_or_default();
+                let result = tools.call(name, &call["arguments"]).await;
+                results.push(json!({
+                    "type": "function_result",
+                    "name": name,
+                    "call_id": call["id"],
+                    "result": [{ "type": "text", "text": result.to_string() }],
+                }));
+            }
+            // Google exige ses propres étapes telles quelles, signatures comprises.
+            input.extend(steps);
+            input.extend(results);
+        }
+        tracing::warn!("Gemini demande trop d'outils à la suite");
+        Err(LlmError::Unavailable)
+    }
+
+    /// Essaie le modèle principal, puis ceux de secours, deux fois chacun.
+    async fn ask_any(
+        &self,
+        instructions: &str,
+        input: &[Value],
+        tools: &[Value],
+    ) -> Result<Answer, LlmError> {
         let tries = async {
             let mut last = LlmError::Unavailable;
             for round in 0..2 {
@@ -54,7 +102,7 @@ impl Gemini {
                     tokio::time::sleep(PAUSE).await;
                 }
                 for model in &self.config.models {
-                    match self.ask(model, instructions, &input).await {
+                    match self.ask(model, instructions, input, tools).await {
                         Err(LlmError::Refused) => return Err(LlmError::Refused),
                         Err(error) => last = error,
                         answer => return answer,
@@ -74,19 +122,24 @@ impl Gemini {
         model: &str,
         instructions: &str,
         input: &[Value],
-    ) -> Result<String, LlmError> {
+        tools: &[Value],
+    ) -> Result<Answer, LlmError> {
+        let mut request = json!({
+            "model": model,
+            "store": false,
+            "system_instruction": instructions,
+            "input": input,
+            "generation_config": { "max_output_tokens": 1500, "thinking_level": "minimal" },
+        });
+        if !tools.is_empty() {
+            request["tools"] = json!(tools);
+        }
         let response = self
             .client
             .post(format!("{}/v1beta/interactions", self.config.url))
             .header("x-goog-api-key", &self.config.api_key)
             .header("Api-Revision", "2026-05-20")
-            .json(&json!({
-                "model": model,
-                "store": false,
-                "system_instruction": instructions,
-                "input": input,
-                "generation_config": { "max_output_tokens": 1500, "thinking_level": "minimal" },
-            }))
+            .json(&request)
             .send()
             .await
             .map_err(|error| {
@@ -118,9 +171,17 @@ fn step(kind: &str, text: &str) -> Value {
     json!({ "type": kind, "content": [{ "type": "text", "text": text }] })
 }
 
-fn read(body: &Value) -> Option<String> {
+fn is_call(step: &Value) -> bool {
+    step["type"] == "function_call"
+}
+
+fn read(body: &Value) -> Option<Answer> {
     let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
-    let text: String = list(&body["steps"])
+    let steps = list(&body["steps"]);
+    if body["status"] == "requires_action" && steps.iter().any(is_call) {
+        return Some(Answer::Calls(steps));
+    }
+    let text: String = steps
         .iter()
         .filter(|step| step["type"] == "model_output")
         .flat_map(|step| list(&step["content"]))
@@ -136,7 +197,7 @@ fn read(body: &Value) -> Option<String> {
         _ => return None,
     };
     // Le gras de WhatsApp n'a qu'une étoile.
-    (!text.is_empty()).then(|| text.replace("**", "*"))
+    (!text.is_empty()).then(|| Answer::Text(text.replace("**", "*")))
 }
 
 /// Un faux Gemini, pour les tests de tous les modules.
@@ -203,6 +264,30 @@ pub mod fake {
         Ok((gemini, requests))
     }
 
+    /// Gemini demande une fonction.
+    pub fn calls(name: &str, arguments: Value) -> (u16, Value) {
+        let steps = json!([
+            { "type": "thought", "signature": "x" },
+            { "type": "function_call", "id": "appel_1", "name": name, "arguments": arguments, "signature": "y" },
+        ]);
+        (200, json!({ "status": "requires_action", "steps": steps }))
+    }
+
+    /// Note les appels reçus.
+    #[derive(Default)]
+    pub struct Notes(pub Vec<(String, Value)>);
+
+    impl Tools for Notes {
+        fn declarations(&self) -> Vec<Value> {
+            vec![json!({ "type": "function", "name": "search_books" })]
+        }
+
+        async fn call(&mut self, name: &str, arguments: &Value) -> Value {
+            self.0.push((name.into(), arguments.clone()));
+            json!({ "livres": 1 })
+        }
+    }
+
     /// Répond « Réponse à » suivi du dernier message.
     pub async fn echo() -> Result<(Gemini, Requests), Box<dyn Error>> {
         gemini(|_, body| {
@@ -216,7 +301,7 @@ pub mod fake {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{fake::Notes, *};
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -235,7 +320,9 @@ mod tests {
                 content: text.into(),
             });
 
-        let answer = gemini.answer("Tu es Merly.", &history, "Ça va ?").await;
+        let answer = gemini
+            .answer("Tu es Merly.", &history, "Ça va ?", &mut Notes::default())
+            .await;
 
         assert_eq!(answer, Ok("Réponse à Ça va ?".into()));
         let (key, body) = requests.try_recv()?;
@@ -262,7 +349,9 @@ mod tests {
                 _ => fake::says("completed", "Me voici."),
             })
             .await?;
-            let answer = gemini.answer("", &[], "Bonsoir").await;
+            let answer = gemini
+                .answer("", &[], "Bonsoir", &mut Notes::default())
+                .await;
             assert_eq!(answer, Ok("Me voici.".into()), "{status}");
             assert_eq!(models(&mut requests), ["principal", "secours"]);
         }
@@ -273,7 +362,12 @@ mod tests {
     async fn chaque_modele_est_essaye_deux_fois() -> TestResult {
         for (status, expected) in [(429, LlmError::Quota), (503, LlmError::Unavailable)] {
             let (gemini, mut requests) = fake::gemini(move |_, _| (status, json!({}))).await?;
-            assert_eq!(gemini.answer("", &[], "Bonsoir").await, Err(expected));
+            assert_eq!(
+                gemini
+                    .answer("", &[], "Bonsoir", &mut Notes::default())
+                    .await,
+                Err(expected)
+            );
             assert_eq!(
                 models(&mut requests),
                 ["principal", "secours", "principal", "secours"]
@@ -287,7 +381,7 @@ mod tests {
         for code in ["safety", "jailbreak", "prohibited_content", "blocklist"] {
             let (gemini, mut requests) =
                 fake::gemini(move |_, _| (400, json!({ "error": { "code": code } }))).await?;
-            let answer = gemini.answer("", &[], "x").await;
+            let answer = gemini.answer("", &[], "x", &mut Notes::default()).await;
             assert_eq!(answer, Err(LlmError::Refused), "{code}");
             assert_eq!(models(&mut requests).len(), 1);
         }
@@ -299,7 +393,9 @@ mod tests {
         let (gemini, _requests) =
             fake::gemini(|_, _| fake::says("incomplete", "Bonsoir ! Je suis **là**. Et je"))
                 .await?;
-        let answer = gemini.answer("", &[], "Bonsoir").await;
+        let answer = gemini
+            .answer("", &[], "Bonsoir", &mut Notes::default())
+            .await;
         // Le gras de WhatsApp n'a qu'une étoile.
         assert_eq!(answer, Ok("Bonsoir ! Je suis *là*.".into()));
         Ok(())
@@ -313,8 +409,56 @@ mod tests {
             _ => (200, json!("illisible")),
         })
         .await?;
-        let answer = gemini.answer("", &[], "Bonsoir").await;
+        let answer = gemini
+            .answer("", &[], "Bonsoir", &mut Notes::default())
+            .await;
         assert_eq!(answer, Err(LlmError::Unavailable));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn gemini_se_sert_d_un_outil_puis_repond() -> TestResult {
+        let (gemini, mut requests) = fake::gemini(|call, _| match call {
+            0 => fake::calls("search_books", json!({ "query": "espoir" })),
+            // Une panne après l'outil : l'outil ne doit pas être relancé.
+            1 => (503, json!({})),
+            _ => fake::says("completed", "J'en ai un."),
+        })
+        .await?;
+        let mut notes = Notes::default();
+        let answer = gemini.answer("", &[], "Un livre ?", &mut notes).await;
+
+        assert_eq!(answer, Ok("J'en ai un.".into()));
+        assert_eq!(
+            notes.0,
+            [("search_books".to_string(), json!({ "query": "espoir" }))]
+        );
+        let (_, first) = requests.try_recv()?;
+        assert_eq!(first["tools"][0]["name"], "search_books");
+        let (_, second) = requests.try_recv()?;
+        let input = second["input"].as_array().ok_or("input")?;
+        // Les étapes de Gemini repartent telles quelles, avec leurs signatures.
+        let (_, asked) = fake::calls("search_books", json!({ "query": "espoir" }));
+        assert_eq!(input[1], asked["steps"][0]);
+        assert_eq!(input[2], asked["steps"][1]);
+        assert_eq!(
+            input[3],
+            json!({
+                "type": "function_result", "name": "search_books", "call_id": "appel_1",
+                "result": [{ "type": "text", "text": "{\"livres\":1}" }],
+            })
+        );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn les_outils_ne_tournent_pas_sans_fin() -> TestResult {
+        let (gemini, _requests) =
+            fake::gemini(|_, _| fake::calls("search_books", json!({}))).await?;
+        let mut notes = Notes::default();
+        let answer = gemini.answer("", &[], "x", &mut notes).await;
+        assert_eq!(answer, Err(LlmError::Unavailable));
+        assert_eq!(notes.0.len(), MAX_ROUNDS);
         Ok(())
     }
 }

@@ -2,7 +2,9 @@
 
 ## 0. Avant de commencer
 Un **deuxième numéro WhatsApp** (SIM dédiée) pour Merly, Rust, un compte Google, Supabase et Railway. Docker est facultatif : il sert seulement à lancer WAHA sur son propre ordinateur (étape 4).
-Secrets aléatoires : `openssl rand -hex 32` (un pour l'API, un pour le HMAC).
+Secrets aléatoires : `openssl rand -hex 32` dans Git Bash (un pour WAHA_API_KEY, un pour WAHA_WEBHOOK_HMAC_KEY).
+
+Les variables et l'endroit où les trouver sont dans [`.env.example`](../../.env.example).
 
 ## 1. Supabase
 1. New project, région proche des utilisateurs, noter le mot de passe.
@@ -11,14 +13,24 @@ Secrets aléatoires : `openssl rand -hex 32` (un pour l'API, un pour le HMAC).
 Un projet gratuit inactif 7 jours peut être mis en pause : le rouvrir dans le tableau de bord.
 
 ## 2. Gemini
-aistudio.google.com → Get API key → GEMINI_API_KEY. Choisir un modèle Flash gratuit et un Flash-Lite de secours ; noter les quotas affichés.
+aistudio.google.com → Get API key → GEMINI_API_KEY. Garder les modèles de `.env.example`, ou en choisir d'autres marqués « Free of charge » sur https://aistudio.google.com/docs/pricing.
+
+**Plusieurs modèles de secours** : les séparer par des virgules dans GEMINI_FALLBACK_MODEL. Ils sont essayés dans l'ordre. Chaque modèle a son propre quota. Au-delà de deux ou trois, la personne attend plus longtemps quand tout est en panne (45 s au plus par demande).
 
 ## 3. Google Drive
 1. console.cloud.google.com → nouveau projet → activer **Google Drive API**.
 2. IAM → Comptes de service → créer → Clés → JSON.
 3. Partager **uniquement** le dossier des livres avec l'e-mail du compte de service, en **Lecteur**.
-4. DRIVE_FOLDER_ID = la fin de l'URL du dossier.
-5. `base64 -w0 service-account.json` (macOS : `base64 -i service-account.json`) → GOOGLE_SERVICE_ACCOUNT_JSON_B64. Ne jamais commiter le JSON.
+4. DRIVE_FOLDER_ID = l'adresse du dossier, ou sa fin après `/folders/`.
+5. Convertir le fichier JSON en base64 → GOOGLE_SERVICE_ACCOUNT_JSON_B64. Dans PowerShell, cette commande met le résultat dans le presse-papiers :
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\chemin\vers\cle.json")) | Set-Clipboard
+   ```
+   macOS : `base64 -i cle.json`. Linux : `base64 -w0 cle.json`. Ranger le JSON hors du dépôt, ne jamais le commiter.
+
+**Plusieurs dossiers.** Les sous-dossiers sont déjà lus : ajouter un dossier dans celui qui est partagé suffit. Pour des dossiers séparés, les partager chacun avec le compte de service et mettre leurs adresses dans DRIVE_FOLDER_ID, séparées par des virgules. Si un seul n'est pas partagé, la synchronisation s'arrête et dit lequel ; les livres déjà connus restent.
+
+Nommer les fichiers `Auteur - Titre.pdf`. Seuls les PDF et EPUB sont lus.
 Fonctionne avec un compte Google gratuit.
 
 ## 4. WAHA en local (facultatif)
@@ -48,7 +60,7 @@ Service **merly-api** : Deploy from GitHub, variables de .env.example, WAHA_BASE
 Domaine public sur waha seulement le temps de scanner le QR, puis le retirer.
 
 ## 6. Premier test
-Ouvrir **Event Monitor** dans le tableau de bord de WAHA, envoyer « Bonsoir » à Merly et copier la valeur de `from` (elle finit par `@lid` ou `@c.us`). La mettre dans ALLOWED_CHAT_IDS et ADMIN_CHAT_ID, redémarrer merly-api, puis /sync. Merly ne journalise jamais cet identifiant.
+Ouvrir **Event Monitor** dans le tableau de bord de WAHA, envoyer « Bonsoir » à Merly et copier la valeur de `from` (elle finit par `@lid` ou `@c.us`). La mettre dans ALLOWED_CHAT_IDS et ADMIN_CHAT_ID, redémarrer merly-api, puis écrire /sync à Merly : elle répond avec le nombre de livres. Merly ne journalise jamais cet identifiant.
 
 ## 7. Tableau de bord
 Sur Vercel : importer le dépôt, Root Directory = web, ajouter les variables de docs/DASHBOARD.md.

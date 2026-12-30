@@ -31,7 +31,7 @@ function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
     console: { log, warn: log, error: log },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (t) => ({ t, setMimeType() { return this; } }) },
     HtmlService: { createHtmlOutputFromFile: (f) => ({ page: f, setTitle() { return this; }, addMetaTag() { return this; } }) },
-    Session: { getActiveUser: () => ({ getEmail: () => m.visiteur }), getEffectiveUser: () => ({ getEmail: () => compte }) },
+    Session: { getActiveUser: () => ({ getEmail: () => m.visiteur }), getEffectiveUser: () => ({ getEmail: () => m.executant ?? compte }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => m.props[k] ?? null, setProperty: (k, v) => (m.props[k] = v) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => m.cache[k] ?? null, put: (k, v) => (m.cache[k] = v) }) },
     LockService: { getScriptLock: () => ({ waitLock() { assert.equal(m.verrou, false, "verrou imbriqué"); m.verrou = true; }, releaseLock() { m.verrou = false; } }) },
@@ -108,6 +108,28 @@ test("le tableau de bord est réservé au propriétaire", () => {
     assert.equal(m.ctx.doGet().page, undefined);
     for (const appel of [() => m.ctx.donnees(30), () => m.ctx.suivre("id-1", "accepté", ""), () => m.ctx.effacer("id-1"), () => m.ctx.installer()]) assert.throws(appel, /refusé/);
   }
+});
+
+test("déployé « en tant qu'utilisateur », seuls le propriétaire et les comptes de ADMINS entrent", () => {
+  const m = monde();
+  m.poster(personne);
+  m.props.ADMINS = " Deux@exemple.test, trois@exemple.test ";
+  const ouvrir = (compte) => {
+    // Dans ce mode, le script s'exécute avec le compte du visiteur.
+    m.visiteur = m.executant = compte;
+    return m.ctx.doGet().page;
+  };
+  for (const compte of ["moi@exemple.test", "deux@exemple.test", "trois@exemple.test"]) {
+    assert.equal(ouvrir(compte), "Dashboard", compte);
+    assert.equal(m.ctx.donnees(30).total, 1);
+  }
+  for (const compte of ["", "autre@exemple.test", "exemple.test"]) {
+    assert.equal(ouvrir(compte), undefined, compte);
+    for (const action of [() => m.ctx.donnees(30), () => m.ctx.suivre("id-1", "accepté", ""), () => m.ctx.effacer("id-1"), () => m.ctx.installer()]) assert.throws(action, /Accès refusé/);
+  }
+  // Un invité ne devient pas propriétaire.
+  ouvrir("deux@exemple.test");
+  assert.throws(() => m.ctx.installer(), /Accès refusé/);
 });
 
 test("le propriétaire suit, note et efface une demande", () => {
