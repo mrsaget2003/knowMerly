@@ -168,11 +168,16 @@ export function Hero() {
       <div className={`arc ${styles.piste}`} data-piste>
         <div className={styles.cadre} data-cadre>
           <div className={styles.monde} data-monde>
-            {/* La feuille de style choisit l'image (thème, format). Une vraie balise img garde sa propre taille en mémoire, quel que soit le zoom. */}
-            {/* eslint-disable @next/next/no-img-element */}
-            <img className={styles.vue} data-vue alt="" />
-            <img className={styles.piece} alt="" />
-            {/* eslint-enable @next/next/no-img-element */}
+            {/* La feuille de style montre l'image du thème et du format ; les autres, masquées, ne sont pas téléchargées. */}
+            {["jour", "nuit"].map((heure) => (
+              // eslint-disable-next-line @next/next/no-img-element -- déjà à sa taille
+              <img key={heure} className={styles.vue} data-vue data-heure={heure} src={`/images/webapp/hero/vue-${heure}.webp`} alt="" loading="lazy" />
+            ))}
+            {["large-jour", "large-nuit", "haut-jour", "haut-nuit"].map((nom) => {
+              const [forme, heure] = nom.split("-");
+              // eslint-disable-next-line @next/next/no-img-element -- déjà à sa taille
+              return <img key={nom} className={styles.piece} data-forme={forme} data-heure={heure} src={`/images/webapp/hero/piece-${nom}.webp`} alt="" loading="lazy" />;
+            })}
             <div className={styles.phone} data-phone>
               <div className={styles.screen} data-ecran>
                 <div className={styles.etat} aria-hidden="true" data-interface>

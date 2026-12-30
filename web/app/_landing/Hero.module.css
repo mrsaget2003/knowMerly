@@ -204,7 +204,6 @@
 .piece {
   --ww: calc(var(--p) * 3.4);
   --hh: calc(var(--p) * 1.9);
-  content: url("/images/webapp/hero/piece-large-jour.webp");
   will-change: transform;
 }
 
@@ -212,16 +211,13 @@
   --ww: calc(var(--p) * 1.8);
   --hh: calc(var(--p) * 1.8);
   margin-top: calc(var(--p) * -0.045);
-  content: url("/images/webapp/hero/vue-jour.webp");
   will-change: transform;
 }
 
-:global([data-theme="dark"]) .piece {
-  content: url("/images/webapp/hero/piece-large-nuit.webp");
-}
-
-:global([data-theme="dark"]) .vue {
-  content: url("/images/webapp/hero/vue-nuit.webp");
+:global([data-theme="dark"]) .monde > [data-heure="jour"],
+:global(:root:not([data-theme="dark"])) .monde > [data-heure="nuit"],
+.piece[data-forme="haut"] {
+  display: none;
 }
 
 .marque {
@@ -597,14 +593,17 @@
     --p: min(86lvh, 88vw * 1800 / 890, 860px);
   }
 
+  .piece[data-forme="large"] {
+    display: none;
+  }
+
+  .piece[data-forme="haut"] {
+    display: block;
+  }
+
   .piece {
     --ww: calc(var(--p) * 1.9);
     --hh: calc(var(--p) * 2.5);
-    content: url("/images/webapp/hero/piece-haut-jour.webp");
-  }
-
-  :global([data-theme="dark"]) .piece {
-    content: url("/images/webapp/hero/piece-haut-nuit.webp");
   }
 
   :global([data-motion="on"]) .piste {
