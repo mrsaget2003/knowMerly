@@ -13,7 +13,14 @@ async function post<T>(type: string, data: object): Promise<T> {
 }
 
 export const sendDemande = (demande: Demande) => post<{ ok: true }>("demande", demande);
-export const askQuestion = (question: string, avant: { q: string; a: string }[]) => post<{ ok: true; reponse: string }>("question", { question, avant });
+
+/** Le site lui-même répond (app/api/questions) : la clé Gemini ne quitte pas le serveur. */
+export async function askQuestion(question: string, avant: { q: string; a: string }[]): Promise<string> {
+  const response = await fetch("/api/questions", { method: "POST", body: JSON.stringify({ question, avant }), signal: AbortSignal.timeout(25_000) });
+  const json = (await response.json()) as { reponse?: string; erreur?: string };
+  if (!json.reponse) throw new Error(json.erreur ?? "indisponible");
+  return json.reponse;
+}
 
 /* Mesure d'usage : des compteurs par page, sans cookie ni identifiant, jamais de texte saisi. */
 let pages: Record<string, Record<string, number>> = {};

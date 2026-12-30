@@ -12,7 +12,7 @@ export default function Home() {
       <Charge />
       <Hero />
       <Ways />
-      <Questions />
+      <Questions ia={Boolean(process.env.GEMINI_API_KEY)} />
     </>
   );
 }

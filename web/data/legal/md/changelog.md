@@ -10,7 +10,7 @@
 
 - Une demande d’accès en quatre questions.
 - Un tableau de bord privé, pour que le créateur lise les demandes.
-- Une conversation pour poser vos questions sur Merly.
+- Une conversation pour poser vos questions sur Merly. Une IA y répond en tenant compte de ce qui a déjà été dit.
 - De la musique lofi et instrumentale, des sons et un curseur. La musique et les sons se coupent dans l’en-tête.
 - Une page d’accueil en clair et en sombre. En défilant, on sort de l’écran du téléphone et on découvre la pièce où il est posé.
 - La [documentation](/documentation), l’[usage responsable](/usage), la [confidentialité](/confidentialite), les [conditions](/conditions) et les [crédits](/credits).
@@ -18,6 +18,7 @@
 ### L’identité
 
 - Le logo « Le creux » : une courbe qui accueille un point de lumière.
+- Une image pour les liens partagés : le logo devenu une lampe, dans la pièce de l’accueil.
 
 ### Le projet
 

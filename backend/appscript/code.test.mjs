@@ -7,8 +7,8 @@ import vm from "node:vm";
 const source = readFileSync(new URL("./Code.gs", import.meta.url), "utf8");
 const plat = (v) => JSON.parse(JSON.stringify(v));
 
-function monde({ visiteur = "", gemini } = {}) {
-  const m = { props: {}, feuilles: {}, mails: [], appels: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
+function monde({ visiteur = "" } = {}) {
+  const m = { props: {}, feuilles: {}, mails: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
   const feuille = (nom) => {
     const rows = (m.feuilles[nom] = []);
     return {
@@ -39,7 +39,6 @@ function monde({ visiteur = "", gemini } = {}) {
     ScriptApp: { getProjectTriggers: () => m.triggers, newTrigger: (f) => ({ timeBased() { return this; }, everyDays() { return this; }, atHour() { return this; }, create: () => m.triggers.push({ getHandlerFunction: () => f }) }) },
     MailApp: { sendEmail: (x) => { if (m.panneMail) throw new Error("quota"); m.mails.push(x); } },
     Utilities: { getUuid: () => `id-${++uuid}`, formatDate: (d, tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d) },
-    UrlFetchApp: { fetch: (url, o) => { m.appels.push([url, o]); const [code, body] = gemini ?? [200, { status: "completed", steps: [{ type: "thought" }, { type: "model_output", content: [{ type: "text", text: "Bonjour." }] }] }]; return { getResponseCode: () => code, getContentText: () => JSON.stringify(body) }; } },
   });
   vm.runInContext(source, ctx);
   m.visiteur = "moi@exemple.test";
@@ -69,7 +68,7 @@ test("un e-mail de notification en échec ne perd pas la demande", () => {
 
 test("les entrées invalides sont refusées", () => {
   const m = monde();
-  for (const c of ["", "{", "null", "[]", { type: "constructor" }, { type: "donnees" }, { ...personne, email: "x" }, { ...personne, email: "a@b.co,c@d.co" }, { ...personne, prenom: 3 }, "x".repeat(9000)]) assert.equal(m.poster(c).ok, false);
+  for (const c of ["", "{", "null", "[]", { type: "constructor" }, { type: "donnees" }, { type: "question", question: "Bonjour" }, { ...personne, email: "x" }, { ...personne, email: "a@b.co,c@d.co" }, { ...personne, prenom: 3 }, "x".repeat(9000)]) assert.equal(m.poster(c).ok, false);
   assert.equal(m.feuilles.Demandes.length, 1);
 });
 
@@ -87,36 +86,11 @@ test("aucune formule ne passe dans le tableur", () => {
   assert.equal(m.feuilles.Demandes[1][3], "=1+1");
 });
 
-test("les limites arrêtent les demandes et les questions en rafale", () => {
+test("la limite arrête les demandes en rafale", () => {
   const m = monde();
-  m.props.GEMINI_API_KEY = "k";
   const r = Array.from({ length: 21 }, () => m.poster(personne));
   assert.equal(r.filter((x) => x.ok).length, 20);
   assert.equal(r[20].erreur, "trop");
-  Array.from({ length: 20 }, () => m.poster({ type: "question", question: "Bonjour" }));
-  assert.ok(m.appels.length >= 15 && m.appels.length < 20);
-});
-
-test("une question part à Gemini avec le bon format", () => {
-  const m = monde();
-  assert.equal(m.poster({ type: "question", question: "Qui ?" }).erreur, "indisponible");
-  m.props.GEMINI_API_KEY = "secret";
-  assert.deepEqual(m.poster({ type: "question", question: "Qui ?", avant: [{ q: "a", a: "b" }, null] }), { ok: true, reponse: "Bonjour." });
-  const [url, o] = m.appels[0];
-  const corps = JSON.parse(o.payload);
-  assert.ok(!url.includes("secret"));
-  assert.equal(o.headers["x-goog-api-key"], "secret");
-  assert.equal(corps.store, false);
-  assert.match(corps.input, /Visiteur : Qui \?$/);
-});
-
-test("une panne de Gemini ne montre ni erreur ni texte saisi", () => {
-  for (const gemini of [[429, {}], [200, { status: "failed", steps: [] }], [200, { status: "completed" }]]) {
-    const m = monde({ gemini });
-    m.props.GEMINI_API_KEY = "secret";
-    assert.deepEqual(m.poster({ type: "question", question: "phrase-privée" }), { ok: false, erreur: "indisponible" });
-    assert.ok(!m.logs.join().includes("phrase-privée") && !m.logs.join().includes("secret"));
-  }
 });
 
 test("les mesures ne gardent que ce qui est prévu", () => {

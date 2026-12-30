@@ -31,7 +31,7 @@ Quatre sections, pas plus. Le rythme, le zoom arrière du hero, l'en-tête et so
 |---|---|---|
 | Hero | `Hero` | Une lumière posée dans le creux d'une crête : c'est le logo. Au défilement, le logo se forme sur un fond uni : ce fond est l'écran d'un téléphone. La caméra recule, le logo devient la photo de profil, la conversation s'écrit, puis la caméra recule encore et montre la pièce |
 | Trois façons | `Ways` | Accordéon à gauche, liste à coches à droite, filets et croix |
-| Questions | `Questions`, `Creux` | Une vraie conversation : Gemini répond, à partir des faits de `Code.gs` ; le logo en 3D. Pas de question ni de réponse préparée. Une phrase de détresse affiche les lignes d'aide sans passer par le réseau |
+| Questions | `Questions`, `Creux` | Une vraie conversation : Gemini répond par `web/app/api/questions/`, à partir des faits de `instructions.ts` (à tenir à jour avec `data/legal/md`) ; le logo en 3D. Pas de question ni de réponse préparée. Une phrase de détresse affiche les lignes d'aide sans passer par le réseau |
 | Fin | `Footer` | Nuit dans les deux thèmes, « Écrivez-nous » se lève derrière les fleurs et ouvre un e-mail |
 
 Sur toutes les pages, posés par `layout.tsx` :
@@ -81,6 +81,6 @@ Pages de texte : `web/data/legal/` (un Markdown par page, titres et icônes dans
 
 ## Référencement et qualité
 
-- `lang="fr"`, un seul `<h1>`, titre et description uniques, image Open Graph avec le logo.
+- `lang="fr"`, un seul `<h1>`, titre et description uniques, image Open Graph avec le logo : `web/scripts/partage.blender.py` la rend, `partage.html` la compose dans `web/app/opengraph-image.png`.
 - Page statique, images avec dimensions, polices locales. Viser LCP < 2,5 s et CLS < 0,1.
 - Pas de traceur sans accord.

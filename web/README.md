@@ -29,6 +29,7 @@ npm run dev        # http://localhost:3000
 | `npm run dev` | Développement |
 | `npm run build`, puis `npm start` | Version de production |
 | `npm run lint` | Vérifier le code |
+| `npm test` | Vérifier les réponses aux questions, avec un faux Gemini |
 | `npm run assets` | Copier images et musique, préparer les icônes. Lancé tout seul avant `dev` et `build` |
 
 ## Réglages
@@ -39,6 +40,8 @@ Copier [`.env.example`](.env.example) vers `.env.local`. Tout est facultatif.
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | `https://knowmerly.netlify.app` |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | « Commencer sur WhatsApp » ouvre la demande d'accès |
+| `GEMINI_API_KEY` | Une question posée sur le site prépare un e-mail. Avec une [clé](https://aistudio.google.com/apikey), une IA répond. La clé reste sur le serveur |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
 | `NEXT_PUBLIC_APPSCRIPT_URL` | La demande d'accès prépare un e-mail, et rien n'est mesuré. Installation : [backend/appscript](../backend/appscript/README.md) |
 
 ## Où trouver quoi
@@ -46,6 +49,7 @@ Copier [`.env.example`](.env.example) vers `.env.local`. Tout est facultatif.
 | Dossier | Contenu |
 | --- | --- |
 | `app/_landing/` | L'accueil, l'en-tête, le pied de page, la demande d'accès, le curseur et les sons |
+| `app/api/questions/` | La conversation du site avec Gemini. Ce que l'assistant sait et sa façon de parler : `instructions.ts` |
 | `app/_legal/` | La mise en page des textes |
 | `data/legal/` | Documentation, nouveautés, politiques et crédits : un Markdown par page, titres et icônes dans `legal.json` |
 | `scripts/` | Préparation des images, et rendus Blender |

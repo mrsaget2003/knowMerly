@@ -13,9 +13,9 @@ Le dernier bouton du formulaire vous dit où ils vont :
 
 ## Les questions posées ici
 
-Quand la note sous le champ dit que les réponses sont écrites par une IA, votre question est envoyée à Gemini, de Google. Avec l’offre gratuite de Gemini, Google peut utiliser les échanges et des personnes chez Google peuvent les lire. N’écrivez donc rien de personnel.
+Quand la note sous le champ dit que les réponses sont écrites par une IA, vos messages passent par le serveur du site, qui les envoie à Gemini, de Google. Les derniers échanges partent avec chaque nouveau message, pour que la réponse tienne compte de la conversation. Avec l’offre gratuite de Gemini, Google peut utiliser les échanges et des personnes chez Google peuvent les lire. N’écrivez donc rien de personnel.
 
-Le site n’enregistre pas vos questions, seulement leur nombre. Si une phrase parle de se faire du mal, il essaie de la reconnaître sur votre appareil et montre les lignes d’aide sans rien envoyer.
+Le site n’enregistre pas vos messages, seulement leur nombre. La conversation disparaît quand vous rechargez la page. Pour éviter les abus, le serveur garde un moment votre adresse IP en mémoire, sans l’enregistrer. Si une phrase parle de se faire du mal, il essaie de la reconnaître sur votre appareil et montre les lignes d’aide sans rien envoyer.
 
 Sans cette note, vos questions restent sur votre appareil, sauf si vous choisissez de les envoyer par e-mail.
 
@@ -31,7 +31,7 @@ Votre navigateur garde vos réglages : thème, animations et sons. Ils ne sont e
 
 ## Les services utilisés
 
-Comme pour tout site, l’hébergeur, Netlify, reçoit des données techniques comme votre adresse IP. Google les reçoit aussi quand vous envoyez une demande ou une question à son service. Leurs serveurs peuvent se trouver hors de votre pays.
+Comme pour tout site, l’hébergeur, Netlify, reçoit des données techniques comme votre adresse IP. Google les reçoit aussi quand vous envoyez une demande à son service. Pour une question, c’est le serveur du site qui parle à Google. Leurs serveurs peuvent se trouver hors de votre pays.
 
 ## Dans le pilote WhatsApp
 
