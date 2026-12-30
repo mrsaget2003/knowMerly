@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // La pastille de Next.js ne s'affiche plus en développement. Les erreurs, si.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
 };

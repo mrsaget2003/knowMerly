@@ -24,9 +24,16 @@ General Sans © 2017-2021 Indian Type Foundry, tous droits réservés. « Genera
 
 Les photos ont été détourées et recolorées. Le téléphone (`public/images/webapp/hero/telephone.webp`) et la séquence `public/images/webapp/questions/creux/` sont des rendus Blender originaux.
 
+La couverture du README (`_README/assets/couverture.jpg`) place une capture du site dans un mockup de téléphone fourni par mrsaget2003. Source et licence du mockup à confirmer.
+
 ## Musique
 
-« Night Driving », « Boredom » et « Love », par HoliznaCC0, dans `public/audio/` : [CC0](https://creativecommons.org/publicdomain/zero/1.0/), source [OpenGameArt](https://opengameart.org/node/161811). Fichiers compressés. Les sons de l'interface sont fabriqués par le navigateur.
+Dix morceaux de HoliznaCC0, dans `public/audio/`, sous [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Fichiers compressés, volume des nouveaux égalisé.
+
+- Lofi : « First Snow », « Laundry On The Wire », « Everything You Ever Dreamed », « Keeping Cool », « Snow Drift » ([source](https://opengameart.org/content/lo-fi-and-chill-collection)).
+- Instrumental : « Night Driving », « Boredom », « Love », « Lost In Your Eyes », « You Loved Me Once » ([source](https://opengameart.org/content/relaxing-instrumentals-collection)).
+
+Les sons de l'interface sont fabriqués par le navigateur.
 
 GSAP est utilisé sous sa [licence standard gratuite](https://gsap.com/standard-license).
 

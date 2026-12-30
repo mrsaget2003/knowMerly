@@ -1,3 +1,67 @@
-# Merly : site et tableau de bord
+<div align="center">
 
-Next.js. Les commandes sont dans le [README principal](../README.md), les écrans prévus dans [DASHBOARD.md](../docs/docs/DASHBOARD.md) et les couleurs dans [design.md](../docs/docs/design.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../_README/assets/logo-blanc.svg">
+  <img src="../_README/assets/logo-bleu.svg" alt="Merly" width="220">
+</picture>
+
+### Le site
+
+Next.js 16 · React 19 · TypeScript · CSS Modules · GSAP
+
+</div>
+
+<p align="center">
+  <img src="../_README/assets/ordinateur-conversation.jpg" alt="La page d'accueil sur ordinateur" width="860">
+</p>
+
+La présentation du projet est dans le [README principal](../README.md).
+
+## Démarrer
+
+```sh
+npm install
+npm run dev        # http://localhost:3000
+```
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Développement |
+| `npm run build`, puis `npm start` | Version de production |
+| `npm run lint` | Vérifier le code |
+| `npm run assets` | Copier images et musique, préparer les icônes. Lancé tout seul avant `dev` et `build` |
+
+## Réglages
+
+Copier [`.env.example`](.env.example) vers `.env.local`. Tout est facultatif.
+
+| Variable | Si elle est vide |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | `https://knowmerly.netlify.app` |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | « Commencer sur WhatsApp » ouvre la demande d'accès |
+| `NEXT_PUBLIC_APPSCRIPT_URL` | La demande d'accès prépare un e-mail, et rien n'est mesuré. Installation : [backend/appscript](../backend/appscript/README.md) |
+
+## Où trouver quoi
+
+| Dossier | Contenu |
+| --- | --- |
+| `app/_landing/` | L'accueil, l'en-tête, le pied de page, la demande d'accès, le curseur et les sons |
+| `app/_legal/` | La mise en page des textes |
+| `data/legal/` | Documentation, nouveautés, politiques et crédits : un Markdown par page, titres et icônes dans `legal.json` |
+| `scripts/` | Préparation des images, et rendus Blender |
+| `../public/` | Les originaux : images par section, musique, icônes |
+
+`web/public/` est rempli par le script : ne rien y ajouter à la main.
+
+## Adapté à chaque écran
+
+<p align="center">
+  <img src="../_README/assets/mobile.jpg" alt="Accueil, conversation, menu et demande d'accès sur téléphone" width="860">
+</p>
+
+- **Ordinateur** : animations, curseur et scène au défilement. Le menu permet de les arrêter.
+- **Téléphone et tablette** : aucune animation, le même contenu.
+- **Mouvement réduit** demandé par l'appareil : aucune animation non plus.
+- Thème clair ou sombre, selon l'appareil ou le choix de la personne.
+
+Couleurs, polices et règles : [design.md](../docs/docs/design.md).

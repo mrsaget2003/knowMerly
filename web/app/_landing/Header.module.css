@@ -356,6 +356,13 @@
   cursor: pointer;
 }
 
+/* Même règle que boot.ts : sans animation sur téléphone et tablette, le réglage n'a rien à régler. */
+@media not ((min-width: 1025px) and (hover: hover) and (pointer: fine)) {
+  .mouvement {
+    display: none;
+  }
+}
+
 .choix input {
   appearance: none;
   position: relative;
@@ -389,7 +396,10 @@
 .musique {
   top: 68px;
   right: calc(var(--rail) - 12px);
+  display: flex;
+  flex-direction: column;
   width: min(320px, 100vw - 32px);
+  max-height: calc(100svh - 84px);
   padding: 8px 20px 4px;
   opacity: 0;
   translate: 0 -8px;
@@ -416,6 +426,26 @@
   font-size: 0.9375rem;
 }
 
+/* La liste défile seule : lecture et réglage restent sous la main. */
+.pistes {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-inline: -20px;
+  padding-inline: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.pistes section + section {
+  margin-top: 16px;
+}
+
+.pistes p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
 .musique li button {
   display: flex;
   justify-content: space-between;
@@ -438,12 +468,6 @@
 .musique li button[aria-current] {
   color: var(--accent);
   font-weight: 600;
-}
-
-.credit {
-  margin-top: 4px;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
 }
 
 @keyframes niveau {

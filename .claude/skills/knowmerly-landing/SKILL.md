@@ -61,7 +61,7 @@ Pages de texte : `web/data/legal/` (un Markdown par page, titres et icônes dans
 ## Mouvement
 
 - GSAP et ScrollTrigger, importés depuis `_landing/gsap.ts`, sont la seule bibliothèque de mouvement. L'arrivée du hero est en CSS, pour ne pas attendre le JavaScript.
-- `data-motion="off"` (réglage de l'appareil ou bouton de la barre) : page courte, sans scène épinglée, tout le contenu visible.
+- `data-motion="off"` (téléphone, tablette, réglage de l'appareil ou du menu) : page courte, sans scène épinglée, tout le contenu visible.
 - Le défilement reste celui du navigateur. Une seule scène épinglée, en `position: sticky`.
 - `transform` et `opacity` seulement, `clip-path` pour le menu. La musique ne démarre jamais seule.
 

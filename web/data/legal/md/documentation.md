@@ -50,7 +50,7 @@ Dans cette version, elle lit seulement les messages écrits, en français. Pas l
 
 ## Régler ce site
 
-Dans l’en-tête, les barres ouvrent la musique et le réglage des sons. L’icône suivante passe du clair au sombre. Le menu permet d’arrêter les animations.
+Dans l’en-tête, les barres ouvrent la musique et le réglage des sons. L’icône suivante passe du clair au sombre. Sur ordinateur, le menu permet d’arrêter les animations. Sur téléphone et tablette, il n’y en a pas.
 
 Si votre appareil demande moins de mouvement, le site le respecte dès l’arrivée.
 

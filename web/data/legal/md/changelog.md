@@ -11,8 +11,8 @@
 - Une demande d’accès en quatre questions.
 - Un tableau de bord privé, pour que le créateur lise les demandes.
 - Une conversation pour poser vos questions sur Merly.
-- De la musique, des sons et un curseur. La musique et les sons se coupent dans l’en-tête.
-- Une page d’accueil animée, en clair et en sombre.
+- De la musique lofi et instrumentale, des sons et un curseur. La musique et les sons se coupent dans l’en-tête.
+- Une page d’accueil en clair et en sombre, animée sur ordinateur.
 - La [documentation](/documentation), l’[usage responsable](/usage), la [confidentialité](/confidentialite), les [conditions](/conditions) et les [crédits](/credits).
 
 ### L’identité

@@ -138,17 +138,23 @@ export function Header() {
                 <Icon name="skip-next" active />
               </button>
             </div>
-            <ul className="fondu">
-              {tracks.map((track, i) => (
-                <li key={track.file}>
-                  <button type="button" aria-current={player.track === i || undefined} onClick={() => play(i)}>
-                    <span>{track.title}</span>
-                    <span>{track.length}</span>
-                  </button>
-                </li>
+            <div className={`fondu ${styles.pistes}`}>
+              {(["Lofi", "Instrumental"] as const).map((genre) => (
+                <section key={genre} aria-label={genre}>
+                  <p>{genre}</p>
+                  <ul>
+                    {tracks.map((track, i) => track.genre === genre && (
+                      <li key={track.file}>
+                        <button type="button" aria-current={player.track === i || undefined} onClick={() => play(i)}>
+                          <span>{track.title}</span>
+                          <span>{track.length}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
-            <p className={styles.credit}>HoliznaCC0, domaine public</p>
+            </div>
             <label className={styles.choix}>
               <span>Sons de l’interface</span>
               <input type="checkbox" role="switch" checked={sons !== "off"} onChange={(e) => setPref("sons", e.target.checked ? "on" : "off")} />
@@ -185,7 +191,7 @@ export function Header() {
                 </span>
               </a>
             </div>
-            <label className={styles.choix} style={nth(9)}>
+            <label className={`${styles.choix} ${styles.mouvement}`} style={nth(9)}>
               <span>Animations</span>
               <input type="checkbox" role="switch" checked={motion !== "off"} onChange={(e) => setPref("motion", e.target.checked ? "on" : "off")} />
             </label>

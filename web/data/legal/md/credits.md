@@ -4,7 +4,12 @@ Créée et maintenue par mrsaget2003 : [portfolio](https://mrsaget2003.netlify.a
 
 ## Musique
 
-« Night Driving », « Boredom » et « Love », par HoliznaCC0. L’artiste les a placés dans le domaine public ([CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr)). Source : [OpenGameArt](https://opengameart.org/node/161811). Les fichiers ont été compressés.
+Dix morceaux de HoliznaCC0. L’artiste les a placés dans le domaine public ([CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr)).
+
+- Lofi : « First Snow », « Laundry On The Wire », « Everything You Ever Dreamed », « Keeping Cool », « Snow Drift ». Source : [OpenGameArt](https://opengameart.org/content/lo-fi-and-chill-collection).
+- Instrumental : « Night Driving », « Boredom », « Love », « Lost In Your Eyes », « You Loved Me Once ». Source : [OpenGameArt](https://opengameart.org/content/relaxing-instrumentals-collection).
+
+Les fichiers ont été compressés. Le volume des plus récents a été réglé.
 
 Les petits sons de l’interface sont fabriqués par votre navigateur. Il n’y a pas d’enregistrement.
 

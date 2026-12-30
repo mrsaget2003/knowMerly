@@ -63,4 +63,5 @@ Solar, versions duotone seulement : `bold-duotone` pour l'état actif, `line-duo
 - Courbes dans `web/app/globals.css` : `--ease` (réponses), `--expo` (menu), `--rebond` (petits objets).
 - Un élément s'ouvre depuis ce qui l'a appelé : le menu grandit depuis son bouton, la demande d'accès naît du bouton touché et y retourne.
 - Sons courts et doux, à couper dans l'en-tête. La musique ne démarre jamais seule.
+- Animations sur ordinateur seulement : ni sur téléphone, ni sur tablette (règle dans `web/app/_landing/boot.ts`).
 - `data-motion="off"` : tout le contenu est là, sans mouvement.

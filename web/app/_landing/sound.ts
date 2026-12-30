@@ -40,9 +40,16 @@ export function sfx(kind: keyof typeof notes) {
 
 /* Musique : un seul lecteur pour tout le site, chargé seulement quand on appuie sur lecture. */
 export const tracks = [
-  { file: "night-driving", title: "Night Driving", length: "2:11" },
-  { file: "boredom", title: "Boredom", length: "2:51" },
-  { file: "love", title: "Love", length: "3:08" },
+  { genre: "Lofi", file: "first-snow", title: "First Snow", length: "2:54" },
+  { genre: "Lofi", file: "laundry-on-the-wire", title: "Laundry On The Wire", length: "3:00" },
+  { genre: "Lofi", file: "everything-you-ever-dreamed", title: "Everything You Ever Dreamed", length: "3:40" },
+  { genre: "Lofi", file: "keeping-cool", title: "Keeping Cool", length: "2:33" },
+  { genre: "Lofi", file: "snow-drift", title: "Snow Drift", length: "2:54" },
+  { genre: "Instrumental", file: "night-driving", title: "Night Driving", length: "2:11" },
+  { genre: "Instrumental", file: "boredom", title: "Boredom", length: "2:51" },
+  { genre: "Instrumental", file: "love", title: "Love", length: "3:08" },
+  { genre: "Instrumental", file: "lost-in-your-eyes", title: "Lost In Your Eyes", length: "3:56" },
+  { genre: "Instrumental", file: "you-loved-me-once", title: "You Loved Me Once", length: "3:02" },
 ] as const;
 
 type Player = { track: number; playing: boolean; failed: boolean };
