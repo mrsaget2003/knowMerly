@@ -20,7 +20,7 @@ Les petits sons de l’interface sont fabriqués par votre navigateur. Il n’y 
 
 Ces deux photos suivent la [licence Unsplash](https://unsplash.com/license). Elles ont été détourées et recolorées.
 
-Le téléphone, la pièce où il est posé et la boule de lumière sont des modèles originaux, faits avec Blender.
+Le téléphone, la pièce où il est posé, la lampe de l’image de partage et la boule de lumière sont des modèles originaux, faits avec Blender.
 
 ## Icônes
 

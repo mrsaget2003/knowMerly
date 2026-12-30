@@ -27,6 +27,7 @@ Une petite lumière tenue au creux d'une main : aide, espoir, tendresse, calme. 
 - Taille minimale : 16 px pour le symbole, 96 px de large pour le logo avec le nom.
 - Ne pas redresser l'inclinaison, déformer, ajouter d'ombre, de dégradé ou de visage, ni coller le point à la courbe.
 - Pas de point #7CC4E8 sur fond clair (contraste 1,9:1).
+- Image de partage (`web/app/opengraph-image.png`, 1200 × 630) : le logo devenu une lampe, la nuit, dans la pièce de l'accueil. À gauche, le logo et la signature, rien d'autre : elle est souvent vue à 300 px de large. Refaite avec `web/scripts/partage.blender.py`, puis `partage.html`.
 - Photo WhatsApp : `branding/whatsapp/photo-principale.png`. Le symbole reste dans la zone visible du rond.
 
 ## Typographie
