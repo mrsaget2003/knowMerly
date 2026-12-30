@@ -43,11 +43,11 @@ Merly demande de la confiance. Donc aucun faux témoignage, nombre d'utilisateur
 - Ni psychologue, ni médecin, ni service d'urgence. Ne jamais dire « thérapie », « soigner », « traitement », « diagnostic ».
 - Pas de relation amoureuse. Ne pas présenter Merly comme un remplacement des proches.
 - Ne jamais jouer sur la solitude, la peur ou la culpabilité pour convaincre.
-- Une page publique qui parle d'écoute donne un accès visible aux ressources de `docs/config/aide.md`. Ne pas y inventer de numéro.
+- Une page publique qui parle d'écoute donne un accès visible aux ressources de `web/data/aide/help.json` (site) et `docs/config/aide.md` (WhatsApp). Ne pas y inventer de numéro : l'appeler, puis noter la date.
 
 ## Voix
 
-Affectueuse, simple, calme. Français, vouvoiement, phrases courtes, casse de phrase. Merly parle au « je » dans ses messages ; le site parle d'elle à la troisième personne.
+Affectueuse, simple, calme. Français, vouvoiement, phrases courtes, casse de phrase. Merly parle au « je » dans ses messages ; le site parle d'elle à la troisième personne, sauf dans la conversation « Questions », où c'est elle qui répond.
 
 | Écrire | Éviter |
 |---|---|

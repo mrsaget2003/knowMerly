@@ -1,9 +1,15 @@
-import { instructions } from "./instructions";
+import help from "../../../data/aide/help.json" with { type: "json" };
+import instruction from "../../../data/ai-web/instruction.json" with { type: "json" };
 
 /* La clé reste sur le serveur. Aucun texte de visiteur n'est écrit dans les journaux. */
 
 type Tour = { q: string; a: string };
 type Etape = { type: string; content?: { type: string; text?: string }[] };
+
+/** data/ai-web/instruction.json, avec les liens et les numéros vérifiés de data/aide/help.json. */
+const aide = [...help.liens.map((l) => l.url), ...help.numeros.filter((n) => n.verifie).map((n) => `${n.nom} : ${n.tel}`)].join(" ; ");
+const liste = (lignes: string[]) => lignes.map((ligne) => `- ${ligne}`).join("\n");
+const instructions = `${instruction.role.join("\n")}\n\nFaits :\n${liste(instruction.faits)}\n\nRègles :\n${liste(instruction.regles)}`.replace("{aide}", aide);
 
 const refus = (erreur: string, status: number) => Response.json({ erreur }, { status });
 const texte = (valeur: unknown, max: number) =>
@@ -49,13 +55,14 @@ export async function POST(request: Request) {
     .map((t: Partial<Tour> | null) => ({ q: texte(t?.q, 500), a: texte(t?.a, 1200) }))
     .filter(({ q, a }) => q && a);
 
+  const modele = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   try {
     // https://ai.google.dev/gemini-api/docs/text-generation : conversation sans stockage chez Google.
     const reponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": cle, "Api-Revision": "2026-05-20" },
       body: JSON.stringify({
-        model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+        model: modele,
         store: false,
         system_instruction: instructions,
         input: [...avant.flatMap(({ q, a }) => [etape("user_input", q), etape("model_output", a)]), etape("user_input", question)],
@@ -66,7 +73,8 @@ export async function POST(request: Request) {
     const resultat = await reponse.json().catch(() => null);
     if (!reponse.ok) {
       const code = String(resultat?.error?.code ?? "");
-      console.warn(`Gemini : statut ${reponse.status}`);
+      // Le modèle aussi : Google en retire, et l'erreur est alors un 404.
+      console.warn(`Gemini : statut ${reponse.status}, modèle ${modele}`);
       if (/^(safety|jailbreak|prohibited_content|blocklist)$/.test(code)) return refus("refus", 422);
       return reponse.status === 429 ? refus("trop", 429) : refus("indisponible", 502);
     }

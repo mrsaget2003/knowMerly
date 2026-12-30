@@ -101,6 +101,12 @@
   animation: naitre 0.45s 0.15s var(--rebond) both;
 }
 
+.aide {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+}
+
 .mot {
   animation: apparaitre 0.4s calc(0.25s + min(var(--i) * 28ms, 1.6s)) ease-out both;
 }

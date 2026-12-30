@@ -1,3 +1,5 @@
+import help from "../data/aide/help.json";
+
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://knowmerly.netlify.app";
 export const contactEmail = "knowmerly@gmail.com";
 export const sourceUrl = "https://github.com/mrsaget2003/knowMerly";
@@ -5,7 +7,10 @@ export const portfolioUrl = "https://mrsaget2003.netlify.app";
 /** Backend Apps Script (backend/appscript). Vide : le site passe par l'e-mail et ne mesure rien. */
 export const appscriptUrl = process.env.NEXT_PUBLIC_APPSCRIPT_URL ?? "";
 export const hasBackend = appscriptUrl !== "";
-export const helpUrl = "https://findahelpline.com/countries/ht";
+/** Liens et numéros d'aide : data/aide/help.json. Un numéro non vérifié n'est jamais montré. */
+export const helpMessage = help.message;
+export const helpLinks = help.liens;
+export const helpNumbers = help.numeros.filter((n) => n.verifie);
 
 const number = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
 /** Sans numéro, le bouton ouvre la demande d'accès (Acces.tsx). */

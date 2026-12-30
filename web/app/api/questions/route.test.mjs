@@ -1,11 +1,11 @@
 // Depuis web/ : npm test. La route tourne avec un faux Gemini, sans réseau ni clé.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { registerHooks } from "node:module";
+import { readFileSync } from "node:fs";
 
-// Node demande l'extension des fichiers, Next.js non.
-registerHooks({ resolve: (nom, contexte, suite) => suite(nom === "./instructions" ? "./instructions.ts" : nom, contexte) });
 const { POST } = await import("./route.ts");
+const lire = (chemin) => readFileSync(new URL(`../../../${chemin}`, import.meta.url), "utf8");
+const help = JSON.parse(lire("data/aide/help.json"));
 
 let ip = 0;
 let appels = [];
@@ -34,7 +34,7 @@ test("la conversation part à Gemini avec ses tours et ses instructions", async 
   assert.ok(!url.includes("secret"));
   assert.equal(init.headers["x-goog-api-key"], "secret");
   assert.equal(corps.store, false);
-  assert.match(corps.system_instruction, /assistant du site de Merly/);
+  assert.match(corps.system_instruction, /Tu es Merly/);
   assert.deepEqual(corps.input.map((e) => [e.type, e.content[0].text]), [
     ["user_input", "Qui est Merly ?"],
     ["model_output", "Une confidente IA."],
@@ -88,4 +88,16 @@ test("une panne ne montre ni erreur, ni clé, ni texte saisi", async () => {
 test("une réponse coupée garde ses phrases entières", async () => {
   gemini = dit("Une phrase finie. Une autre qui s'arr", "incomplete");
   assert.equal((await (await poser({ question: "Bonjour" })).json()).reponse, "Une phrase finie.");
+});
+
+test("l'aide vient de help.json, sans numéro non vérifié", async () => {
+  await poser({ question: "Bonjour" });
+  const { system_instruction: texte } = JSON.parse(String(appels[0].init.body));
+  assert.ok(texte.includes(help.liens[0].url) && !texte.includes("{aide}"));
+  for (const { tel, verifie } of help.numeros) {
+    if (verifie) assert.match(verifie, /^\d{4}-\d\d-\d\d$/);
+    assert.equal(texte.includes(` : ${tel}`), Boolean(verifie));
+  }
+  // Les textes qui ne lisent pas le JSON donnent le même lien.
+  for (const chemin of ["data/legal/md/usage.md", "../docs/config/aide.md"]) assert.ok(lire(chemin).includes(help.liens[0].url), chemin);
 });

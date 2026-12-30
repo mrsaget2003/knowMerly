@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { contactEmail, fr, helpUrl, mailto, sourceUrl } from "../site";
+import { contactEmail, fr, helpLinks, helpMessage, helpNumbers, mailto, sourceUrl } from "../site";
 import { askQuestion, mesure } from "./api";
 import { Creux, type Etat } from "./Creux";
 import { gsap, useGSAP } from "./gsap";
@@ -20,7 +20,7 @@ const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u
 
 /** Seules ces adresses deviennent des liens dans une réponse : le modèle n'en choisit pas d'autres. */
 const LIENS: Record<string, string> = {
-  [helpUrl]: helpUrl,
+  ...Object.fromEntries(helpLinks.map(({ url }) => [url, url])),
   [sourceUrl]: sourceUrl,
   [contactEmail]: mailto("Une question sur Merly"),
   ...Object.fromEntries(["/documentation", "/changelog", "/usage", "/confidentialite", "/conditions", "/credits"].map((page) => [page, page])),
@@ -109,7 +109,7 @@ export function Questions({ ia }: { ia: boolean }) {
           <div ref={log} className={styles.log} role="log" aria-label="Conversation" tabIndex={0}>
             <div className={styles.answer} data-ouvre>
               <Symbol className={styles.avatar} />
-              <p className={styles.bubble}>{fr("Bonjour. Je suis l’assistant du site. Que voulez-vous savoir sur Merly ?")}</p>
+              <p className={styles.bubble}>{fr("Bonjour, je suis Merly, une IA. Que voulez-vous savoir ?")}</p>
             </div>
             {tours.map((t) => (
               <div key={t.id} className={styles.tour}>
@@ -119,8 +119,17 @@ export function Questions({ ia }: { ia: boolean }) {
                   <div key={t.a || t.kind ? "a" : "p"} className={styles.bubble}>
                     {t.kind === "aide" ? (
                       <p>
-                        {fr("Je prends ce que vous dites au sérieux. Êtes-vous en sécurité maintenant ? Si vous êtes en danger, appelez tout de suite un service d’urgence et demandez à un proche de rester avec vous. ")}
-                        <a href={helpUrl}>Voir les lignes d’aide en Haïti</a>
+                        {fr(helpMessage)}
+                        {helpNumbers.map(({ nom, tel }) => (
+                          <span key={tel} className={styles.aide}>
+                            {nom}&nbsp;: <a href={`tel:${tel.replace(/ /g, "")}`}>{tel.replace(/ /g, "\u00a0")}</a>
+                          </span>
+                        ))}
+                        {helpLinks.map(({ nom, url }) => (
+                          <a key={url} className={styles.aide} href={url}>
+                            {nom}
+                          </a>
+                        ))}
                       </p>
                     ) : t.kind === "mail" ? (
                       <p>
@@ -163,7 +172,7 @@ export function Questions({ ia }: { ia: boolean }) {
             </button>
           </form>
           <p className={styles.note} id="questions-note">
-            {ia ? "Les réponses sont écrites par une IA, Gemini de Google : elle peut se tromper. N’écrivez rien de personnel ici." : "N’écrivez rien de personnel ici."}
+            {ia ? "Merly répond avec une IA, Gemini de Google : elle peut se tromper. N’écrivez rien de personnel ici." : "N’écrivez rien de personnel ici."}
           </p>
         </div>
       </div>
