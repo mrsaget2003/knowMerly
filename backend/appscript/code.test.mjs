@@ -38,7 +38,7 @@ function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
     SpreadsheetApp: { create: () => classeur, openById: () => classeur, flush() {} },
     ScriptApp: { getProjectTriggers: () => m.triggers, newTrigger: (f) => ({ timeBased() { return this; }, everyDays() { return this; }, atHour() { return this; }, create: () => m.triggers.push({ getHandlerFunction: () => f }) }) },
     MailApp: { sendEmail: (x) => { if (m.panneMail) throw new Error("quota"); m.mails.push(x); }, getRemainingDailyQuota: () => m.quota ?? 100 },
-    Utilities: { getUuid: () => `id-${++uuid}`, formatDate: (d, tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d) },
+    Utilities: { base64Decode: (t) => Buffer.from(t, "base64"), newBlob: (octets, type, nom) => ({ octets, type, nom }), getUuid: () => `id-${++uuid}`, formatDate: (d, tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d) },
   });
   vm.runInContext(source, ctx);
   m.visiteur = compte;
@@ -239,15 +239,20 @@ test("une valeur changée en date ou en nombre par Sheets n'empêche pas l'affic
   assert.match(d.date, /^\d{4}-\d\d-\d\d$/);
 });
 
-test("les e-mails ont le logo en SVG, le nom en texte et une version sans mise en forme", () => {
+test("les e-mails ont le logo en image jointe, le nom en texte et une version sans mise en forme", () => {
   const m = monde({ compte: "knowmerly@gmail.com" });
   m.poster(personne);
   assert.equal(m.mails.length, 2);
   for (const mail of m.mails) {
-    assert.match(mail.htmlBody, /<svg [^>]*viewBox/);
-    assert.doesNotMatch(mail.htmlBody, /<img|<script|url\(/);
-    // Gmail retire le SVG : le nom doit rester lisible.
-    assert.match(mail.htmlBody.replace(/<svg.*?<\/svg>/s, ""), />Merly</);
+    // Gmail retire un SVG, et une adresse d'image dirait quand l'e-mail est ouvert : l'image voyage avec lui.
+    assert.deepEqual(mail.htmlBody.match(/<img [^>]*src="[^"]*"/g).map((i) => i.split("src=")[1]), ['"cid:logo"']);
+    assert.doesNotMatch(mail.htmlBody, /<svg|<script|url\(/);
+    const { octets, type } = mail.inlineImages.logo;
+    assert.equal(type, "image/png");
+    assert.equal(octets.subarray(1, 4).toString(), "PNG");
+    assert.ok(octets.length < 10000);
+    // Si la messagerie bloque les images, le nom reste lisible.
+    assert.match(mail.htmlBody, />Merly</);
     assert.ok(mail.body.length > 100);
   }
   const confirmation = m.mails.find((x) => x.to === "ana@exemple.test");
@@ -258,7 +263,7 @@ test("ce qu'un visiteur écrit n'est jamais du HTML dans l'e-mail du créateur",
   const m = monde();
   m.poster({ ...personne, prenom: '<a href="http://x">', nom: "O'Neil & Co", precision: "<img src=x>", envies: ["<b>"], whatsapp: "+50934567890" });
   const { htmlBody } = m.mails[0];
-  assert.doesNotMatch(htmlBody, /<a href="http:\/\/x|<img|<b>/);
+  assert.doesNotMatch(htmlBody, /<a href="http:\/\/x|<img src=x|<b>/);
   for (const mot of ["&lt;a href=&quot;http://x&quot;&gt;", "O&#39;Neil &amp; Co", "&lt;img src=x&gt;", "+50934567890", "mailto:ana%40exemple.test"]) assert.ok(htmlBody.includes(mot), mot);
 });
 

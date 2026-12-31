@@ -36,7 +36,7 @@ Deux e-mails partent à chaque nouvelle demande, aux couleurs de Merly, avec une
 
 Pour les voir sans faire de demande : choisir `essayerCourriels` dans l'éditeur, puis **Exécuter**. Les deux arrivent dans votre boîte, et rien n'est enregistré.
 
-Le logo est un SVG écrit dans l'e-mail. Apple Mail l'affiche. Gmail, Outlook et Yahoo [le retirent](https://www.caniemail.com/features/html-svg/) : on y voit le nom « Merly », en texte, sur le bandeau bleu.
+Le logo est une petite image PNG jointe à l'e-mail, écrite dans `Code.gs` (`LOGO`). Un SVG ne marcherait pas : Gmail, Outlook et Yahoo [le retirent](https://www.caniemail.com/features/html-svg/). Si la messagerie bloque les images, le nom « Merly » reste en texte.
 
 ## Ouvrir le tableau de bord à d'autres comptes
 

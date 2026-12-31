@@ -104,6 +104,15 @@ function enregistrer_(d) {
 
 // E-mails
 
+/** Le symbole sur fond bleu, 132 px pour 44 affichés, tiré de branding/logos/creux/symbole-deux-tons.svg. */
+const LOGO = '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';
+
+/** Tous les e-mails passent ici, pour que l'image parte avec eux. */
+function envoyer_(message, contenu) {
+  const logo = Utilities.newBlob(Utilities.base64Decode(LOGO), 'image/png', 'merly.png');
+  MailApp.sendEmail({ ...message, htmlBody: courriel_(contenu), inlineImages: { logo } });
+}
+
 /** Au créateur, avec la demande. */
 function prevenir_(d, ancien) {
   const suite = ancien ? `Cette adresse avait déjà une demande, « ${ancien} ». ${ancien === 'accepté' ? 'Elle n’a pas été modifiée.' : 'Elle a été mise à jour.'}` : '';
@@ -113,19 +122,18 @@ function prevenir_(d, ancien) {
     ['E-mail', d.email],
     ['WhatsApp', d.whatsapp || 'pas donné'],
   ];
-  MailApp.sendEmail({
+  envoyer_({
     to: Session.getEffectiveUser().getEmail(),
     replyTo: d.email,
     subject: ancien ? 'Merly : une demande envoyée de nouveau' : 'Merly : nouvelle demande d’accès',
     body: `${d.prenom} ${d.nom} demande un accès.${suite ? `\n${suite}` : ''}\n\n${lignes.map(([nom, valeur]) => `${nom} : ${valeur}`).join('\n')}\n\nRépondre à ce message lui écrit directement.`,
-    htmlBody: courriel_({
-      resume: 'Une demande attend votre réponse.',
-      titre: `${d.prenom} ${d.nom} demande un accès.`,
-      textes: suite ? [suite] : [],
-      lignes,
-      bouton: [`Répondre à ${d.prenom}`, `mailto:${encodeURIComponent(d.email)}`],
-      notes: ['Répondre à ce message lui écrit aussi directement.'],
-    }),
+  }, {
+    resume: 'Une demande attend votre réponse.',
+    titre: `${d.prenom} ${d.nom} demande un accès.`,
+    textes: suite ? [suite] : [],
+    lignes,
+    bouton: [`Répondre à ${d.prenom}`, `mailto:${encodeURIComponent(d.email)}`],
+    notes: ['Répondre à ce message lui écrit aussi directement.'],
   });
 }
 
@@ -153,19 +161,18 @@ function envoyerConfirmation_(email) {
     'Pour corriger votre demande ou la faire effacer, répondez à ce message.',
     'Vous n’avez rien demandé ? Quelqu’un a peut-être écrit votre adresse par erreur. Répondez « effacer » et nous supprimerons la demande.',
   ];
-  MailApp.sendEmail({
+  envoyer_({
     to: email,
     name: 'Merly',
     subject: 'Merly : votre demande est bien arrivée',
     body: `Bonjour,\n\nVotre demande d’accès à Merly est bien arrivée. ${intro}\n\nLa suite :\n${etapes.map((e, i) => `${i + 1}. ${e}`).join('\n')}\n\n${notes.join('\n\n')}\n\nMerly\n${SITE}`,
-    htmlBody: courriel_({
-      resume: 'Une vraie personne la lira et vous répondra.',
-      titre: 'Votre demande est bien arrivée.',
-      textes: [intro],
-      etapes,
-      bouton: ['Découvrir Merly', `${SITE}/documentation`],
-      notes,
-    }),
+  }, {
+    resume: 'Une vraie personne la lira et vous répondra.',
+    titre: 'Votre demande est bien arrivée.',
+    textes: [intro],
+    etapes,
+    bouton: ['Découvrir Merly', `${SITE}/documentation`],
+    notes,
   });
 }
 
@@ -179,7 +186,7 @@ function essayerCourriels() {
 
 /**
  * Un e-mail aux couleurs de Merly. En tableaux et en styles sur place : c'est ce que les messageries savent lire.
- * Le symbole est un SVG écrit dans la page. Gmail, Outlook et Yahoo le retirent : le nom, en texte, reste alors seul.
+ * Le symbole est une image jointe : Gmail, Outlook et Yahoo retirent un SVG. Le nom est en texte, au cas où les images sont bloquées.
  */
 function courriel_({ resume, titre, textes = [], etapes = [], lignes = [], bouton, notes = [] }) {
   const sans = 'font-family:-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;';
@@ -194,7 +201,7 @@ function courriel_({ resume, titre, textes = [], etapes = [], lignes = [], bouto
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f5f5f5" style="background:#f5f5f5"><tr><td align="center" style="padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:24px;overflow:hidden">
 <tr><td bgcolor="#2b5970" style="padding:36px 32px 44px;background:#2b5970;border-radius:24px 24px 0 0">
-<div style="${serif}font-size:30px;line-height:44px;color:#ffffff"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 98 98" width="44" height="44" aria-hidden="true" style="vertical-align:middle;margin-right:12px"><path fill="#ffffff" d="M90.77 33.45A44 44 0 1 1 7.29 60.57A5.5 5.5 0 0 1 17.72 57.18A33 33 0 0 0 80.33 36.84A5.5 5.5 0 0 1 90.77 33.45Z"/><circle fill="#7cc4e8" cx="47.28" cy="41.63" r="15.4"/></svg><span style="vertical-align:middle">Merly</span></div>
+<div style="${serif}font-size:30px;line-height:44px;color:#ffffff"><img src="cid:logo" width="44" height="44" alt="" style="vertical-align:middle;margin-right:12px;border:0"><span style="vertical-align:middle">Merly</span></div>
 <h1 style="margin:56px 0 0;${serif}font-size:40px;line-height:46px;letter-spacing:-0.02em;color:#ffffff;word-break:break-word">${html_(titre)}</h1>
 </td></tr>
 <tr><td style="padding:36px 32px 40px">
