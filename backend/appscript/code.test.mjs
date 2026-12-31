@@ -238,3 +238,43 @@ test("une valeur changée en date ou en nombre par Sheets n'empêche pas l'affic
   assert.equal(typeof d.precision, "string");
   assert.match(d.date, /^\d{4}-\d\d-\d\d$/);
 });
+
+test("les e-mails ont le logo en SVG, le nom en texte et une version sans mise en forme", () => {
+  const m = monde({ compte: "knowmerly@gmail.com" });
+  m.poster(personne);
+  assert.equal(m.mails.length, 2);
+  for (const mail of m.mails) {
+    assert.match(mail.htmlBody, /<svg [^>]*viewBox/);
+    assert.doesNotMatch(mail.htmlBody, /<img|<script|url\(/);
+    // Gmail retire le SVG : le nom doit rester lisible.
+    assert.match(mail.htmlBody.replace(/<svg.*?<\/svg>/s, ""), />Merly</);
+    assert.ok(mail.body.length > 100);
+  }
+  const confirmation = m.mails.find((x) => x.to === "ana@exemple.test");
+  for (const mot of ["bien arrivée", "effacer", "WhatsApp"]) assert.ok(confirmation.htmlBody.includes(mot), mot);
+});
+
+test("ce qu'un visiteur écrit n'est jamais du HTML dans l'e-mail du créateur", () => {
+  const m = monde();
+  m.poster({ ...personne, prenom: '<a href="http://x">', nom: "O'Neil & Co", precision: "<img src=x>", envies: ["<b>"], whatsapp: "+50934567890" });
+  const { htmlBody } = m.mails[0];
+  assert.doesNotMatch(htmlBody, /<a href="http:\/\/x|<img|<b>/);
+  for (const mot of ["&lt;a href=&quot;http://x&quot;&gt;", "O&#39;Neil &amp; Co", "&lt;img src=x&gt;", "+50934567890", "mailto:ana%40exemple.test"]) assert.ok(htmlBody.includes(mot), mot);
+});
+
+test("l'essai des e-mails n'écrit qu'au propriétaire", () => {
+  const m = monde({ visiteur: "moi@exemple.test" });
+  m.ctx.essayerCourriels();
+  assert.deepEqual(m.mails.map((x) => x.to), ["moi@exemple.test", "moi@exemple.test"]);
+  assert.equal(m.feuilles.Demandes.length, 1);
+  m.visiteur = "autre@exemple.test";
+  assert.throws(() => m.ctx.essayerCourriels(), /Accès refusé/);
+});
+
+test("le compte par statut porte sur toutes les demandes", () => {
+  const m = monde({ visiteur: "moi@exemple.test" });
+  for (let i = 0; i < 205; i++) m.feuilles.Demandes.push([`x${i}`, new Date(), "", "", "", "", "", `${i}@exemple.test`, i < 3 ? "accepté" : "en attente", "", ""]);
+  const d = plat(m.ctx.donnees(7));
+  assert.equal(d.demandes.length, 200);
+  assert.deepEqual(d.comptes, { nouveau: 0, "en attente": 202, "contacté": 0, "accepté": 3, "refusé": 0 });
+});

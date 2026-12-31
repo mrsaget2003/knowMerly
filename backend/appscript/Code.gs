@@ -6,6 +6,7 @@
 const FUSEAU = 'America/Port-au-Prince';
 /** L'adresse que voient les visiteurs. Les e-mails partent du compte qui installe le script : seul celui-ci leur écrit. */
 const CONTACT = 'knowmerly@gmail.com';
+const SITE = 'https://knowmerly.netlify.app';
 // Une nouvelle colonne se met à la fin : un tableur déjà rempli reste lisible.
 const DEMANDES = ['id', 'date', 'prenom', 'nom', 'occupation', 'precision', 'envies', 'email', 'statut', 'notes', 'whatsapp'];
 const MESURES = ['date', 'page', 'ecran', 'evenement', 'nombre'];
@@ -76,12 +77,7 @@ function demande_(c) {
   const ancien = enregistrer_(d);
 
   try {
-    MailApp.sendEmail({
-      to: Session.getEffectiveUser().getEmail(),
-      replyTo: d.email,
-      subject: ancien ? 'Merly : une demande envoyée de nouveau' : 'Merly : nouvelle demande d’accès',
-      body: `${d.prenom} ${d.nom} demande un accès.${ancien ? `\nCette adresse avait déjà une demande, « ${ancien} ». ${ancien === 'accepté' ? 'Elle n’a pas été modifiée.' : 'Elle a été mise à jour.'}` : ''}\n\nEn ce moment : ${d.occupation}${d.precision ? ` (${d.precision})` : ''}\nAimerait : ${d.envies || 'à voir'}\nE-mail : ${d.email}\nWhatsApp : ${d.whatsapp || 'pas donné'}\n\nRépondre à ce message lui écrit directement.`,
-    });
+    prevenir_(d, ancien);
   } catch (err) {
     // La demande est enregistrée : un e-mail perdu ne doit pas la faire échouer.
     console.warn('notification non envoyée');
@@ -106,6 +102,33 @@ function enregistrer_(d) {
   });
 }
 
+// E-mails
+
+/** Au créateur, avec la demande. */
+function prevenir_(d, ancien) {
+  const suite = ancien ? `Cette adresse avait déjà une demande, « ${ancien} ». ${ancien === 'accepté' ? 'Elle n’a pas été modifiée.' : 'Elle a été mise à jour.'}` : '';
+  const lignes = [
+    ['En ce moment', `${d.occupation}${d.precision ? ` (${d.precision})` : ''}`],
+    ['Aimerait', d.envies || 'à voir'],
+    ['E-mail', d.email],
+    ['WhatsApp', d.whatsapp || 'pas donné'],
+  ];
+  MailApp.sendEmail({
+    to: Session.getEffectiveUser().getEmail(),
+    replyTo: d.email,
+    subject: ancien ? 'Merly : une demande envoyée de nouveau' : 'Merly : nouvelle demande d’accès',
+    body: `${d.prenom} ${d.nom} demande un accès.${suite ? `\n${suite}` : ''}\n\n${lignes.map(([nom, valeur]) => `${nom} : ${valeur}`).join('\n')}\n\nRépondre à ce message lui écrit directement.`,
+    htmlBody: courriel_({
+      resume: 'Une demande attend votre réponse.',
+      titre: `${d.prenom} ${d.nom} demande un accès.`,
+      textes: suite ? [suite] : [],
+      lignes,
+      bouton: [`Répondre à ${d.prenom}`, `mailto:${encodeURIComponent(d.email)}`],
+      notes: ['Répondre à ce message lui écrit aussi directement.'],
+    }),
+  });
+}
+
 /** Texte fixe, sans rien de ce qui a été saisi : ce message ne peut pas servir à envoyer du spam. */
 function confirmer_(email) {
   // D'un autre compte, l'adresse privée du créateur serait visible.
@@ -113,15 +136,78 @@ function confirmer_(email) {
   try {
     // 100 e-mails par jour : on garde de la place pour prévenir le créateur.
     if (MailApp.getRemainingDailyQuota() <= 20) return;
-    MailApp.sendEmail({
-      to: email,
-      name: 'Merly',
-      subject: 'Merly : votre demande est bien arrivée',
-      body: 'Bonjour,\n\nVotre demande d’accès à Merly est bien arrivée. Une vraie personne la lira et vous répondra à cette adresse. Le pilote est petit : cela peut prendre un peu de temps, et nous ne pourrons pas accueillir tout le monde.\n\nPour corriger votre demande ou la faire effacer, répondez à ce message.\n\nVous n’avez rien demandé ? Quelqu’un a peut-être écrit votre adresse par erreur. Répondez « effacer » et nous supprimerons la demande.\n\nMerly\nhttps://knowmerly.netlify.app',
-    });
+    envoyerConfirmation_(email);
   } catch (err) {
     console.warn('confirmation non envoyée');
   }
+}
+
+function envoyerConfirmation_(email) {
+  const intro = 'Merci. Le pilote est petit : nous ne pourrons pas accueillir tout le monde, mais chaque demande est lue.';
+  const etapes = [
+    'Une vraie personne lit votre demande.',
+    'Elle vous répond à cette adresse. Cela peut prendre un peu de temps.',
+    'Si une place s’ouvre, vous recevez de quoi commencer sur WhatsApp.',
+  ];
+  const notes = [
+    'Pour corriger votre demande ou la faire effacer, répondez à ce message.',
+    'Vous n’avez rien demandé ? Quelqu’un a peut-être écrit votre adresse par erreur. Répondez « effacer » et nous supprimerons la demande.',
+  ];
+  MailApp.sendEmail({
+    to: email,
+    name: 'Merly',
+    subject: 'Merly : votre demande est bien arrivée',
+    body: `Bonjour,\n\nVotre demande d’accès à Merly est bien arrivée. ${intro}\n\nLa suite :\n${etapes.map((e, i) => `${i + 1}. ${e}`).join('\n')}\n\n${notes.join('\n\n')}\n\nMerly\n${SITE}`,
+    htmlBody: courriel_({
+      resume: 'Une vraie personne la lira et vous répondra.',
+      titre: 'Votre demande est bien arrivée.',
+      textes: [intro],
+      etapes,
+      bouton: ['Découvrir Merly', `${SITE}/documentation`],
+      notes,
+    }),
+  });
+}
+
+/** À lancer depuis l'éditeur pour voir les deux e-mails dans votre boîte. N'enregistre rien. */
+function essayerCourriels() {
+  exigerAdmin_();
+  const moi = Session.getEffectiveUser().getEmail();
+  envoyerConfirmation_(moi);
+  prevenir_({ prenom: 'Ana', nom: 'Exemple', occupation: 'J’étudie', precision: 'droit', envies: 'Être écouté', email: moi, whatsapp: '' }, '');
+}
+
+/**
+ * Un e-mail aux couleurs de Merly. En tableaux et en styles sur place : c'est ce que les messageries savent lire.
+ * Le symbole est un SVG écrit dans la page. Gmail, Outlook et Yahoo le retirent : le nom, en texte, reste alors seul.
+ */
+function courriel_({ resume, titre, textes = [], etapes = [], lignes = [], bouton, notes = [] }) {
+  const sans = 'font-family:-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;';
+  const serif = 'font-family:Fraunces,Georgia,\'Times New Roman\',serif;font-weight:400;';
+  const paragraphe = (t) => `<p style="margin:0 0 20px;${sans}font-size:17px;line-height:27px;color:#0a0a0a">${html_(t)}</p>`;
+  const etape = (t, i) => `<tr><td width="48" valign="top" style="padding:14px 0;border-top:1px solid #e2e2e2;${serif}font-size:26px;line-height:28px;color:#2b5970">${i + 1}</td><td valign="top" style="padding:14px 0;border-top:1px solid #e2e2e2;${sans}font-size:16px;line-height:26px;color:#0a0a0a">${html_(t)}</td></tr>`;
+  const ligne = ([nom, valeur]) => `<tr><td width="124" valign="top" style="padding:12px 16px 12px 0;border-top:1px solid #e2e2e2;${sans}font-size:15px;line-height:24px;color:#525252">${html_(nom)}</td><td valign="top" style="padding:12px 0;border-top:1px solid #e2e2e2;${sans}font-size:16px;line-height:24px;color:#0a0a0a;word-break:break-word">${html_(valeur)}</td></tr>`;
+  const tableau = (contenu) => (contenu ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 32px;border-bottom:1px solid #e2e2e2">${contenu}</table>` : '');
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${html_(titre)}</title></head>
+<body style="margin:0;padding:0;background:#f5f5f5">
+<div style="display:none;max-height:0;overflow:hidden">${html_(resume)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f5f5f5" style="background:#f5f5f5"><tr><td align="center" style="padding:32px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:24px;overflow:hidden">
+<tr><td bgcolor="#2b5970" style="padding:36px 32px 44px;background:#2b5970;border-radius:24px 24px 0 0">
+<div style="${serif}font-size:30px;line-height:44px;color:#ffffff"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 98 98" width="44" height="44" aria-hidden="true" style="vertical-align:middle;margin-right:12px"><path fill="#ffffff" d="M90.77 33.45A44 44 0 1 1 7.29 60.57A5.5 5.5 0 0 1 17.72 57.18A33 33 0 0 0 80.33 36.84A5.5 5.5 0 0 1 90.77 33.45Z"/><circle fill="#7cc4e8" cx="47.28" cy="41.63" r="15.4"/></svg><span style="vertical-align:middle">Merly</span></div>
+<h1 style="margin:56px 0 0;${serif}font-size:40px;line-height:46px;letter-spacing:-0.02em;color:#ffffff;word-break:break-word">${html_(titre)}</h1>
+</td></tr>
+<tr><td style="padding:36px 32px 40px">
+${textes.map(paragraphe).join('')}${tableau(etapes.map(etape).join('') + lignes.map(ligne).join(''))}
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#2b5970" style="background:#2b5970;border-radius:12px"><a href="${html_(bouton[1])}" style="display:inline-block;padding:14px 28px;${sans}font-size:16px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none">${html_(bouton[0])}</a></td></tr></table>
+</td></tr>
+<tr><td bgcolor="#dceaf3" style="padding:28px 32px 32px;background:#dceaf3;border-radius:0 0 24px 24px">
+${notes.map((t) => `<p style="margin:0 0 12px;${sans}font-size:14px;line-height:22px;color:#0a0a0a">${html_(t)}</p>`).join('')}<p style="margin:16px 0 0;${sans}font-size:14px;line-height:22px"><a href="${SITE}" style="color:#2b5970">${SITE.replace('https://', '')}</a></p>
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+function html_(texte) {
+  return String(texte).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
 // Mesure d'usage : des compteurs, sans identifiant
@@ -189,6 +275,7 @@ function donnees(jours) {
     statuts: STATUTS,
     nouvelles: demandes.filter((d) => d.statut === 'nouveau').length,
     total: demandes.length,
+    comptes: Object.fromEntries(STATUTS.map((s) => [s, demandes.filter((d) => d.statut === s).length])),
     // Sheets peut avoir changé un texte en nombre ou en date, et une date ne passe pas vers la page.
     demandes: demandes.slice(0, 200).map((d) => Object.fromEntries(DEMANDES.map((c) => [c, c === 'date' ? jour_(d.date) : String(d[c])]))),
   };

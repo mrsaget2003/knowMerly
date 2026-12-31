@@ -27,6 +27,17 @@ Il reçoit les demandes d'accès, compte l'usage du site et affiche un tableau d
 
 Sans cette adresse, le site marche quand même : la demande d'accès prépare un e-mail, et rien n'est mesuré.
 
+## Les e-mails
+
+Deux e-mails partent à chaque nouvelle demande, aux couleurs de Merly, avec une version en texte simple :
+
+- **à la personne** : « Votre demande est bien arrivée », seulement si le script est installé avec `knowmerly@gmail.com`. D'un autre compte, elle verrait votre adresse privée : rien ne part.
+- **au compte du script** : la demande, avec un bouton pour répondre.
+
+Pour les voir sans faire de demande : choisir `essayerCourriels` dans l'éditeur, puis **Exécuter**. Les deux arrivent dans votre boîte, et rien n'est enregistré.
+
+Le logo est un SVG écrit dans l'e-mail. Apple Mail l'affiche. Gmail, Outlook et Yahoo [le retirent](https://www.caniemail.com/features/html-svg/) : on y voit le nom « Merly », en texte, sur le bandeau bleu.
+
 ## Ouvrir le tableau de bord à d'autres comptes
 
 Pour l'ouvrir avec un compte Google qui n'est pas celui du script :
