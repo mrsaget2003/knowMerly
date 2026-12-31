@@ -23,7 +23,7 @@ function modele(nom, ctx) {
 }
 
 function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
-  const m = { props: {}, feuilles: {}, mails: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
+  const m = { props: {}, drive: [], demandes: [], feuilles: {}, mails: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
   const feuille = (nom) => {
     const rows = (m.feuilles[nom] = []);
     return {
@@ -51,7 +51,14 @@ function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
     CacheService: { getScriptCache: () => ({ get: (k) => m.cache[k] ?? null, put: (k, v) => (m.cache[k] = v) }) },
     LockService: { getScriptLock: () => ({ waitLock() { assert.equal(m.verrou, false, "verrou imbriqué"); m.verrou = true; }, releaseLock() { m.verrou = false; } }) },
     SpreadsheetApp: { create: () => classeur, openById: () => classeur, flush() {} },
-    ScriptApp: { getProjectTriggers: () => m.triggers, newTrigger: (f) => ({ timeBased() { return this; }, everyDays() { return this; }, atHour() { return this; }, create: () => m.triggers.push({ getHandlerFunction: () => f }) }) },
+    ScriptApp: { getProjectTriggers: () => m.triggers, newTrigger: (f) => ({ timeBased() { return this; }, everyDays() { return this; }, onMonthDay(j) { this.jour = j; return this; }, atHour() { return this; }, create: () => m.triggers.push({ getHandlerFunction: () => f }) }) },
+    UrlFetchApp: { fetch: (url, options) => { m.demandes.push({ url, options }); return { getResponseCode: () => m.site?.code ?? 200, getContentText: () => m.site?.texte ?? "" }; } },
+    // Comme Drive avec la permission drive.file : seulement les fichiers créés par le script.
+    Drive: { Files: {
+      create: (f, blob) => { const id = `f${m.drive.length + 1}`; m.drive.push({ ...plat(f), id, trashed: false, contenu: blob?.octets }); return { id }; },
+      list: ({ q }) => { const parent = /'([^']+)' in parents/.exec(q)?.[1]; const nom = /name = '([^']+)'/.exec(q)?.[1]; return { files: m.drive.filter((f) => !f.trashed && (parent ? f.parents?.includes(parent) : f.name === nom)).reverse() }; },
+      update: (f, id) => Object.assign(m.drive.find((x) => x.id === id), plat(f)),
+    } },
     MailApp: { sendEmail: (x) => { if (m.panneMail) throw new Error("quota"); m.mails.push(x); }, getRemainingDailyQuota: () => m.quota ?? 100 },
     Utilities: { base64Decode: (t) => Buffer.from(t, "base64"), newBlob: (octets, type, nom) => ({ octets, type, nom }), getUuid: () => `id-${++uuid}`, formatDate: (d, tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d) },
   });
@@ -240,7 +247,7 @@ test("installer peut être relancé", () => {
   m.poster(personne);
   m.ctx.installer();
   assert.equal(m.feuilles.Demandes.length, 2);
-  assert.equal(m.triggers.length, 1);
+  assert.equal(m.triggers.length, 2);
 });
 
 test("une valeur changée en date ou en nombre par Sheets n'empêche pas l'affichage", () => {
@@ -317,4 +324,53 @@ test("la mise en page des e-mails est dans Email.html, pas dans le script", () =
   // « <?= » protégerait aussi l'adresse mailto: à sa façon. Tout passe par html_ ou phrase, sans exception.
   for (const [, code] of modele.matchAll(/<\?!=([\s\S]*?)\?>/g)) assert.match(code.trim(), /^(html_|phrase|police|trait)\b/, code);
   assert.doesNotMatch(modele, /<\?=/);
+});
+
+const copie = (livres = [{ drive_id: "a", title: "Été" }]) => ({ code: 200, texte: JSON.stringify({ version: 1, livres, resumes: [], reglages: [] }) });
+const copies = (m) => m.drive.filter((f) => f.parents && !f.trashed);
+
+test("la sauvegarde du mois va dans un seul dossier du Drive", () => {
+  const m = monde();
+  assert.deepEqual(m.triggers.map((t) => t.getHandlerFunction()), ["nettoyer", "sauvegarder"]);
+  m.props.SAUVEGARDE_CLE = "cle-de-test";
+  m.site = copie();
+  m.ctx.sauvegarder();
+  // Le même jour, la nouvelle copie remplace la première.
+  m.ctx.sauvegarder();
+  assert.equal(m.drive.filter((f) => f.mimeType.endsWith("folder")).length, 1);
+  assert.equal(copies(m).length, 1);
+  assert.match(copies(m)[0].name, /^merly-\d{4}-\d\d-\d\d\.json$/);
+  assert.equal(copies(m)[0].contenu, m.site.texte);
+  assert.match(m.demandes[0].url, /^https:.*\/api\/sauvegarde$/);
+  assert.equal(m.demandes[0].options.headers.Authorization, "Bearer cle-de-test");
+  assert.equal(m.mails.length, 0);
+});
+
+test("seules les 12 dernières sauvegardes restent, et rien d'autre n'est touché", () => {
+  const m = monde();
+  m.props.SAUVEGARDE_CLE = "cle-de-test";
+  m.site = copie();
+  m.ctx.sauvegarder();
+  const dossier = m.drive[0].id;
+  for (let i = 1; i <= 12; i++) m.drive.push({ id: `v${i}`, name: `merly-2020-${String(i).padStart(2, "0")}-01.json`, parents: [dossier], trashed: false });
+  m.drive.push({ id: "perso", name: "mes notes.txt", parents: [dossier], trashed: false });
+  m.ctx.sauvegarder();
+  const noms = copies(m).map((f) => f.name);
+  assert.equal(noms.filter((n) => n.startsWith("merly-")).length, 12);
+  assert.ok(!noms.includes("merly-2020-01-01.json"));
+  assert.ok(noms.includes("merly-2020-12-01.json"));
+  assert.ok(noms.includes("mes notes.txt"));
+});
+
+test("une sauvegarde ratée se dit par e-mail et garde les anciennes copies", () => {
+  for (const [cle, site] of [[undefined, copie()], ["cle-de-test", { code: 401, texte: "" }], ["cle-de-test", { code: 200, texte: "<html>" }], ["cle-de-test", copie([])], ["cle-de-test", { code: 200, texte: "null" }]]) {
+    const m = monde();
+    if (cle) m.props.SAUVEGARDE_CLE = cle;
+    m.site = site;
+    assert.throws(() => m.ctx.sauvegarder());
+    assert.equal(m.mails.length, 1);
+    assert.equal(m.mails[0].to, "moi@exemple.test");
+    assert.equal(copies(m).length, 0);
+    assert.doesNotMatch(JSON.stringify([m.mails, m.logs]), /cle-de-test/);
+  }
 });

@@ -2,6 +2,7 @@
  * Merly : backend du site public. Demandes d'accès, mesure d'usage, tableau de bord.
  * Dans l'éditeur Apps Script : ce fichier, appsscript.json, et deux fichiers HTML nommés « Dashboard » et « Email ».
  * Lancer `installer` une fois, puis déployer. Après un changement : « Gérer les déploiements », « Nouvelle version ».
+ * Sauvegarde mensuelle : docs/docs/SETUP.md, partie 8.
  * Aucun texte saisi par une personne n'est écrit dans les journaux.
  */
 
@@ -22,6 +23,8 @@ const EVENEMENTS = [
 /** Ce que le graphique du tableau de bord montre jour par jour, dans cet ordre. */
 const SUIVIS = ['page', 'question', 'acces-envoye'];
 const MOIS_GARDES = 12;
+const DOSSIER = 'Merly, sauvegardes';
+const COPIES_GARDEES = 12;
 
 /** Apps Script ne donne pas l'adresse IP : les limites sont donc communes à tous les visiteurs. [nombre, secondes] */
 const LIMITES = {
@@ -318,6 +321,9 @@ function installer() {
   if (!ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'nettoyer')) {
     ScriptApp.newTrigger('nettoyer').timeBased().everyDays(1).atHour(3).create();
   }
+  if (!ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'sauvegarder')) {
+    ScriptApp.newTrigger('sauvegarder').timeBased().onMonthDay(1).atHour(4).create();
+  }
   if (Session.getEffectiveUser().getEmail() !== CONTACT) console.warn('Ce compte n’est pas ' + CONTACT + ' : les visiteurs ne recevront pas d’e-mail de confirmation.');
   console.log('Tableur : ' + classeur.getUrl());
 }
@@ -341,6 +347,66 @@ function nettoyer() {
       }
     });
   });
+}
+
+// Sauvegarde de l'application : livres, résumés, réglages. Ni personne ni message.
+
+/** Le 1er du mois. Peut aussi se lancer depuis l'éditeur. Demande la propriété SAUVEGARDE_CLE, la même que sur le site. */
+function sauvegarder() {
+  try {
+    console.log('Sauvegarde : ' + copier_());
+  } catch (err) {
+    const raison = String((err && err.message) || 'erreur inconnue').slice(0, 300);
+    const textes = ['La copie des livres et des réglages n’a pas pu se faire. Les copies précédentes sont toujours dans votre Drive.', `Raison : ${raison}`];
+    const lien = 'https://github.com/mrsaget2003/knowMerly/blob/main/docs/docs/SETUP.md#8-sauvegarde';
+    const fin = ['Une fois le problème réglé, lancez « sauvegarder » dans l’éditeur Apps Script.'];
+    envoyer_({
+      to: Session.getEffectiveUser().getEmail(),
+      name: 'Merly',
+      subject: 'La sauvegarde de Merly a échoué',
+      body: `${textes.join('\n\n')}\n\n${fin[0]}\n${lien}`,
+    }, { resume: raison, titre: 'La sauvegarde a échoué', textes, bouton: ['Ouvrir le guide', lien], fin, pied: ['Envoyé par le script de Merly, à vous seulement.'] });
+    throw err;
+  }
+}
+
+/** Range une copie dans le Drive et retire les plus vieilles. Rend son nom. */
+function copier_() {
+  const cle = PropertiesService.getScriptProperties().getProperty('SAUVEGARDE_CLE');
+  if (!cle) throw new Error('la propriété SAUVEGARDE_CLE manque dans Apps Script.');
+  const reponse = UrlFetchApp.fetch(`${SITE}/api/sauvegarde`, { headers: { Authorization: `Bearer ${cle.trim()}` }, muteHttpExceptions: true, followRedirects: false });
+  const code = reponse.getResponseCode();
+  if (code === 401) throw new Error('la clé n’est pas la même sur le site et dans Apps Script.');
+  if (code === 503) throw new Error('le site n’a pas SAUVEGARDE_CLE ou les variables du tableau de bord.');
+  if (code !== 200) throw new Error(`le site a répondu ${code}.`);
+  const texte = reponse.getContentText('UTF-8');
+  let copie = null;
+  try {
+    copie = JSON.parse(texte);
+  } catch (err) {
+    // Une page à la place des données : traitée juste après.
+  }
+  // Une copie vide pousserait dehors une bonne copie.
+  if (!copie || copie.version !== 1 || !Array.isArray(copie.livres) || !copie.livres.length) throw new Error('la réponse du site ne contient aucun livre.');
+
+  const nom = `merly-${jour_(new Date())}.json`;
+  const dossier = dossier_();
+  const { id } = Drive.Files.create({ name: nom, mimeType: 'application/json', parents: [dossier] }, Utilities.newBlob(texte, 'application/json', nom), { fields: 'id' });
+  const autres = Drive.Files.list({ q: `'${dossier}' in parents and trashed = false`, pageSize: 100, fields: 'files(id, name)' }).files
+    .filter((f) => f.id !== id && /^merly-\d{4}-\d\d-\d\d\.json$/.test(f.name))
+    .sort((a, b) => (a.name < b.name ? 1 : -1));
+  const memeJour = autres.filter((f) => f.name === nom);
+  const tropVieilles = autres.filter((f) => f.name !== nom).slice(COPIES_GARDEES - 1);
+  // À la corbeille, où Drive les garde encore 30 jours.
+  [...memeJour, ...tropVieilles].forEach((f) => Drive.Files.update({ trashed: true }, f.id));
+  return nom;
+}
+
+/** La permission drive.file ne montre au script que ses propres fichiers : un autre dossier du même nom reste invisible. */
+function dossier_() {
+  const type = 'application/vnd.google-apps.folder';
+  const [connu] = Drive.Files.list({ q: `name = '${DOSSIER}' and mimeType = '${type}' and trashed = false`, fields: 'files(id)' }).files;
+  return (connu || Drive.Files.create({ name: DOSSIER, mimeType: type }, null, { fields: 'id' })).id;
 }
 
 // Outils

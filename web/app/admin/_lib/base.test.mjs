@@ -6,6 +6,7 @@ import { getMigrations } from "better-auth/db/migration";
 import pg from "pg";
 import { creerAuth, definirMotDePasse } from "./auth.ts";
 import * as requetes from "./requetes.ts";
+import { repondre, restaurer, sauvegarder } from "./sauvegarde.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 const nom = `merly_web_${process.pid}`;
@@ -120,4 +121,51 @@ test("une synchronisation demandée reste en cours jusqu'à la réponse du serve
 test("une valeur nulle retire le réglage, le serveur reprend la sienne", options, async () => {
   await requetes.enregistrer(pool, { paused: true, daily_tokens: null });
   assert.deepEqual((await requetes.reglages(pool)).valeurs, { paused: true });
+});
+
+test("la sauvegarde ne contient que les livres, les résumés et les réglages", options, async () => {
+  await pool.query("insert into users (chat_id) values ('50912345678@c.us') on conflict do nothing");
+  await pool.query("insert into messages (chat_id, role, content) values ('50912345678@c.us', 'user', 'un secret')");
+  await pool.query("insert into summaries (drive_id, content) values ('w', 'Un résumé « à » garder')");
+  await pool.query("insert into settings (key, value) values ('status', '{\"waha\":\"WORKING\"}'), ('sync', 'true') on conflict (key) do nothing");
+  const copie = await sauvegarder(pool);
+  assert.deepEqual(Object.keys(copie), ["version", "le", "livres", "resumes", "reglages"]);
+  assert.deepEqual(copie.livres.map((l) => l.drive_id), ["a", "w"]);
+  assert.equal(copie.resumes[0].content, "Un résumé « à » garder");
+  assert.deepEqual(copie.reglages.map((r) => r.key), ["paused"]);
+  assert.doesNotMatch(JSON.stringify(copie), /509|secret|WORKING/);
+});
+
+test("une sauvegarde relue remet ce qui manque, sans rien écraser", options, async () => {
+  const copie = JSON.parse(JSON.stringify(await sauvegarder(pool)));
+  await pool.query("delete from books where drive_id = 'w'");
+  await pool.query("update books set title = 'Plus récent' where drive_id = 'a'");
+  await pool.query("delete from settings where key = 'paused'");
+  assert.deepEqual(await restaurer(pool, copie), { livres: 1, resumes: 1, reglages: 1 });
+  const apres = await sauvegarder(pool);
+  assert.deepEqual(apres.livres.map((l) => l.title), ["Plus récent", "W"]);
+  assert.deepEqual([apres.livres[1], apres.resumes], [copie.livres[1], copie.resumes]);
+  assert.deepEqual(await restaurer(pool, copie), { livres: 0, resumes: 0, reglages: 0 });
+});
+
+test("un fichier abîmé ne change rien", options, async () => {
+  const avant = await sauvegarder(pool);
+  await assert.rejects(restaurer(pool, { version: 2 }), /sauvegarde de Merly/);
+  await assert.rejects(restaurer(pool, null), /sauvegarde de Merly/);
+  await assert.rejects(restaurer(pool, { ...avant, livres: [{ drive_id: "n", title: "N", mime: "m" }], resumes: [{ drive_id: "absent", scope: "livre", content: "x" }] }));
+  assert.deepEqual((await sauvegarder(pool)).livres, avant.livres);
+});
+
+test("la sauvegarde demande la bonne clé", options, async () => {
+  const cle = "k".repeat(40);
+  const demander = (entete, attendue = cle, base = pool) => repondre(new Request("http://site.test/api/sauvegarde", { headers: entete ? { authorization: entete } : {} }), attendue, base);
+  for (const entete of [undefined, "", cle, "Bearer ", "Bearer x", `Bearer ${cle}x`]) assert.equal((await demander(entete)).status, 401, String(entete));
+  // Une clé absente ou trop courte ferme la porte, même à qui la devine.
+  assert.equal((await demander("Bearer ", "")).status, 503);
+  assert.equal((await demander("Bearer court", "court")).status, 503);
+  assert.equal((await demander(`Bearer ${cle}`, cle, null)).status, 503);
+  const r = await demander(`Bearer ${cle}`, ` ${cle} `);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("cache-control"), /no-store/);
+  assert.equal((await r.json()).livres.length, 2);
 });

@@ -153,10 +153,31 @@ Tant que ALLOWED_CHAT_IDS est vide, Merly ne répond à personne.
 | Le QR est refusé | il a expiré : le rouvrir |
 
 ## 7. Tableau de bord
-Sur Vercel : importer le dépôt, Root Directory = web, ajouter les variables de [DASHBOARD.md](DASHBOARD.md). Pour DATABASE_URL, prendre l'adresse « Transaction pooler » de Supabase : l'adresse directe demande l'IPv6. Créer ensuite le compte avec `npm run admin`.
+Le site est sur Netlify : ajouter dans ses variables celles de [DASHBOARD.md](DASHBOARD.md), puis relancer un déploiement. Pour DATABASE_URL, prendre l'adresse « Transaction pooler » de Supabase : l'adresse directe demande l'IPv6. Créer ensuite le compte avec `npm run admin`. Sur Vercel, c'est pareil, avec Root Directory = web.
+
+## 8. Sauvegarde
+Le 1er de chaque mois, une copie des livres, des résumés et des réglages va dans le Drive du compte qui a installé Apps Script. Il faut d'abord le tableau de bord (étape 7).
+
+1. Inventer une clé : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+2. Netlify → variables du site : SAUVEGARDE_CLE = cette clé. Relancer un déploiement.
+3. Apps Script → **Paramètres du projet → Propriétés du script** : SAUVEGARDE_CLE = la même clé. Cocher aussi « Afficher le fichier manifeste appsscript.json ».
+4. Dans l'éditeur, remplacer `Code.gs` et `appsscript.json` par ceux de [`backend/appscript/`](../../backend/appscript/), puis enregistrer.
+5. Lancer `installer` et accepter les deux nouvelles permissions : contacter le site, et gérer dans Drive les fichiers créés par ce script. Il ne voit pas le reste du Drive.
+6. Lancer `sauvegarder`. Un dossier « Merly, sauvegardes » apparaît dans Drive, avec un fichier du jour.
+7. Publier une **nouvelle version** du déploiement, seulement après l'étape 5.
+
+Les 12 dernières copies restent. Si une copie échoue, un e-mail dit pourquoi. Pour arrêter : supprimer le déclencheur `sauvegarder`.
+
+**Restaurer.** Télécharger la copie voulue, mettre DATABASE_URL dans `web/.env.local`, puis dans `web/` :
+```
+npm run restaurer -- "C:\chemin\merly-2027-01-01.json"
+```
+La commande ajoute ce qui manque et n'écrase rien. Sur une base neuve, démarrer d'abord le serveur une fois : il crée les tables.
+
+Les conversations, souvenirs, tâches et rappels ne sont **pas** dans la copie : ils sont privés, et `/effacer` doit vraiment tout effacer.
 
 ## Coût
 Pour un an, prévoir le plan Hobby Railway (environ 5 $ par mois, plus si l'usage dépasse le crédit inclus) et la SIM. Fixer une limite sur railway.com/workspace/usage. Attention : à la « Hard limit », Railway arrête tout, donc Merly aussi. Mettre une alerte par e-mail plus basse.
 
 ## Entretien
-Chaque mois : exporter la base, vérifier le quota et la session WhatsApp, mettre WAHA à jour après test.
+Chaque mois : vérifier que la sauvegarde est arrivée dans Drive, le quota et la session WhatsApp, mettre WAHA à jour après test.

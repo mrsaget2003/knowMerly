@@ -42,4 +42,6 @@ DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ADMIN_EMAILS : voir [`web/.en
 Relancer la commande change le mot de passe et ferme les sessions ouvertes. Il n'y a pas d'e-mail « mot de passe oublié ».
 
 ## Apps Script
-Sauvegarde mensuelle vers un Drive privé (livres et réglages ; pas les messages). Jamais le webhook WhatsApp.
+Sauvegarde mensuelle vers un Drive privé : livres, résumés et réglages. Ni personne, ni message, ni souvenir, ni tâche : une copie hors de la base ne s'effacerait pas avec /effacer. Jamais le webhook WhatsApp.
+
+Le 1er du mois, `sauvegarder` lit `/api/sauvegarde` sur le site, avec la clé SAUVEGARDE_CLE, et range un fichier dans le dossier « Merly, sauvegardes ». Il garde les 12 derniers. En cas d'échec, il écrit à l'administrateur. Installation et restauration : [SETUP.md](SETUP.md#8-sauvegarde).
