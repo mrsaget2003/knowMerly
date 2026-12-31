@@ -1,3 +1,4 @@
+mod agenda;
 mod aide;
 mod config;
 mod conversation;
@@ -9,6 +10,7 @@ mod library;
 mod llm;
 mod memory;
 mod safety;
+mod scheduler;
 mod text;
 mod waha;
 mod webhook;
@@ -49,6 +51,8 @@ struct AppState {
     allowed_chat_ids: Arc<[String]>,
     /// L'attente après le dernier message, avant de répondre.
     debounce: Duration,
+    /// Le fuseau des rappels, comme « America/Port-au-Prince ».
+    timezone: Arc<str>,
     /// Une par personne autorisée.
     turns: Turns,
 }
@@ -89,6 +93,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         admin_chat_id: config.admin_chat_id.map(Into::into),
         waha: Waha::new(config.waha)?,
         debounce: config.debounce,
+        timezone: config.timezone.into(),
         aide: Arc::new(Aide::load()?),
         gemini: Arc::new(Gemini::new(config.gemini)?),
         hmac_key: config.waha_hmac_key.into(),
@@ -131,6 +136,7 @@ impl AppState {
             wikisource: None,
             admin_chat_id: None,
             debounce: Duration::from_millis(400),
+            timezone: "America/Port-au-Prince".into(),
             hmac_key: "my-secret-key".into(),
             turns: turns(&allowed),
             allowed_chat_ids: allowed.into(),
@@ -138,14 +144,14 @@ impl AppState {
     }
 }
 
-/// Les tables d'abord, puis ce qui tourne sans fin : la mémoire et les livres.
+/// Les tables d'abord, puis ce qui tourne sans fin : les rappels, la mémoire et les livres.
 async fn prepare(state: AppState) {
     migrate_until_ready(state.pool.clone()).await;
-    tokio::spawn(memory::keep(
-        state.pool.clone(),
-        state.gemini,
-        state.allowed_chat_ids,
-    ));
+    if let Err(error) = db::calendar(&state.pool, &state.timezone).await {
+        tracing::error!(%error, "TIMEZONE est peut-être inconnu : Merly ne pourra pas répondre");
+    }
+    tokio::spawn(scheduler::keep(state.clone()));
+    tokio::spawn(memory::keep(state.clone()));
     if let Some(library) = state.library {
         library.keep_in_sync(state.pool).await;
     }

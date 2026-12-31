@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::{
-    AppState,
+    AppState, agenda,
     db::{self, Book},
     drive::{Drive, DriveError, File},
     epub,
@@ -134,6 +134,8 @@ pub struct Shelf<'a> {
     pub chat_id: &'a str,
     /// Titres des livres envoyés pendant cette réponse.
     pub sent: Vec<String>,
+    /// Confirmations des tâches et des rappels, à dire même si Gemini tombe en panne.
+    pub done: Vec<String>,
     /// Téléchargements et lectures annoncés pendant cette réponse.
     announced: usize,
 }
@@ -144,6 +146,7 @@ impl<'a> Shelf<'a> {
             state,
             chat_id,
             sent: Vec::new(),
+            done: Vec::new(),
             announced: 0,
         }
     }
@@ -201,6 +204,7 @@ impl Tools for Shelf<'_> {
             "query",
             "Quelques mots simples, avec des synonymes : « chien animal ».",
         ));
+        tools.extend(agenda::declarations());
         tools
     }
 
@@ -218,7 +222,17 @@ impl Tools for Shelf<'_> {
                     tracing::error!(%error, "souvenirs illisibles");
                     "souvenirs indisponibles pour le moment".into()
                 }),
-            _ => Err("outil inconnu".into()),
+            _ => {
+                let state = self.state;
+                let result =
+                    agenda::call(&state.pool, &state.timezone, self.chat_id, name, arguments).await;
+                if let Ok(Some(text)) = result.as_ref().map(|done| done["confirmation"].as_str())
+                    && !self.done.iter().any(|done| done == text)
+                {
+                    self.done.push(text.into());
+                }
+                result
+            }
         };
         result.unwrap_or_else(|error| json!({ "erreur": error }))
     }

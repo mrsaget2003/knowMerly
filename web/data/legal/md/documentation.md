@@ -39,6 +39,10 @@ Si le livre n’y est pas, elle le cherche sur Wikisource, un site légal et gra
 
 « Rappelez-moi d’appeler ma mère demain à 18 h. » Elle confirme le jour et l’heure avant de créer le rappel. L’heure est celle d’Haïti.
 
+« Ajoutez payer l’eau à mes tâches », puis « J’ai payé l’eau » quand c’est fait.
+
+« Dites-moi bonjour chaque matin à 7 h » : elle vous écrit à cette heure, avec vos tâches. Ce bonjour est arrêté tant que vous ne le demandez pas, et s’arrête dès que vous le dites.
+
 ### Sourire
 
 Une blague, une devinette, une action ou vérité en douceur.

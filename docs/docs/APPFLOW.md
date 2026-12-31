@@ -29,7 +29,13 @@ La réponse change à chaque fois. Si la personne a ajouté un proche, elle reç
 Chaque soir à 22 h → faits durables retenus. « /memoire » → la liste numérotée. « /oublier 3 » → « C'est oublié : … ». Sans numéro connu, Merly montre la liste et ne retire rien.
 
 ## Rappel
-Demande → date confirmée → enregistré → message à l'heure.
+Demande → Merly redit le jour, la date et l'heure → oui → enregistré → message à l'heure. S'il manque l'heure, elle la demande. « Quels sont mes rappels ? », « annule le deuxième ».
+
+## Tâche
+« Ajoute payer l'eau à mes tâches » → ajoutée. « J'ai payé l'eau » → cochée.
+
+## Bonjour quotidien
+« Dites-moi bonjour à 7 h » → chaque jour, avec les tâches à faire. « Arrêtez le bonjour » → arrêté. Désactivé par défaut.
 
 ## Livre
 1. « As-tu un livre sur la confiance en soi ? » → search_books → liste numérotée.
@@ -47,4 +53,5 @@ Aucun résultat : le dire, proposer une autre recherche, ne pas inventer de titr
 | Livre illisible ou trop long | « Je n'ai pas réussi à lire ce livre : il est peut-être abîmé, protégé ou trop long. » |
 | Drive indisponible | « Je n'arrive pas à ouvrir la bibliothèque pour le moment. » |
 | Panne pendant une réponse | « J'ai un souci technique. Réessayez dans un moment. En cas de danger, appelez un service d'urgence. » |
+| Rappel en retard | « Petit rappel, avec du retard de ma part : … C'était prévu … » |
 | Audio ou image | « Pour l'instant, je ne lis que les messages écrits. » |

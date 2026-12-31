@@ -7,6 +7,7 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 const DEFAULT_PORT: u16 = 8080;
 const DEFAULT_MAX_FILE_MB: u32 = 40;
 const DEFAULT_DEBOUNCE_SECONDS: u32 = 6;
+const DEFAULT_TIMEZONE: &str = "America/Port-au-Prince";
 const GEMINI_URL: &str = "https://generativelanguage.googleapis.com";
 
 /// Pas de `Debug` dérivé : ces valeurs contiennent des secrets.
@@ -23,6 +24,7 @@ pub struct Config {
     pub wikisource_contact: Option<String>,
     /// Le silence à attendre avant de répondre à des messages rapprochés.
     pub debounce: Duration,
+    pub timezone: String,
     /// Peut lancer /sync.
     pub admin_chat_id: Option<String>,
     /// Vide : personne ne reçoit de réponse.
@@ -124,6 +126,8 @@ impl Config {
             drive,
             max_file_bytes,
             debounce: Duration::from_secs(debounce.into()),
+            timezone: get("TIMEZONE")
+                .map_or_else(|| DEFAULT_TIMEZONE.into(), |zone| zone.trim().into()),
             wikisource_contact: get("WIKISOURCE_CONTACT").map(|value| value.trim().into()),
             admin_chat_id: get("ADMIN_CHAT_ID").map(|id| id.trim().into()),
             allowed_chat_ids: list(&get("ALLOWED_CHAT_IDS").unwrap_or_default()).collect(),

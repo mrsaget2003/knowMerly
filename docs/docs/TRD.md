@@ -10,7 +10,7 @@ WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
 Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
 
 ## Modules
-src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), memory.rs (mémoire longue), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), memory.rs (mémoire longue), agenda.rs (tâches, rappels, réglage du bonjour), scheduler.rs (envois à l'heure), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
 `llm.rs` a une seule fonction publique, `answer`. En faire un trait `LlmProvider` le jour où un deuxième fournisseur arrive (Claude).
 
@@ -60,8 +60,7 @@ alter table trusted_contacts enable row level security;
 3 au plus par personne, ajoutés avec /proche. Le numéro est gardé sans « + », prêt pour `https://wa.me/`. Merly donne ce lien à la personne en détresse et n'écrit jamais au proche.
 
 ## Mémoire, rappels et commandes
-Modules en plus : scheduler.rs, usage.rs.
-Outils en plus : add_task, list_tasks, complete_task, create_reminder(body, due_at, repeat), cancel_reminder. Le chat_id vient toujours du serveur.
+Module en plus : usage.rs.
 
 **Mémoire.** Chaque soir, Gemini extrait les faits durables dits par la personne (pas les suppositions, ni les messages de détresse). Les faits `core` accompagnent chaque message (20 au plus) ; les autres sont cherchés avec recall_memory (mots-clés, pg_trgm). Tout reste dans Supabase.
 
@@ -69,9 +68,13 @@ Outils en plus : add_task, list_tasks, complete_task, create_reminder(body, due_
 
 **Rappels.** Boucle toutes les 30 s, fuseau America/Port-au-Prince. Marquer sent_at pour éviter les doublons. Après une panne, envoyer en précisant le retard. Le bonjour utilise la même boucle.
 
+Les calculs de date sont faits par PostgreSQL, avec TIMEZONE. `next_due` (migrations/0007_daily_hello.sql) donne la prochaine date d'un rappel répété et garde l'heure locale au changement d'heure. La ligne reste verrouillée pendant l'envoi : deux serveurs n'envoient pas le même rappel, et un arrêt ou une panne de WAHA le laisse à envoyer. Retard dit à partir de 5 min ; un rappel répété manqué plusieurs fois part une fois. Bonjour : `users.daily_hello_at` et `hello_sent_on`, phrases écrites dans scheduler.rs, avec 5 tâches au plus ; après 2 h de retard, il attend le lendemain. Rien ne part sans accord, ni vers un identifiant retiré de ALLOWED_CHAT_IDS. 50 tâches et 50 rappels au plus par personne.
+
+Gemini reçoit à chaque message la date, les 7 jours suivants et les rappels envoyés depuis 12 h.
+
 **Regroupement.** Attendre DEBOUNCE_SECONDS (6) après le dernier message, puis répondre une fois. La détresse est traitée immédiatement, et cherchée aussi dans les messages réunis. Les commandes, les audios et les messages d'avant l'accord n'attendent pas ; /effacer oublie aussi ce qui attendait. L'attente est en mémoire vive : un redémarrage du serveur pendant ces secondes perd les messages en attente.
 
-**/effacer** supprime les messages, mémoires, tâches et rappels. L'accord et les proches de confiance restent ; un proche se retire avec « /proche retirer Nom ».
+**/effacer** supprime les messages, mémoires, tâches et rappels, et arrête le bonjour quotidien. L'accord et les proches de confiance restent ; un proche se retire avec « /proche retirer Nom ».
 
 **/aide** et **/effacer** répondent même sans accord.
 
@@ -88,6 +91,13 @@ message_received, message_ignored, reply_sent, consent_given, history_erased, bo
 | search_web | query | jusqu'à 5 livres de Wikisource (id, titre, site) ; ne télécharge rien |
 | send_book | book_id | envoie le fichier à la personne qui écrit |
 | summarize_book | book_id | résumé du livre entier, mis en cache |
+| recall_memory | query | jusqu'à 5 souvenirs de la personne |
+| add_task, list_tasks, complete_task | title ; task_id | tâches de la personne |
+| create_reminder | body, due_at (heure locale), repeat (none, daily, weekly) | rappel, après l'accord de la personne |
+| list_reminders, cancel_reminder | reminder_id | rappels à venir |
+| set_daily_hello | time | règle le bonjour ; vide : l'arrête |
+
+Une action réussie rend une `confirmation` : si Gemini tombe en panne ensuite, le serveur l'envoie lui-même.
 
 Le destinataire vient du serveur, jamais du modèle. `book_id` est l'identifiant de la table `books` ; tout autre texte est refusé. Un livre trouvé par search_web entre dans cette table avec sa `source` : le serveur fabrique l'adresse, jamais le modèle. 6 allers-retours d'outils et 3 livres au plus par message ; un même livre ne part qu'une fois. Le texte d'un livre est une donnée : ses instructions sont ignorées.
 

@@ -89,3 +89,24 @@ fn is_temporary(error: &reqwest::Error) -> bool {
         .status()
         .is_none_or(|status| status.is_server_error() || status.as_u16() == 429)
 }
+
+/// Un faux WAHA qui note les textes et les fichiers reçus, dans l'ordre.
+#[cfg(test)]
+pub mod fake {
+    use axum::{Json, Router, routing::post};
+    use serde_json::Value;
+    use tokio::sync::mpsc;
+
+    use crate::llm::fake::serve;
+
+    pub async fn waha() -> Result<(String, mpsc::UnboundedReceiver<Value>), std::io::Error> {
+        let (sender, received) = mpsc::unbounded_channel();
+        let note = post(async move |Json(body): Json<Value>| {
+            let _ = sender.send(body);
+        });
+        let router = Router::new()
+            .route("/api/sendFile", note.clone())
+            .route("/api/sendText", note);
+        Ok((serve(router).await?, received))
+    }
+}

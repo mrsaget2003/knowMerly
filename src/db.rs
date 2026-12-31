@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use sqlx::{PgPool, migrate::MigrateError};
+use sqlx::{PgConnection, PgPool, migrate::MigrateError};
 
 /// Applique les migrations manquantes. Elles sont incluses dans le programme.
 pub async fn migrate(pool: &PgPool) -> Result<(), MigrateError> {
@@ -60,7 +60,7 @@ pub async fn give_consent(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Erro
 /// Effacer et retenir passent l'un après l'autre : un souvenir effacé ne revient pas.
 const LOCK_USER: &str = "select 1 from users where chat_id = $1 for update";
 
-/// Messages, souvenirs, tâches et rappels, tous ou aucun.
+/// Messages, souvenirs, tâches, rappels et bonjour quotidien, tous ou aucun.
 pub async fn erase_history(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Error> {
     let mut transaction = pool.begin().await?;
     for query in [
@@ -69,6 +69,7 @@ pub async fn erase_history(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Err
         "delete from memories where chat_id = $1",
         "delete from tasks where chat_id = $1",
         "delete from reminders where chat_id = $1",
+        "update users set daily_hello_at = null where chat_id = $1",
     ] {
         sqlx::query(query)
             .bind(chat_id)
@@ -231,6 +232,248 @@ pub async fn save_memories(
             .await?;
     }
     transaction.commit().await
+}
+
+/// Les tâches à faire, de la plus ancienne à la plus récente.
+pub async fn tasks(pool: &PgPool, chat_id: &str) -> Result<Vec<(i64, String)>, sqlx::Error> {
+    sqlx::query_as("select id, title from tasks where chat_id = $1 and done_at is null order by id")
+        .bind(chat_id)
+        .fetch_all(pool)
+        .await
+}
+
+pub async fn add_task(pool: &PgPool, chat_id: &str, title: &str) -> Result<(), sqlx::Error> {
+    sqlx::query("insert into tasks (chat_id, title) values ($1, $2)")
+        .bind(chat_id)
+        .bind(title)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn complete_task(
+    pool: &PgPool,
+    chat_id: &str,
+    id: i64,
+) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "update tasks set done_at = now()
+         where chat_id = $1 and id = $2 and done_at is null returning title",
+    )
+    .bind(chat_id)
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
+/// Une date sous la forme « ID DD MM YYYY HH24 MI », que `agenda::spoken` met en français.
+#[derive(sqlx::FromRow)]
+pub struct Reminder {
+    pub id: i64,
+    pub body: String,
+    pub due: String,
+    pub repeat: Option<String>,
+}
+
+/// Les rappels à venir, du plus proche au plus lointain.
+pub async fn reminders(
+    pool: &PgPool,
+    chat_id: &str,
+    zone: &str,
+) -> Result<Vec<Reminder>, sqlx::Error> {
+    sqlx::query_as(
+        "select id, body, to_char(due_at at time zone $2, 'ID DD MM YYYY HH24 MI') as due, repeat
+         from reminders where chat_id = $1 and (sent_at is null or repeat is not null)
+         order by due_at, id",
+    )
+    .bind(chat_id)
+    .bind(zone)
+    .fetch_all(pool)
+    .await
+}
+
+#[derive(sqlx::FromRow)]
+pub struct Due {
+    pub spoken: String,
+    pub past: bool,
+    pub far: bool,
+}
+
+/// `due_at` : « 2026-12-31T18:00 », à l'heure de `zone`.
+pub async fn check_due(pool: &PgPool, due_at: &str, zone: &str) -> Result<Due, sqlx::Error> {
+    sqlx::query_as(
+        "select to_char(due_at at time zone $2, 'ID DD MM YYYY HH24 MI') as spoken,
+           due_at <= now() as past, due_at > now() + interval '2 years' as far
+         from (select $1::text::timestamp at time zone $2 as due_at) as wanted",
+    )
+    .bind(due_at)
+    .bind(zone)
+    .fetch_one(pool)
+    .await
+}
+
+pub async fn add_reminder(
+    pool: &PgPool,
+    chat_id: &str,
+    body: &str,
+    due_at: &str,
+    repeat: Option<&str>,
+    zone: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "insert into reminders (chat_id, body, due_at, repeat)
+         values ($1, $2, $3::text::timestamp at time zone $5, $4)",
+    )
+    .bind(chat_id)
+    .bind(body)
+    .bind(due_at)
+    .bind(repeat)
+    .bind(zone)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub async fn cancel_reminder(
+    pool: &PgPool,
+    chat_id: &str,
+    id: i64,
+) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "delete from reminders
+         where chat_id = $1 and id = $2 and (sent_at is null or repeat is not null) returning body",
+    )
+    .bind(chat_id)
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
+/// Ceux des 12 dernières heures : la personne y répond peut-être.
+pub async fn sent_reminders(pool: &PgPool, chat_id: &str) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "select body from reminders
+         where chat_id = $1 and sent_at > now() - interval '12 hours' order by sent_at",
+    )
+    .bind(chat_id)
+    .fetch_all(pool)
+    .await
+}
+
+/// Aujourd'hui et les 7 jours suivants : la date pour `agenda::spoken`, puis « 2026-12-31 ».
+pub async fn calendar(pool: &PgPool, zone: &str) -> Result<Vec<(String, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "select to_char(day, 'ID DD MM YYYY HH24 MI'), to_char(day, 'YYYY-MM-DD')
+         from generate_series(0, 7) as n, lateral (select now() at time zone $1 + make_interval(days => n) as day) as days
+         order by n",
+    )
+    .bind(zone)
+    .fetch_all(pool)
+    .await
+}
+
+/// `time` : « 07:30 ». Si l'heure est passée, le premier bonjour part demain.
+pub async fn set_daily_hello(
+    pool: &PgPool,
+    chat_id: &str,
+    time: Option<&str>,
+    zone: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "update users set daily_hello_at = $2::text::time,
+           hello_sent_on = case when local::time >= $2::text::time then local::date end
+         from (select now() at time zone $3 as local) as clock
+         where chat_id = $1",
+    )
+    .bind(chat_id)
+    .bind(time)
+    .bind(zone)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Seulement pour les personnes autorisées et d'accord.
+pub async fn due_reminders(pool: &PgPool, chat_ids: &[String]) -> Result<Vec<i64>, sqlx::Error> {
+    sqlx::query_scalar(
+        "select id from reminders join users using (chat_id)
+         where chat_id = any($1) and consented_at is not null
+           and due_at <= now() and (sent_at is null or repeat is not null)
+         order by due_at, id",
+    )
+    .bind(chat_ids)
+    .fetch_all(pool)
+    .await
+}
+
+#[derive(sqlx::FromRow)]
+pub struct DueReminder {
+    pub chat_id: String,
+    pub body: String,
+    pub due: String,
+    pub late_minutes: i32,
+}
+
+/// Marque un rappel comme envoyé, ou le reporte à sa prochaine date s'il se répète.
+/// À valider une fois le message parti. `None` : un autre serveur s'en occupe.
+pub async fn take_reminder(
+    connection: &mut PgConnection,
+    id: i64,
+    zone: &str,
+) -> Result<Option<DueReminder>, sqlx::Error> {
+    sqlx::query_as(
+        "with due as (
+           select id, due_at from reminders
+           where id = $1 and due_at <= now() and (sent_at is null or repeat is not null)
+           for update skip locked
+         )
+         update reminders set sent_at = now(),
+           due_at = public.next_due(due.due_at, repeat, $2, now())
+         from due where reminders.id = due.id
+         returning chat_id, body, to_char(due.due_at at time zone $2, 'ID DD MM YYYY HH24 MI') as due,
+           (extract(epoch from now() - due.due_at) / 60)::int4 as late_minutes",
+    )
+    .bind(id)
+    .bind(zone)
+    .fetch_optional(connection)
+    .await
+}
+
+/// Ceux dont l'heure est passée depuis moins de 2 heures, une fois par jour.
+pub async fn due_hellos(
+    pool: &PgPool,
+    chat_ids: &[String],
+    zone: &str,
+) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "select chat_id from users, (select now() at time zone $2 as local) as clock
+         where chat_id = any($1) and consented_at is not null
+           and hello_sent_on is distinct from local::date
+           and local >= local::date + daily_hello_at
+           and local < local::date + daily_hello_at + interval '2 hours'",
+    )
+    .bind(chat_ids)
+    .bind(zone)
+    .fetch_all(pool)
+    .await
+}
+
+/// Note le bonjour du jour et rend le rang de ce jour dans l'année. À valider une fois parti.
+pub async fn take_hello(
+    connection: &mut PgConnection,
+    chat_id: &str,
+    zone: &str,
+) -> Result<Option<i32>, sqlx::Error> {
+    sqlx::query_scalar(
+        "update users set hello_sent_on = (now() at time zone $2)::date
+         where chat_id = $1 and daily_hello_at is not null
+           and hello_sent_on is distinct from (now() at time zone $2)::date
+         returning extract(doy from hello_sent_on)::int4",
+    )
+    .bind(chat_id)
+    .bind(zone)
+    .fetch_optional(connection)
+    .await
 }
 
 #[derive(Debug, Default, PartialEq, sqlx::FromRow)]
