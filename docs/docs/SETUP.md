@@ -9,6 +9,11 @@ Les variables et l'endroit où les trouver sont dans [`.env.example`](../../.env
 1. New project, région proche des utilisateurs, noter le mot de passe.
 2. Connect → **Session pooler** → copier l'URL dans DATABASE_URL.
 3. Rien à faire pour les tables : le serveur applique `migrations/` à chaque démarrage.
+
+**Les migrations.** Ne pas les coller dans l'éditeur SQL de Supabase et ne pas lancer `supabase db push`. Le serveur les contient, applique celles qui manquent et note chacune dans la table `_sqlx_migrations`. Appliquées à la main, elles n'y seraient pas notées : le serveur les relancerait et resterait bloqué sur « already exists ».
+- Voir où en est la base, dans SQL Editor : `select version, description, success from _sqlx_migrations order by version;`
+- Changer une table : ajouter un fichier `0009_nom.sql`. Ne jamais modifier un fichier déjà appliqué, même un commentaire : le serveur le refuserait.
+
 Un projet gratuit inactif 7 jours peut être mis en pause : le rouvrir dans le tableau de bord.
 
 ## 2. Gemini
@@ -61,12 +66,21 @@ docker run -it --rm -p 3000:3000 -e WAHA_API_KEY=VOTRE_CLE -e WAHA_DASHBOARD_USE
 Ouvrir http://localhost:3000/dashboard, démarrer la session `default`, scanner le QR avec le numéro de Merly. Sans Docker, passer à l'étape 5 : Railway lance la même image.
 
 ## 5. Railway
-Deux services dans un même projet. Leurs noms comptent : ils servent d'adresse. Pas de `railway.toml` : Railway cesse de le lire le 1er janvier 2027. Le [`Dockerfile`](../../Dockerfile) suffit, le reste se règle dans l'interface.
+Compter une heure la première fois. Il faut l'ordinateur et le téléphone qui a le WhatsApp **de Merly**. Le code doit être sur GitHub : Railway le prend là.
 
-### Service `waha`
-1. **+ New → Docker Image** : `devlikeapro/waha:gows-2026.11.1`. Le renommer `waha`.
-2. Clic droit sur le service → **Attach Volume**, chemin `/app/.sessions`. Sans lui, il faut rescanner le QR à chaque redémarrage.
-3. **Variables → RAW Editor** :
+Merly occupe deux services dans un même projet : `waha`, son téléphone, et `merly-api`, son cerveau. Pas de `railway.toml` : Railway cesse de le lire le 1er janvier 2027. Le [`Dockerfile`](../../Dockerfile) suffit.
+
+> Railway garde les changements en attente. Rien ne s'applique avant un clic sur **Deploy**, dans le bandeau en haut.
+
+### A. Créer le projet
+1. https://railway.com → **Login** → GitHub.
+2. L'essai donne 5 $ pour 30 jours. Si le compte est en « Limited Trial », Internet y est limité : faire la vérification sur https://railway.com/verify, ou prendre le plan Hobby.
+3. **New Project → Empty project**.
+
+### B. Le téléphone : `waha`
+1. **New → Docker Image** : `devlikeapro/waha:gows-2026.11.1`.
+2. Cliquer sur la carte → **Settings** → la renommer `waha`. Ce nom sert d'adresse : `waha.railway.internal`.
+3. **Variables → RAW Editor**, coller puis remplir les trois valeurs vides :
    ```
    WAHA_API_KEY=
    WAHA_DASHBOARD_USERNAME=admin
@@ -83,43 +97,60 @@ Deux services dans un même projet. Leurs noms comptent : ils servent d'adresse.
    WAHA_SESSION_CONFIG_IGNORE_CHANNELS=true
    WAHA_SESSION_CONFIG_IGNORE_BROADCAST=true
    ```
-   Remplir les trois valeurs vides avec trois clés inventées, différentes. Les quatre `IGNORE` et `DOWNLOAD_MEDIA` évitent de recevoir ce que Merly ne lit pas.
+   - WAHA_API_KEY : la même que dans `.env`.
+   - WHATSAPP_HOOK_HMAC_KEY : la valeur de WAHA_WEBHOOK_HMAC_KEY dans `.env`.
+   - WAHA_DASHBOARD_PASSWORD : un mot de passe inventé, différent des deux clés.
+4. Clic droit sur la carte → **Attach Volume**, chemin `/app/.sessions`. Sans lui, il faut rescanner le QR à chaque redémarrage.
+5. **Deploy**, et attendre que la carte soit verte.
 
-### Service `merly-api`
-1. **+ New → GitHub Repo** → `knowMerly`. Le renommer `merly-api`. Railway trouve le `Dockerfile` seul.
-2. **Variables → RAW Editor** : coller les lignes de `.env`, puis remplacer celles-ci :
+### C. Le cerveau : `merly-api`
+1. **New → GitHub Repo** → `knowMerly`. La première fois, autoriser Railway sur ce dépôt seulement.
+2. **Settings** → la renommer `merly-api`.
+3. **Variables → RAW Editor** : coller les lignes de `.env`, puis changer ou ajouter celles-ci :
    ```
    PORT=8080
    WAHA_BASE_URL=http://waha.railway.internal:3000
-   WAHA_API_KEY=${{waha.WAHA_API_KEY}}
-   WAHA_WEBHOOK_HMAC_KEY=${{waha.WHATSAPP_HOOK_HMAC_KEY}}
    RAILWAY_DEPLOYMENT_DRAINING_SECONDS=60
    ```
-   La dernière laisse 60 s au serveur pour finir ses réponses avant une mise à jour.
-3. **Settings** :
-   - Healthcheck Path : `/health`
-   - Watch Paths, une par ligne, pour ne pas redémarrer Merly quand seul le site change :
-     ```
-     /src/**
-     /migrations/**
-     /data/**
-     /docs/docs/PERSONNALITY.md
-     /Cargo.toml
-     /Cargo.lock
-     /build.rs
-     /Dockerfile
-     ```
-   - Aucun domaine public : seul WAHA lui parle, par le réseau privé.
-4. **Deploy**. Dans les logs, attendre `migrations à jour`.
+   La dernière laisse 60 s au serveur pour finir ses réponses avant une mise à jour. Refuser les variables que Railway propose d'après `.env.example` : elles sont presque toutes vides.
+4. **Settings → Healthcheck Path** : `/health`.
+5. **Settings → Watch Paths**, une par ligne, pour ne pas redémarrer Merly quand seul le site change :
+   ```
+   /src/**
+   /migrations/**
+   /data/**
+   /docs/docs/PERSONNALITY.md
+   /Cargo.toml
+   /Cargo.lock
+   /build.rs
+   /Dockerfile
+   /.dockerignore
+   ```
+6. **Deploy**. La construction prend plusieurs minutes. Dans les logs, attendre `migrations à jour`.
 
-### Connecter le téléphone
-1. Service `waha` → Settings → Networking → **Generate Domain**, port 3000.
-2. Ouvrir cette adresse suivie de `/dashboard`, avec le nom et le mot de passe choisis. Donner WAHA_API_KEY si la page le demande.
-3. Démarrer la session `default` et scanner le QR : WhatsApp du numéro de Merly → Appareils connectés.
-4. Faire l'étape 6, puis **supprimer le domaine**. Tant qu'il existe, tout Internet peut essayer d'ouvrir WAHA.
+Ne pas donner de domaine public à `merly-api` : seul WAHA lui parle, par le réseau privé.
+
+### D. Brancher WhatsApp
+1. Carte `waha` → **Settings → Networking → Generate Domain**, port 3000.
+2. Ouvrir cette adresse suivie de `/dashboard`. Nom `admin`, mot de passe WAHA_DASHBOARD_PASSWORD. Donner WAHA_API_KEY si la page la demande.
+3. Démarrer la session `default`. À `SCAN_QR`, cliquer sur l'appareil photo.
+4. Sur le téléphone de Merly : WhatsApp → **Appareils connectés → Connecter un appareil**, puis scanner. La session passe à `WORKING`.
 
 ## 6. Premier test
-Ouvrir **Event Monitor** dans le tableau de bord de WAHA, envoyer « Bonsoir » à Merly et copier la valeur de `from` (elle finit par `@lid` ou `@c.us`). La mettre dans ALLOWED_CHAT_IDS et ADMIN_CHAT_ID, redémarrer merly-api, puis écrire /sync à Merly : elle répond avec le nombre de livres. Merly ne journalise jamais cet identifiant.
+Tant que ALLOWED_CHAT_IDS est vide, Merly ne répond à personne.
+
+1. Dans le tableau de bord de WAHA, ouvrir **Event Monitor**.
+2. Depuis son propre WhatsApp, envoyer « Bonsoir » à Merly et copier la valeur de `from` (elle finit par `@lid` ou `@c.us`). Merly ne journalise jamais cet identifiant.
+3. Carte `merly-api` → **Variables → New Variable** : ALLOWED_CHAT_IDS (plusieurs personnes : séparer par des virgules) et ADMIN_CHAT_ID (la sienne seulement). **Deploy**.
+4. Réécrire « Bonsoir » : Merly répond. Puis `/sync` : elle donne le nombre de livres.
+5. **Supprimer le domaine de `waha`** dans Settings → Networking. Tant qu'il existe, tout Internet peut essayer d'ouvrir WAHA. Merly continue sans lui.
+
+| Ce qui se passe | Quoi faire |
+|---|---|
+| `variable … manquante` | la remplir dans Variables, puis **Deploy** |
+| `migrations non appliquées` | Supabase en pause, mot de passe faux, ou compte Railway en « Limited Trial » |
+| WhatsApp est branché, Merly se tait | vérifier les noms `waha` et `merly-api`, les deux clés, puis ALLOWED_CHAT_IDS |
+| Le QR est refusé | il a expiré : le rouvrir |
 
 ## 7. Tableau de bord
 Sur Vercel : importer le dépôt, Root Directory = web, ajouter les variables de [DASHBOARD.md](DASHBOARD.md). Pour DATABASE_URL, prendre l'adresse « Transaction pooler » de Supabase : l'adresse directe demande l'IPv6. Créer ensuite le compte avec `npm run admin`.
