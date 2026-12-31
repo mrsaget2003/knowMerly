@@ -20,13 +20,26 @@ Next.js sur Vercel (dossier web/), Better Auth, Postgres de Supabase. Pas de Sup
 Aucune conversation, mémoire, tâche ni rappel personnel n'est affiché.
 
 ## Fonctionnement
-Réglages et commandes passent par la table `settings` (clé, valeur jsonb, updated_at, RLS activé), que le serveur Rust relit toutes les 30 s. Les clés secrètes restent dans les variables d'environnement. La pause n'arrête jamais la réponse de détresse.
+Adresse : `/admin`, dans le même site que l'accueil. Réglages et commandes passent par la table `settings` (clé, valeur jsonb, updated_at, RLS activé), que le serveur Rust relit toutes les 30 s. Les clés secrètes restent dans les variables d'environnement.
+
+- **Priorité** : une valeur réglée ici remplace la variable du serveur. « Revenir aux valeurs du serveur » l'efface. Une valeur hors limites est ignorée.
+- **Pause** : Merly dit seulement qu'elle revient bientôt. La réponse de détresse, /aide et /effacer marchent toujours. Les rappels et le bonjour attendent la reprise ; un rappel part alors en disant son retard.
+- **Serveur arrêté** : après 100 s sans signe de vie, l'écran État le dit et n'affiche plus les anciens états comme vrais.
+- **Accès** : la session et ADMIN_EMAILS sont vérifiés à chaque lecture et à chaque action. Retirer une adresse ferme son accès tout de suite. 5 essais de connexion par minute.
+- **API** : seules la connexion et la déconnexion répondent, sur `/api/auth`.
 
 ## « Tokens restants »
-Budget fixé par l'admin moins la consommation du jour. Ce n'est pas le quota officiel de Google.
+Budget fixé par l'admin moins la consommation du jour. Ce n'est pas le quota officiel de Google. C'est un repère : Merly continue de répondre quand il est dépassé.
 
 ## Variables (Vercel)
-DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ADMIN_EMAILS
+DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ADMIN_EMAILS : voir [`web/.env.example`](../../web/.env.example). S'il en manque une, le site public marche et `/admin/connexion` dit laquelle.
+
+## Créer un compte
+1. Démarrer une fois le serveur Rust sur la même base : il crée les tables.
+2. Remplir les quatre variables dans `web/.env.local`, avec la même base.
+3. Dans `web/` : `npm run admin`, puis choisir un mot de passe de 12 caractères au moins.
+
+Relancer la commande change le mot de passe et ferme les sessions ouvertes. Il n'y a pas d'e-mail « mot de passe oublié ».
 
 ## Apps Script
 Sauvegarde mensuelle vers un Drive privé (livres et réglages ; pas les messages). Jamais le webhook WhatsApp.

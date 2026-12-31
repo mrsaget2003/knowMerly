@@ -6,7 +6,9 @@ use std::time::Duration;
 use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
 
-use crate::{config::GeminiConfig, db::Turn, http};
+use sqlx::PgPool;
+
+use crate::{config::GeminiConfig, db::Turn, http, settings::Live, usage};
 
 /// Pour un seul essai, puis pour tous les essais d'une même demande.
 /// Le modèle principal met parfois 25 s : le secours répond alors plus vite.
@@ -55,12 +57,31 @@ enum Answer {
 pub struct Gemini {
     client: reqwest::Client,
     config: GeminiConfig,
+    settings: Live,
+    /// Où compter les tokens et les pannes. Absent dans certains tests.
+    pool: Option<PgPool>,
 }
 
 impl Gemini {
-    pub fn new(config: GeminiConfig) -> Result<Self, reqwest::Error> {
-        let client = http::client(TIMEOUT)?;
-        Ok(Self { client, config })
+    pub fn new(config: GeminiConfig, settings: Live) -> Result<Self, reqwest::Error> {
+        Ok(Self {
+            client: http::client(TIMEOUT)?,
+            config,
+            settings,
+            pool: None,
+        })
+    }
+
+    pub fn counted_in(self, pool: PgPool) -> Self {
+        Self {
+            pool: Some(pool),
+            ..self
+        }
+    }
+
+    #[cfg(test)]
+    pub fn settings(&self) -> Live {
+        self.settings.clone()
     }
 
     pub async fn answer(
@@ -149,7 +170,7 @@ impl Gemini {
         extra: Option<(&str, Value)>,
     ) -> Result<String, LlmError> {
         let mut last = LlmError::Unavailable;
-        for model in &self.config.models {
+        for model in &self.settings.get().models {
             let extra = extra.clone();
             match self
                 .ask(model, instructions, input, extra, LONG_TIMEOUT)
@@ -170,13 +191,14 @@ impl Gemini {
         input: &[Value],
         tools: &[Value],
     ) -> Result<Answer, LlmError> {
+        let models = self.settings.get().models;
         let tries = async {
             let mut last = LlmError::Unavailable;
             for round in 0..2 {
                 if round > 0 {
                     tokio::time::sleep(PAUSE).await;
                 }
-                for model in &self.config.models {
+                for model in &models {
                     let tools = (!tools.is_empty()).then(|| ("tools", json!(tools)));
                     match self.ask(model, instructions, input, tools, TIMEOUT).await {
                         Err(LlmError::Refused) => return Err(LlmError::Refused),
@@ -212,6 +234,11 @@ impl Gemini {
         if let Some((name, value)) = extra {
             request[name] = value;
         }
+        let failed = |status| {
+            if let Some(pool) = &self.pool {
+                usage::failed(pool, model, status);
+            }
+        };
         let response = self
             .client
             .post(format!("{}/v1beta/interactions", self.config.url))
@@ -223,14 +250,21 @@ impl Gemini {
             .await
             .map_err(|error| {
                 tracing::warn!(model, %error, "Gemini injoignable");
+                failed(None);
                 LlmError::Unavailable
             })?;
 
         let status = response.status().as_u16();
         let body: Value = response.json().await.unwrap_or_default();
         if status == 200 {
+            if let Some(pool) = &self.pool
+                && body["usage"].is_object()
+            {
+                usage::count(pool, model, &body["usage"]);
+            }
             return read(&body).ok_or_else(|| {
                 tracing::warn!(model, "réponse de Gemini vide ou illisible");
+                failed(Some(status));
                 LlmError::Unavailable
             });
         }
@@ -240,9 +274,18 @@ impl Gemini {
             (_, Some("safety" | "jailbreak" | "prohibited_content" | "blocklist")) => {
                 Err(LlmError::Refused)
             }
-            (429, _) => Err(LlmError::Quota),
-            (400, _) => Err(LlmError::Unreadable),
-            _ => Err(LlmError::Unavailable),
+            (429, _) => {
+                failed(Some(status));
+                Err(LlmError::Quota)
+            }
+            (400, _) => {
+                failed(Some(status));
+                Err(LlmError::Unreadable)
+            }
+            _ => {
+                failed(Some(status));
+                Err(LlmError::Unavailable)
+            }
         }
     }
 }
@@ -300,6 +343,7 @@ pub mod fake {
     };
 
     use super::*;
+    use crate::settings::Settings;
 
     pub type Requests = UnboundedReceiver<(Option<String>, Value)>;
 
@@ -336,11 +380,18 @@ pub mod fake {
                 )
             }),
         );
-        let gemini = Gemini::new(GeminiConfig {
-            url: serve(router).await?,
-            api_key: "cle".into(),
-            models: vec!["principal".into(), "secours".into()],
-        })?;
+        let gemini = Gemini::new(
+            GeminiConfig {
+                url: serve(router).await?,
+                api_key: "cle".into(),
+            },
+            Live::new(Settings {
+                paused: false,
+                models: vec!["principal".into(), "secours".into()],
+                debounce: Duration::from_millis(400),
+                max_file_bytes: 40 << 20,
+            }),
+        )?;
         Ok((gemini, requests))
     }
 

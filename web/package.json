@@ -10,17 +10,22 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test app/api/questions/route.test.mjs app/_landing/numero.test.mjs app/_landing/boot.test.mjs"
+    "test": "node --test app/api/questions/route.test.mjs app/_landing/numero.test.mjs app/_landing/boot.test.mjs app/admin/_lib/calculs.test.mjs app/admin/_lib/base.test.mjs",
+    "admin": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/admin.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "better-auth": "^1.7.32",
     "gsap": "^3.15.1",
+    "kysely": "^0.29.10",
     "next": "16.5.3",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

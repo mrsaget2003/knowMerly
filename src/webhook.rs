@@ -155,7 +155,7 @@ async fn answer(state: AppState, message: Message, rank: Option<usize>) {
     // Avant l'accord, chaque réponse compte : rien n'est regroupé.
     let agreed = db::has_consented(&state.pool, &message.from).await;
     if rank.is_some() && matches!(agreed, Ok(Some(true))) {
-        tokio::time::sleep(state.debounce).await;
+        tokio::time::sleep(state.settings.get().debounce).await;
     }
     let _speaking = turn.speaking.lock().await;
     let group = match rank {
@@ -228,6 +228,7 @@ mod tests {
     use tokio::{sync::mpsc, time::timeout};
 
     use super::*;
+    use crate::settings::Live;
     use crate::{
         app,
         llm::fake::{self, Requests, serve},
@@ -296,6 +297,7 @@ mod tests {
         sent: mpsc::UnboundedReceiver<(Option<String>, Value)>,
         typing: mpsc::UnboundedReceiver<Value>,
         gemini: Requests,
+        settings: Live,
         client: reqwest::Client,
     }
 
@@ -335,9 +337,14 @@ mod tests {
                 }),
             );
             let (gemini, requests) = fake::echo().await?;
-            let mut state = AppState::for_tests(pool, &serve(waha).await?, gemini)?;
-            state.debounce = debounce.unwrap_or(state.debounce);
+            let state = AppState::for_tests(pool, &serve(waha).await?, gemini)?;
+            if let Some(debounce) = debounce {
+                state
+                    .settings
+                    .change(|settings| settings.debounce = debounce);
+            }
             Ok(Self {
+                settings: state.settings.clone(),
                 url: serve(app(state)).await?,
                 sent,
                 typing,
@@ -500,6 +507,28 @@ mod tests {
         assert_eq!(bench.post(event).await?, 200);
         let text = bench.next_text().await.unwrap_or_default();
         assert!(text.contains("+509 29 19 9000"), "{text}");
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn la_pause_n_arrete_jamais_l_aide(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
+        let mut bench = Bench::start(pool).await?;
+        bench.settings.change(|settings| settings.paused = true);
+        // Même coupée en deux messages.
+        for (id, text) in [
+            ("m1", "je n'en peux plus"),
+            ("m2", "je veux"),
+            ("m3", "mourir"),
+        ] {
+            bench.post(incoming(id, ALLOWED, text)).await?;
+        }
+        for _ in 0..2 {
+            let text = bench.next_text().await.unwrap_or_default();
+            assert!(text.contains("+509 29 19 9000"), "{text}");
+        }
+        assert!(bench.gemini.try_recv().is_err());
         Ok(())
     }
 

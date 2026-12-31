@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Acces } from "./_landing/Acces";
-import { Ambiance } from "./_landing/Ambiance";
 import { bootScript } from "./_landing/boot";
-import { Footer } from "./_landing/Footer";
-import { Header } from "./_landing/Header";
 import { siteUrl } from "./site";
 import "./globals.css";
 
@@ -44,11 +40,7 @@ export default function RootLayout({
         <a href="#contenu" className="passer">
           Aller au contenu
         </a>
-        <Header />
-        <main id="contenu">{children}</main>
-        <Footer />
-        <Acces />
-        <Ambiance />
+        {children}
       </body>
     </html>
   );

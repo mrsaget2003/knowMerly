@@ -63,7 +63,7 @@ Domaine public sur waha seulement le temps de scanner le QR, puis le retirer.
 Ouvrir **Event Monitor** dans le tableau de bord de WAHA, envoyer « Bonsoir » à Merly et copier la valeur de `from` (elle finit par `@lid` ou `@c.us`). La mettre dans ALLOWED_CHAT_IDS et ADMIN_CHAT_ID, redémarrer merly-api, puis écrire /sync à Merly : elle répond avec le nombre de livres. Merly ne journalise jamais cet identifiant.
 
 ## 7. Tableau de bord
-Sur Vercel : importer le dépôt, Root Directory = web, ajouter les variables de docs/DASHBOARD.md.
+Sur Vercel : importer le dépôt, Root Directory = web, ajouter les variables de [DASHBOARD.md](DASHBOARD.md). Pour DATABASE_URL, prendre l'adresse « Transaction pooler » de Supabase : l'adresse directe demande l'IPv6. Créer ensuite le compte avec `npm run admin`.
 
 ## Coût
 Pour un an, prévoir le plan Hobby Railway (environ 5 $ par mois, plus si l'usage dépasse le crédit inclus) et la SIM. Fixer une limite de dépense.

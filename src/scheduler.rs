@@ -32,7 +32,11 @@ pub async fn keep(state: AppState) {
 }
 
 /// Envoie tout ce qui est dû. Un envoi raté n'empêche pas les autres et sera refait.
+/// En pause, tout attend : un rappel partira ensuite, avec son retard.
 async fn tick(state: &AppState) -> Result<(), sqlx::Error> {
+    if state.settings.get().paused {
+        return Ok(());
+    }
     for id in db::due_reminders(&state.pool, &state.allowed_chat_ids).await? {
         if let Err(error) = remind(state, id).await {
             tracing::error!(%error, "rappel non envoyé, nouvel essai bientôt");
@@ -292,6 +296,22 @@ mod tests {
                 assert!(text.contains("Lire") && !text.contains("Faite"), "{text}");
             }
         }
+        Ok(())
+    }
+
+    /// Après la pause, il part avec son retard : rien n'est perdu.
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn en_pause_un_rappel_attend(pool: PgPool) -> TestResult {
+        let (state, mut sent) = start(&pool).await?;
+        due(&pool, CHAT, "appeler votre mère", 1, None).await?;
+        state.settings.change(|settings| settings.paused = true);
+        tick(&state).await?;
+        assert!(texts(&mut sent).is_empty());
+
+        state.settings.change(|settings| settings.paused = false);
+        tick(&state).await?;
+        assert_eq!(texts(&mut sent).len(), 1);
         Ok(())
     }
 }

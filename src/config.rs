@@ -4,6 +4,8 @@ use std::{fmt, str::FromStr, time::Duration};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 
+use crate::settings::Settings;
+
 const DEFAULT_PORT: u16 = 8080;
 const DEFAULT_MAX_FILE_MB: u32 = 40;
 const DEFAULT_DEBOUNCE_SECONDS: u32 = 6;
@@ -19,11 +21,10 @@ pub struct Config {
     pub gemini: GeminiConfig,
     /// Absent : Merly répond sans bibliothèque.
     pub drive: Option<DriveConfig>,
-    pub max_file_bytes: u64,
+    /// Le tableau de bord peut les changer.
+    pub settings: Settings,
     /// Adresse ou e-mail donné à Wikisource, qui le demande aux programmes.
     pub wikisource_contact: Option<String>,
-    /// Le silence à attendre avant de répondre à des messages rapprochés.
-    pub debounce: Duration,
     pub timezone: String,
     /// Peut lancer /sync.
     pub admin_chat_id: Option<String>,
@@ -41,8 +42,6 @@ pub struct WahaConfig {
 pub struct GeminiConfig {
     pub url: String,
     pub api_key: String,
-    /// Le modèle principal, puis ceux de secours, dans l'ordre d'essai.
-    pub models: Vec<String>,
 }
 
 pub struct DriveConfig {
@@ -81,7 +80,6 @@ impl Config {
         let required = |name| get(name).ok_or(ConfigError::Missing(name));
 
         let max_file_mb = number("MAX_FILE_MB", get("MAX_FILE_MB"), DEFAULT_MAX_FILE_MB)?;
-        let max_file_bytes = u64::from(max_file_mb) << 20;
         let debounce = number(
             "DEBOUNCE_SECONDS",
             get("DEBOUNCE_SECONDS"),
@@ -119,13 +117,16 @@ impl Config {
             gemini: GeminiConfig {
                 url: GEMINI_URL.into(),
                 api_key: required("GEMINI_API_KEY")?.trim().into(),
+            },
+            drive,
+            settings: Settings {
+                paused: false,
                 models: list(&required("GEMINI_MODEL")?)
                     .chain(list(&get("GEMINI_FALLBACK_MODEL").unwrap_or_default()))
                     .collect(),
+                debounce: Duration::from_secs(debounce.into()),
+                max_file_bytes: u64::from(max_file_mb) << 20,
             },
-            drive,
-            max_file_bytes,
-            debounce: Duration::from_secs(debounce.into()),
             timezone: get("TIMEZONE")
                 .map_or_else(|| DEFAULT_TIMEZONE.into(), |zone| zone.trim().into()),
             wikisource_contact: get("WIKISOURCE_CONTACT").map(|value| value.trim().into()),
@@ -244,8 +245,11 @@ mod tests {
 
     #[test]
     fn la_limite_de_fichier_est_en_mo() -> Result<(), ConfigError> {
-        assert_eq!(load(&[])?.max_file_bytes, 40 << 20);
-        assert_eq!(load(&[("MAX_FILE_MB", "2")])?.max_file_bytes, 2 << 20);
+        assert_eq!(load(&[])?.settings.max_file_bytes, 40 << 20);
+        assert_eq!(
+            load(&[("MAX_FILE_MB", "2")])?.settings.max_file_bytes,
+            2 << 20
+        );
         let result = load(&[("MAX_FILE_MB", "beaucoup")]);
         assert_eq!(result.err(), Some(ConfigError::Invalid("MAX_FILE_MB")));
         Ok(())
@@ -253,9 +257,9 @@ mod tests {
 
     #[test]
     fn l_attente_est_de_6_secondes_sauf_avis_contraire() -> Result<(), ConfigError> {
-        assert_eq!(load(&[])?.debounce, Duration::from_secs(6));
+        assert_eq!(load(&[])?.settings.debounce, Duration::from_secs(6));
         let config = load(&[("DEBOUNCE_SECONDS", " 0 ")])?;
-        assert_eq!(config.debounce, Duration::ZERO);
+        assert_eq!(config.settings.debounce, Duration::ZERO);
         let result = load(&[("DEBOUNCE_SECONDS", "-1")]);
         assert_eq!(result.err(), Some(ConfigError::Invalid("DEBOUNCE_SECONDS")));
         Ok(())
@@ -263,9 +267,9 @@ mod tests {
 
     #[test]
     fn les_modeles_de_secours_sont_facultatifs() -> Result<(), ConfigError> {
-        assert_eq!(load(&[])?.gemini.models, ["principal"]);
+        assert_eq!(load(&[])?.settings.models, ["principal"]);
         let config = load(&[("GEMINI_FALLBACK_MODEL", " un, deux ,")])?;
-        assert_eq!(config.gemini.models, ["principal", "un", "deux"]);
+        assert_eq!(config.settings.models, ["principal", "un", "deux"]);
         Ok(())
     }
 

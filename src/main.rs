@@ -5,13 +5,16 @@ mod conversation;
 mod db;
 mod drive;
 mod epub;
+mod events;
 mod http;
 mod library;
 mod llm;
 mod memory;
 mod safety;
 mod scheduler;
+mod settings;
 mod text;
+mod usage;
 mod waha;
 mod webhook;
 mod wikisource;
@@ -30,8 +33,8 @@ use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 use crate::{
-    aide::Aide, config::Config, drive::Drive, library::Library, llm::Gemini, waha::Waha,
-    webhook::Turn, wikisource::Wikisource,
+    aide::Aide, config::Config, drive::Drive, library::Library, llm::Gemini, settings::Live,
+    waha::Waha, webhook::Turn, wikisource::Wikisource,
 };
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
@@ -49,8 +52,7 @@ struct AppState {
     admin_chat_id: Option<Arc<str>>,
     hmac_key: Arc<str>,
     allowed_chat_ids: Arc<[String]>,
-    /// L'attente après le dernier message, avant de répondre.
-    debounce: Duration,
+    settings: Live,
     /// Le fuseau des rappels, comme « America/Port-au-Prince ».
     timezone: Arc<str>,
     /// Une par personne autorisée.
@@ -76,26 +78,25 @@ async fn main() -> Result<(), Box<dyn Error>> {
         tracing::warn!("ALLOWED_CHAT_IDS est vide : Merly ne répondra à personne");
     }
     let library = match config.drive {
-        Some(drive) => Some(Arc::new(Library {
-            drive: Drive::new(drive)?,
-            max_bytes: config.max_file_bytes,
-        })),
+        Some(drive) => Some(Arc::new(Library::new(Drive::new(drive)?))),
         None => {
             tracing::warn!("DRIVE_FOLDER_ID ou le compte de service manque : pas de bibliothèque");
             None
         }
     };
-    let wikisource = Wikisource::new(config.wikisource_contact.as_deref(), config.max_file_bytes)?;
+    let wikisource = Wikisource::new(config.wikisource_contact.as_deref())?;
+    let settings = Live::new(config.settings);
+    let gemini = Gemini::new(config.gemini, settings.clone())?.counted_in(pool.clone());
     let state = AppState {
         pool,
         library,
         wikisource: wikisource.map(Arc::new),
         admin_chat_id: config.admin_chat_id.map(Into::into),
         waha: Waha::new(config.waha)?,
-        debounce: config.debounce,
+        settings,
         timezone: config.timezone.into(),
         aide: Arc::new(Aide::load()?),
-        gemini: Arc::new(Gemini::new(config.gemini)?),
+        gemini: Arc::new(gemini),
         hmac_key: config.waha_hmac_key.into(),
         turns: turns(&config.allowed_chat_ids),
         allowed_chat_ids: config.allowed_chat_ids.into(),
@@ -124,6 +125,8 @@ impl AppState {
     fn for_tests(pool: PgPool, waha_url: &str, gemini: Gemini) -> Result<Self, Box<dyn Error>> {
         let allowed = ["111@lid".to_string()];
         Ok(Self {
+            settings: gemini.settings(),
+            gemini: Arc::new(gemini.counted_in(pool.clone())),
             pool,
             waha: Waha::new(config::WahaConfig {
                 base_url: waha_url.into(),
@@ -131,11 +134,9 @@ impl AppState {
                 session: "default".into(),
             })?,
             aide: Arc::new(Aide::load()?),
-            gemini: Arc::new(gemini),
             library: None,
             wikisource: None,
             admin_chat_id: None,
-            debounce: Duration::from_millis(400),
             timezone: "America/Port-au-Prince".into(),
             hmac_key: "my-secret-key".into(),
             turns: turns(&allowed),
@@ -144,12 +145,13 @@ impl AppState {
     }
 }
 
-/// Les tables d'abord, puis ce qui tourne sans fin : les rappels, la mémoire et les livres.
+/// Les tables d'abord, puis ce qui tourne sans fin : réglages, rappels, mémoire et livres.
 async fn prepare(state: AppState) {
     migrate_until_ready(state.pool.clone()).await;
     if let Err(error) = db::calendar(&state.pool, &state.timezone).await {
         tracing::error!(%error, "TIMEZONE est peut-être inconnu : Merly ne pourra pas répondre");
     }
+    tokio::spawn(settings::keep(state.clone()));
     tokio::spawn(scheduler::keep(state.clone()));
     tokio::spawn(memory::keep(state.clone()));
     if let Some(library) = state.library {

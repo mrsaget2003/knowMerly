@@ -100,6 +100,7 @@ Les demandes d'accès et l'usage du site, pour le créateur seulement. Les visit
 
 - ✅ Identité, site, demande d'accès et tableau de bord du site
 - ✅ Base du serveur en Rust
+- ✅ Tableau de bord de l'application, sur `/admin`
 - 🔜 v1 sur WhatsApp : conversation et bibliothèque, puis mémoire et rappels
 - 🔜 Domaine `knowmerly.com`
 - 🔜 Application mobile avec Expo, après la v1

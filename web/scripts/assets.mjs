@@ -14,7 +14,7 @@ const names = `alarm bell book-2 book-bookmark case-round chat-round-dots chat-r
 diploma document-text hand-heart hand-shake heart-shine history home-smile letter lightbulb-bolt lock-keyhole-minimalistic
 menu-dots microphone moon moon-sleep notebook-bookmark pause plain-3 play question-circle shield-check skip-next smile-circle
 star-fall stop-circle square-academic-cap sun sunrise user-id volume-loud add-circle arrow-left arrow-right arrow-up check-circle
-alt-arrow-left`.split(/\s+/);
+alt-arrow-left chart-2 danger-triangle logout-2 settings`.split(/\s+/);
 
 const inner = (name, family) => {
   const svg = readFileSync(join(source, "illustrations", "iconly", `${name}-${family}-duotone.svg`), "utf8");

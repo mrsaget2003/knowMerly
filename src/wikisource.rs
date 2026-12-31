@@ -27,7 +27,6 @@ pub struct Wikisource {
     site: String,
     export: String,
     name: String,
-    pub max_bytes: u64,
 }
 
 #[derive(Deserialize, Default)]
@@ -76,15 +75,11 @@ pub fn page_url(book: &Book) -> Option<String> {
 
 impl Wikisource {
     /// Absent si `web.json` ne permet plus de visiter Wikisource et de télécharger son export.
-    pub fn new(contact: Option<&str>, max_bytes: u64) -> Result<Option<Self>, Box<dyn Error>> {
-        Self::with_sites(&sites()?, contact, max_bytes)
+    pub fn new(contact: Option<&str>) -> Result<Option<Self>, Box<dyn Error>> {
+        Self::with_sites(&sites()?, contact)
     }
 
-    fn with_sites(
-        sites: &[Site],
-        contact: Option<&str>,
-        max_bytes: u64,
-    ) -> Result<Option<Self>, Box<dyn Error>> {
+    fn with_sites(sites: &[Site], contact: Option<&str>) -> Result<Option<Self>, Box<dyn Error>> {
         let find = |domain| sites.iter().find(|site| site.domaine == domain);
         let (Some(site), Some(export)) = (find(SITE), find(EXPORT)) else {
             return Ok(None);
@@ -106,7 +101,6 @@ impl Wikisource {
             site: format!("https://{SITE}"),
             export: format!("https://{EXPORT}"),
             name: site.nom.clone(),
-            max_bytes,
         }))
     }
 
@@ -153,7 +147,11 @@ impl Wikisource {
     }
 
     /// Rien si le fichier est trop gros ou n'est pas un EPUB.
-    pub async fn download(&self, book: &Book) -> Result<Option<Vec<u8>>, reqwest::Error> {
+    pub async fn download(
+        &self,
+        book: &Book,
+        max_bytes: u64,
+    ) -> Result<Option<Vec<u8>>, reqwest::Error> {
         let response = self
             .client
             .get(format!("{}/", self.export))
@@ -161,7 +159,7 @@ impl Wikisource {
             .send()
             .await?
             .error_for_status()?;
-        let content = http::read(response, self.max_bytes).await?;
+        let content = http::read(response, max_bytes).await?;
         Ok(content.filter(|content| content.starts_with(b"PK")))
     }
 }
@@ -187,10 +185,7 @@ pub mod fake {
     pub type Requests = UnboundedReceiver<(String, HashMap<String, String>)>;
 
     /// `book` : le fichier rendu par l'export.
-    pub async fn wikisource(
-        book: Vec<u8>,
-        max_bytes: u64,
-    ) -> Result<(Wikisource, Requests), Box<dyn Error>> {
+    pub async fn wikisource(book: Vec<u8>) -> Result<(Wikisource, Requests), Box<dyn Error>> {
         let (sender, requests) = unbounded_channel();
         let page = |id: u64, index: u64, title: &str| json!({ "pageid": id, "ns": 0, "title": title, "index": index });
         let mut editions = page(1, 1, "Candide, ou l’Optimisme");
@@ -230,7 +225,7 @@ pub mod fake {
                 ),
             );
         let url = serve(router).await?;
-        let site = Wikisource::new(Some("https://exemple.test"), max_bytes)?.ok_or("site")?;
+        let site = Wikisource::new(Some("https://exemple.test"))?.ok_or("site")?;
         Ok((
             Wikisource {
                 site: url.clone(),
@@ -257,23 +252,20 @@ mod tests {
 
     #[test]
     fn web_json_decide_si_wikisource_est_ouvert() -> TestResult {
-        assert!(Wikisource::new(None, 9)?.is_some());
+        assert!(Wikisource::new(None)?.is_some());
         for closed in [SITE, EXPORT] {
             let mut sites = sites()?;
             for site in sites.iter_mut().filter(|site| site.domaine == closed) {
                 (site.visiter, site.telecharger) = (false, false);
             }
-            assert!(
-                Wikisource::with_sites(&sites, None, 9)?.is_none(),
-                "{closed}"
-            );
+            assert!(Wikisource::with_sites(&sites, None)?.is_none(), "{closed}");
         }
         Ok(())
     }
 
     #[tokio::test]
     async fn la_recherche_rend_des_livres_entiers() -> TestResult {
-        let (site, mut requests) = wikisource(vec![], 9).await?;
+        let (site, mut requests) = wikisource(vec![]).await?;
         let books = site.search("Candide Voltaire").await?;
         let found: Vec<_> = books
             .iter()
@@ -298,24 +290,24 @@ mod tests {
 
     #[tokio::test]
     async fn un_livre_se_telecharge_dans_la_limite() -> TestResult {
-        let (site, mut requests) = wikisource(b"PK123".to_vec(), 5).await?;
-        let content = site.download(&book("Les Fleurs du mal (1868)")).await?;
+        let (site, mut requests) = wikisource(b"PK123".to_vec()).await?;
+        let content = site.download(&book("Les Fleurs du mal (1868)"), 5).await?;
         assert_eq!(content.as_deref(), Some(b"PK123".as_slice()));
         let (_, query) = requests.try_recv()?;
         assert_eq!(query["page"], "Les Fleurs du mal (1868)");
         assert_eq!(query["format"], "epub");
 
-        assert!(site.download(&book("Absent")).await.is_err());
+        assert!(site.download(&book("Absent"), 5).await.is_err());
         // Une redirection pourrait mener à un site interdit.
-        assert!(site.download(&book("Ailleurs")).await?.is_none());
+        assert!(site.download(&book("Ailleurs"), 5).await?.is_none());
         requests.try_recv()?;
         requests.try_recv()?;
         assert!(requests.try_recv().is_err());
 
-        let (site, _requests) = wikisource(b"PK1234".to_vec(), 5).await?;
-        assert!(site.download(&book("Trop gros")).await?.is_none());
-        let (site, _requests) = wikisource(b"<html>".to_vec(), 50).await?;
-        assert!(site.download(&book("Pas un livre")).await?.is_none());
+        let (site, _requests) = wikisource(b"PK1234".to_vec()).await?;
+        assert!(site.download(&book("Trop gros"), 5).await?.is_none());
+        let (site, _requests) = wikisource(b"<html>".to_vec()).await?;
+        assert!(site.download(&book("Pas un livre"), 50).await?.is_none());
         Ok(())
     }
 }

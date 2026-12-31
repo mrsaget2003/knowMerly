@@ -669,7 +669,7 @@ mod tests {
         migrate(&pool).await?;
 
         let (total, ouvertes): (i64, Vec<String>) = sqlx::query_as(
-            "select count(*), coalesce(array_agg(tablename::text) filter (where not rowsecurity), '{}') from pg_tables where schemaname = 'public'",
+            "select count(*), coalesce(array_agg(tablename::text) filter (where not rowsecurity), '{}') from pg_tables where schemaname in ('public', 'web_auth')",
         )
         .fetch_one(&pool)
         .await?;

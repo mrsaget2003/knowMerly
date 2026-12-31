@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Charge } from "./_landing/Charge";
-import { Hero } from "./_landing/Hero";
-import { Questions } from "./_landing/Questions";
-import { Ways } from "./_landing/Ways";
+import { Charge } from "../_landing/Charge";
+import { Hero } from "../_landing/Hero";
+import { Questions } from "../_landing/Questions";
+import { Ways } from "../_landing/Ways";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 

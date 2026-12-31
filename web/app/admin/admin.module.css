@@ -1,0 +1,503 @@
+/* Tableau de bord. Aplats et filets, comme le site : ni ombre, ni dégradé. */
+.cadre {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.cote {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 32px 16px 24px;
+  background: var(--surface);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  margin-bottom: 32px;
+}
+
+.logo svg {
+  width: 104px;
+  height: auto;
+}
+
+.nav ul {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+
+.nav a,
+.sortie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  corner-shape: squircle;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.nav a[aria-current="page"] {
+  color: var(--text);
+  background: var(--tint);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav a:hover,
+  .sortie:hover {
+    color: var(--text);
+  }
+}
+
+.sortie {
+  margin-top: auto;
+}
+
+.page {
+  width: min(880px, 100%);
+  padding: 56px 48px 96px;
+}
+
+.page h1 {
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.page h2 {
+  margin-bottom: 16px;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.page section {
+  margin-top: 56px;
+}
+
+.sous {
+  max-width: 65ch;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.tete {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tete > svg {
+  width: 40px;
+  height: 40px;
+}
+
+.bon {
+  color: var(--accent);
+}
+
+.alerte,
+.neutre {
+  color: var(--text);
+}
+
+.neutre {
+  color: var(--text-secondary);
+}
+
+/* Libellé à gauche, valeur à droite, un filet entre deux lignes. */
+.lignes {
+  border-top: 1px solid var(--line-strong);
+  list-style: none;
+}
+
+.lignes > * {
+  display: grid;
+  grid-template-columns: 28px 176px minmax(0, 1fr);
+  align-items: center;
+  min-height: 56px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lignes dt,
+.lignes strong {
+  font-weight: 600;
+}
+
+.lignes dd,
+.lignes strong + span {
+  color: var(--text-secondary);
+}
+
+/* Un nom de modèle passe à la ligne entier, sans se couper à son tiret. */
+.lignes strong + span {
+  display: inline-block;
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableau :is(th, td) {
+  padding: 14px 0 14px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.tableau :is(th, td):first-child {
+  padding-left: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.tableau thead th {
+  color: var(--text-secondary);
+  border-bottom-color: var(--line-strong);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.tableau tbody th {
+  font-weight: 600;
+}
+
+.jauge {
+  height: 12px;
+  margin-top: 24px;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 6px;
+}
+
+.jauge > div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.second {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 20px;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  corner-shape: squircle;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.second:active {
+  scale: 0.97;
+}
+
+.second:disabled {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.champ {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.champ label {
+  font-weight: 600;
+}
+
+.champ :is(input, select) {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--text-secondary);
+  border-radius: var(--radius-sm);
+  corner-shape: squircle;
+  font: inherit;
+}
+
+.champ [aria-invalid="true"] {
+  border-width: 2px;
+  border-color: var(--text);
+}
+
+.champ small {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.champ .faute,
+.faute {
+  display: flex;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.retour {
+  color: var(--text-secondary);
+}
+
+.graphique {
+  margin-top: 8px;
+}
+
+.lecture {
+  min-height: 1.5em;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.lecture strong {
+  color: var(--text);
+}
+
+.barres {
+  display: flex;
+  height: 180px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--line-strong);
+  touch-action: pan-y;
+}
+
+.barres > div {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  padding-inline: 1px;
+}
+
+.barres > div > div {
+  width: 100%;
+  max-width: 18px;
+  margin-inline: auto;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+.barres[data-vise="oui"] > div:not([data-ici]) > div {
+  opacity: 0.4;
+}
+
+.bornes {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.chiffres {
+  margin-top: 16px;
+}
+
+.chiffres summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.filtre {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.filtre .champ {
+  width: min(320px, 100%);
+}
+
+.jour {
+  margin-top: 40px;
+}
+
+.jour .lignes > * {
+  grid-template-columns: 64px 28px minmax(0, 1fr);
+}
+
+.jour time {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  margin-top: 32px;
+}
+
+.pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.entree {
+  display: grid;
+  align-content: center;
+  gap: 32px;
+  width: min(400px, 100% - 40px);
+  min-height: 100dvh;
+  padding-block: 48px;
+  margin-inline: auto;
+}
+
+.entree > svg {
+  width: 56px;
+  height: 56px;
+  color: var(--accent);
+}
+
+.entree h1 {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.entree form {
+  display: grid;
+  gap: 24px;
+}
+
+.entree li {
+  margin-left: 20px;
+}
+
+@media (max-width: 760px) {
+  .cadre {
+    display: block;
+  }
+
+  .cote {
+    position: static;
+    flex-direction: row;
+    justify-content: space-between;
+    height: auto;
+    padding: 12px 8px 0;
+    background: none;
+  }
+
+  .logo {
+    margin: 0;
+  }
+
+  .sortie {
+    width: auto;
+    margin: 0;
+  }
+
+  .nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: var(--background);
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .nav ul {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+  }
+
+  .nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 4px 0;
+    font-size: 0.875rem;
+  }
+
+  .page {
+    padding: 32px 20px 128px;
+  }
+
+  .page section {
+    margin-top: 48px;
+  }
+
+  .tete {
+    align-items: start;
+    gap: 12px;
+  }
+
+  .tete > svg {
+    width: 32px;
+    height: 32px;
+    margin-top: 2px;
+  }
+
+  .champs {
+    grid-template-columns: 1fr;
+  }
+
+  .lignes > * {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .lignes > * > :last-child:not(:nth-child(2)) {
+    grid-column: 2;
+  }
+
+  .jour .lignes > * {
+    grid-template-columns: 56px 28px minmax(0, 1fr);
+  }
+
+  .jour .lignes > * > :last-child {
+    grid-column: 3;
+  }
+
+  .filtre {
+    display: grid;
+    gap: 16px;
+  }
+}

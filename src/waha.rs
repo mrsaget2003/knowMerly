@@ -72,6 +72,32 @@ impl Waha {
         Ok(())
     }
 
+    /// Le statut donné par WAHA, comme « WORKING » ou « SCAN_QR_CODE ».
+    /// https://waha.devlike.pro/docs/how-to/sessions
+    pub async fn status(&self) -> String {
+        let url = format!(
+            "{}/api/sessions/{}",
+            self.config.base_url, self.config.session
+        );
+        let request = self
+            .client
+            .get(url)
+            .header("X-Api-Key", &self.config.api_key);
+        let answer = async { request.send().await?.error_for_status()?.json().await };
+        let body: serde_json::Value = match answer.await {
+            Ok(body) => body,
+            Err(error) => {
+                tracing::debug!(%error, "WAHA injoignable");
+                return "UNREACHABLE".into();
+            }
+        };
+        body["status"]
+            .as_str()
+            .filter(|status| status.len() <= 40)
+            .unwrap_or("UNKNOWN")
+            .into()
+    }
+
     async fn try_send_text(&self, chat_id: &str, text: &str) -> Result<(), reqwest::Error> {
         self.client
             .post(format!("{}/api/sendText", self.config.base_url))

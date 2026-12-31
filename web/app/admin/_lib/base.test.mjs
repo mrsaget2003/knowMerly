@@ -1,0 +1,119 @@
+// Demande une base PostgreSQL : TEST_DATABASE_URL=postgres://… npm test. Une base jetable est créée, puis supprimée.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { after, before, test } from "node:test";
+import { getMigrations } from "better-auth/db/migration";
+import pg from "pg";
+import { creerAuth, definirMotDePasse } from "./auth.ts";
+import * as requetes from "./requetes.ts";
+
+const url = process.env.TEST_DATABASE_URL;
+const nom = `merly_web_${process.pid}`;
+const options = { skip: url ? false : "TEST_DATABASE_URL absente" };
+const zone = "America/Port-au-Prince";
+const admin = "admin@exemple.test";
+const passe = "un mot de passe pour les tests";
+let serveur, pool, auth;
+
+before(async () => {
+  if (!url) return;
+  serveur = new pg.Client(url);
+  await serveur.connect();
+  await serveur.query(`create database ${nom}`);
+  const base = new URL(url);
+  base.pathname = `/${nom}`;
+  pool = new pg.Pool({ connectionString: base.href });
+  const dossier = new URL("../../../../migrations/", import.meta.url);
+  await pool.query("create table _sqlx_migrations (version bigint)");
+  for (const fichier of readdirSync(dossier).sort()) await pool.query(readFileSync(new URL(fichier, dossier), "utf8"));
+  auth = creerAuth({ pool, secret: "secret-de-test-assez-long-pour-better-auth-0123", url: "http://localhost:3000" });
+});
+
+after(async () => {
+  if (!url) return;
+  await pool.end();
+  await serveur.query(`drop database ${nom} with (force)`);
+  await serveur.end();
+});
+
+const appel = (chemin, corps, entetes = {}) =>
+  auth.handler(new Request(`http://localhost:3000/api/auth${chemin}`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000", ...entetes }, body: JSON.stringify(corps) }));
+
+test("la migration 0008 suffit à la version installée de Better Auth", options, async () => {
+  const { toBeCreated, toBeAdded } = await getMigrations(auth.options);
+  assert.deepEqual([toBeCreated, toBeAdded], [[], []]);
+});
+
+test("les inscriptions sont fermées", options, async () => {
+  const r = await appel("/sign-up/email", { email: "x@exemple.test", password: passe, name: "X" });
+  assert.ok(r.status >= 400, String(r.status));
+  assert.equal((await pool.query('select count(*)::int n from web_auth."user"')).rows[0].n, 0);
+});
+
+test("le mot de passe se crée puis se change, et un changement ferme les sessions", options, async () => {
+  await assert.rejects(definirMotDePasse(auth, admin, "court"), /12/);
+  await definirMotDePasse(auth, admin, "un ancien mot de passe");
+  const cookie = (await appel("/sign-in/email", { email: admin, password: "un ancien mot de passe" })).headers.get("set-cookie");
+  assert.match(cookie, /HttpOnly/i);
+  const session = () => auth.api.getSession({ headers: new Headers({ cookie: cookie.split(";")[0] }) });
+  assert.equal((await session()).user.email, admin);
+
+  await definirMotDePasse(auth, admin, passe);
+  assert.equal(await session(), null);
+  assert.equal((await appel("/sign-in/email", { email: admin, password: "un ancien mot de passe" })).status, 401);
+  assert.equal((await appel("/sign-in/email", { email: admin, password: passe })).status, 200);
+  assert.equal((await pool.query('select count(*)::int n from web_auth."user"')).rows[0].n, 1);
+});
+
+test("les essais de mot de passe en rafale sont arrêtés", options, async () => {
+  const codes = [];
+  for (let i = 0; i < 8; i++) codes.push((await appel("/sign-in/email", { email: admin, password: "faux mot de passe" })).status);
+  assert.equal(codes.at(-1), 429, codes.join(" "));
+});
+
+test("une base neuve ne fait échouer aucune page", options, async () => {
+  assert.equal((await requetes.etat(pool)).statut, null);
+  const usage = await requetes.usage(pool, zone);
+  assert.equal(usage.jour.tokens, 0);
+  assert.equal(usage.jours.length, 30);
+  assert.equal((await requetes.bibliotheque(pool)).livres, 0);
+  assert.deepEqual((await requetes.journal(pool, "", 1)).lignes, []);
+  assert.deepEqual((await requetes.reglages(pool)).valeurs, {});
+});
+
+test("l'usage du jour suit le fuseau de la personne", options, async () => {
+  const veille = `(date_trunc('day', now() at time zone '${zone}') - interval '1 minute') at time zone '${zone}'`;
+  await pool.query(`insert into llm_usage (model, input_tokens, output_tokens, created_at) values ('m', 100, 20, now()), ('m', 1, 2, now()), ('m', 1000, 0, ${veille})`);
+  await pool.query("insert into events (kind, chat_id, meta) values ('llm_error', '509@c.us', '{}'), ('quota_reached', null, '{\"model\":\"m\"}')");
+  await requetes.enregistrer(pool, { daily_tokens: 500 });
+  const u = await requetes.usage(pool, zone);
+  assert.deepEqual(u.jour, { requetes: 2, tokens: 123, erreurs: 1, quotas: 1 });
+  assert.equal(u.budget, 500);
+  assert.equal(u.jours.at(-1).tokens, 123);
+  assert.equal(u.jours.at(-2).tokens, 1000);
+});
+
+test("le journal ne rend jamais de numéro et se filtre par type", options, async () => {
+  const tout = await requetes.journal(pool, "", 1);
+  assert.equal(tout.total, 2);
+  assert.ok(!JSON.stringify(tout).includes("509"));
+  assert.deepEqual((await requetes.journal(pool, "quota_reached", 1)).lignes.map((l) => l.kind), ["quota_reached"]);
+  assert.equal((await requetes.journal(pool, "' or 1=1", 1)).total, 0);
+});
+
+test("une synchronisation demandée reste en cours jusqu'à la réponse du serveur", options, async () => {
+  await pool.query("insert into books (drive_id, title, mime, source) values ('a', 'A', 'application/pdf', null), ('w', 'W', 'application/epub+zip', 'Wikisource')");
+  await requetes.enregistrer(pool, { sync: true });
+  let b = await requetes.bibliotheque(pool);
+  assert.equal(b.livres, 1);
+  assert.equal(b.enCours, true);
+  await pool.query("insert into events (kind, meta, created_at) values ('library_synced', '{\"books\":1}', clock_timestamp())");
+  b = await requetes.bibliotheque(pool);
+  assert.equal(b.enCours, false);
+  assert.equal(b.derniere.kind, "library_synced");
+});
+
+test("une valeur nulle retire le réglage, le serveur reprend la sienne", options, async () => {
+  await requetes.enregistrer(pool, { paused: true, daily_tokens: null });
+  assert.deepEqual((await requetes.reglages(pool)).valeurs, { paused: true });
+});

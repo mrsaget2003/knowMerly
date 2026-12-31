@@ -63,6 +63,7 @@ Vous pouvez aussi me confier un proche de confiance, avec /proche. Tout le reste
 const DECLINED: &str =
     "D'accord, je respecte votre choix. Si vous changez d'avis, répondez simplement OUI.";
 const QUOTA: &str = "J'ai besoin d'une pause, réessayez un peu plus tard.";
+const PAUSED: &str = "Je suis en pause pour le moment, je reviens bientôt. Si vous avez besoin de parler à quelqu'un, /aide donne des numéros à appeler.";
 const REFUSED: &str = "Je ne peux pas répondre à ce message. Si vous traversez un moment difficile, parlez-en à quelqu'un de confiance, ou appelez :";
 pub const TROUBLE: &str = "J'ai un souci technique. Réessayez dans un moment. En cas de danger, appelez un service d'urgence.";
 const TEXT_ONLY: &str = "Pour l'instant, je ne lis que les messages écrits.";
@@ -163,6 +164,9 @@ pub async fn reply(
             return Ok(say(ERASED));
         }
         _ => {}
+    }
+    if state.settings.get().paused {
+        return Ok(say(PAUSED));
     }
 
     let consent = db::has_consented(pool, chat_id).await?;
@@ -660,10 +664,7 @@ mod tests {
                 "contenu",
             ),
         ];
-        let library = Library {
-            drive: drive::fake::drive(&["d1"], items).await?.drive,
-            max_bytes: 100,
-        };
+        let library = Library::new(drive::fake::drive(&["d1"], items).await?.drive);
         library
             .sync(&pool)
             .await
@@ -694,10 +695,10 @@ mod tests {
             ("", "d1", "Romans", FOLDER, ""),
             ("d1", "a", "Un.pdf", PDF, "contenu"),
         ];
-        let library = Library {
-            drive: drive::fake::drive(&["d1"], items).await?.drive,
-            max_bytes: 3,
-        };
+        state
+            .settings
+            .change(|settings| settings.max_file_bytes = 3);
+        let library = Library::new(drive::fake::drive(&["d1"], items).await?.drive);
         library
             .sync(&pool)
             .await
@@ -735,7 +736,7 @@ mod tests {
                 .is_some_and(|e| e.contains("inconnu"))
         );
 
-        let (site, mut requests) = wikisource::fake::wikisource(b"PK123".to_vec(), 9).await?;
+        let (site, mut requests) = wikisource::fake::wikisource(b"PK123".to_vec()).await?;
         state.wikisource = Some(site.into());
         let mut shelf = Shelf::new(&state, CHAT);
         let found = shelf
@@ -778,7 +779,7 @@ mod tests {
     #[ignore = "demande une base PostgreSQL"]
     async fn sans_annonce_rien_n_est_telecharge(pool: PgPool) -> TestResult {
         let mut state = AppState::for_tests(pool, "http://127.0.0.1:1", fake::echo().await?.0)?;
-        let (site, mut requests) = wikisource::fake::wikisource(b"PK123".to_vec(), 9).await?;
+        let (site, mut requests) = wikisource::fake::wikisource(b"PK123".to_vec()).await?;
         state.wikisource = Some(site.into());
         let mut shelf = Shelf::new(&state, CHAT);
         shelf
@@ -805,11 +806,11 @@ mod tests {
             ("d1", "a", "Un.pdf", PDF, "contenu"),
             ("d1", "b", "Deux.epub", "application/epub+zip", "abîmé"),
         ];
-        let library = Library {
-            drive: drive::fake::drive(&["d1"], items).await?.drive,
-            // La limite d'envoi ne compte pas pour lire.
-            max_bytes: 3,
-        };
+        // La limite d'envoi ne compte pas pour lire.
+        state
+            .settings
+            .change(|settings| settings.max_file_bytes = 3);
+        let library = Library::new(drive::fake::drive(&["d1"], items).await?.drive);
         library
             .sync(&pool)
             .await
@@ -861,7 +862,7 @@ mod tests {
         let mut state = AppState::for_tests(pool, &url, gemini)?;
         let text = "Il y avait en Westphalie un jeune garçon. ".repeat(20);
         let book = epub::fake::simple(&text)?;
-        let (site, _requests) = wikisource::fake::wikisource(book, 1 << 20).await?;
+        let (site, _requests) = wikisource::fake::wikisource(book).await?;
         state.wikisource = Some(site.into());
         let mut shelf = Shelf::new(&state, CHAT);
         shelf
@@ -914,23 +915,11 @@ mod tests {
             ("d1", "a", "Un.pdf", PDF, "un"),
         ];
         let drive = drive::fake::drive(&["d1"], items).await?.drive;
-        chat.state.library = Some(
-            Library {
-                drive,
-                max_bytes: 9,
-            }
-            .into(),
-        );
+        chat.state.library = Some(Library::new(drive).into());
         assert_eq!(chat.say("/sync").await?, "Bibliothèque à jour. Livres : 1.");
 
         let drive = drive::fake::drive(&["prive"], vec![]).await?.drive;
-        chat.state.library = Some(
-            Library {
-                drive,
-                max_bytes: 9,
-            }
-            .into(),
-        );
+        chat.state.library = Some(Library::new(drive).into());
         assert!(
             chat.say("/sync")
                 .await?
@@ -1180,6 +1169,65 @@ mod tests {
             .collect();
         assert_eq!(names, ["Ami", "Ami"]);
         assert!(chat.say("/proche retirer Paul").await?.contains("Paul"));
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn en_pause_merly_le_dit_mais_l_aide_et_l_effacement_marchent(
+        pool: PgPool,
+    ) -> TestResult {
+        let mut chat = Chat::agreed(&pool, CHAT).await?;
+        chat.say("Avant la pause").await?;
+        chat.requests.try_recv()?;
+        chat.state
+            .settings
+            .change(|settings| settings.paused = true);
+
+        for text in ["Bonsoir", "/memoire", "oui"] {
+            assert_eq!(chat.say(text).await?, PAUSED, "{text}");
+        }
+        assert!(chat.requests.try_recv().is_err(), "Gemini a été appelé");
+        assert!(chat.say("/aide").await?.contains("/proche"));
+        assert_eq!(chat.say("/effacer").await?, ERASED);
+        assert!(db::history(&pool, CHAT).await?.is_empty());
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL et openssl"]
+    async fn les_consultations_sont_comptees_sans_titre_ni_personne(pool: PgPool) -> TestResult {
+        let (url, _files) = waha().await?;
+        let (gemini, _requests) =
+            fake::gemini(|_, _| fake::says("completed", "Un résumé.")).await?;
+        let mut state = AppState::for_tests(pool.clone(), &url, gemini)?;
+        let items = vec![
+            ("", "d1", "Romans", FOLDER, ""),
+            ("d1", "a", "Un.pdf", PDF, "contenu"),
+        ];
+        let library = Library::new(drive::fake::drive(&["d1"], items).await?.drive);
+        library
+            .sync(&pool)
+            .await
+            .map_err(|error| error.to_string())?;
+        state.library = Some(library.into());
+        let mut shelf = Shelf::new(&state, CHAT);
+        let book = json!({ "book_id": "a" });
+        for tool in ["send_book", "summarize_book", "summarize_book"] {
+            shelf.call(tool, &book).await;
+        }
+        let events: Vec<(String, Option<String>, String)> =
+            sqlx::query_as("select kind, chat_id, meta::text from events order by id")
+                .fetch_all(&pool)
+                .await?;
+        let expected = [
+            ("library_synced", r#"{"books": 1}"#),
+            ("book_sent", "{}"),
+            ("summary_created", "{}"),
+            ("summary_cached", "{}"),
+        ]
+        .map(|(kind, meta)| (kind.to_string(), None, meta.to_string()));
+        assert_eq!(events, expected);
         Ok(())
     }
 }

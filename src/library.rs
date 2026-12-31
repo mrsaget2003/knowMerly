@@ -5,12 +5,13 @@ use std::{collections::HashMap, error::Error, time::Duration};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use tokio::sync::Notify;
 
 use crate::{
     AppState, agenda,
     db::{self, Book},
     drive::{Drive, DriveError, File},
-    epub,
+    epub, events,
     llm::{Document, LlmError, Tools},
     memory, wikisource,
 };
@@ -34,10 +35,16 @@ pub const CLOSED: &str = "Je n'arrive pas à ouvrir la bibliothèque pour le mom
 
 pub struct Library {
     pub drive: Drive,
-    pub max_bytes: u64,
+    /// Réveille la synchronisation, à la demande du tableau de bord.
+    pub wake: Notify,
 }
 
 impl Library {
+    pub fn new(drive: Drive) -> Self {
+        let wake = Notify::new();
+        Self { drive, wake }
+    }
+
     /// Rend le nombre de livres.
     pub async fn sync(&self, pool: &PgPool) -> Result<usize, Box<dyn Error + Send + Sync>> {
         // Un même fichier peut être vu par deux dossiers.
@@ -50,10 +57,11 @@ impl Library {
             .collect();
         let books: Vec<_> = books.into_values().collect();
         db::replace_books(pool, &books).await?;
+        events::record(pool, "library_synced", json!({ "books": books.len() })).await;
         Ok(books.len())
     }
 
-    /// Au démarrage, puis toutes les 6 heures.
+    /// Au démarrage, puis toutes les 6 heures ou à la demande.
     pub async fn keep_in_sync(&self, pool: PgPool) {
         loop {
             let pause = match self.sync(&pool).await {
@@ -63,10 +71,14 @@ impl Library {
                 }
                 Err(error) => {
                     tracing::error!(%error, "bibliothèque non synchronisée");
+                    events::record(&pool, "library_error", json!({})).await;
                     SYNC_RETRY
                 }
             };
-            tokio::time::sleep(pause).await;
+            tokio::select! {
+                () = tokio::time::sleep(pause) => {}
+                () = self.wake.notified() => {}
+            }
         }
     }
 }
@@ -293,7 +305,7 @@ impl Shelf<'_> {
         if book.source.is_some() {
             self.announce(&book, "Un instant.").await?;
         }
-        let max_bytes = self.state.library.as_ref().map_or(0, |l| l.max_bytes);
+        let max_bytes = self.state.settings.get().max_file_bytes;
         let content = self.content(&book, max_bytes).await?.ok_or(TOO_LARGE)?;
 
         let extension = if book.mime == PDF { "pdf" } else { "epub" };
@@ -309,6 +321,7 @@ impl Shelf<'_> {
                 tracing::error!(%error, "livre non envoyé");
                 "le fichier n'a pas pu être envoyé".to_string()
             })?;
+        events::record(&self.state.pool, "book_sent", json!({})).await;
         self.sent.push(title);
         Ok(answer)
     }
@@ -321,6 +334,7 @@ impl Shelf<'_> {
             .await
             .map_err(closed)?
         {
+            events::record(&self.state.pool, "summary_cached", json!({})).await;
             return Ok(answer(&summary));
         }
 
@@ -348,6 +362,7 @@ impl Shelf<'_> {
         if let Err(error) = db::save_summary(&self.state.pool, book_id, &summary).await {
             tracing::error!(%error, "résumé non gardé");
         }
+        events::record(&self.state.pool, "summary_created", json!({})).await;
         Ok(answer(&summary))
     }
 
@@ -379,7 +394,10 @@ impl Shelf<'_> {
     async fn content(&self, book: &Book, max_bytes: u64) -> Result<Option<Vec<u8>>, String> {
         if book.source.is_some() {
             let site = self.state.wikisource.as_ref().ok_or(CLOSED)?;
-            return site.download(book).await.map_err(web_closed);
+            return site
+                .download(book, self.state.settings.get().max_file_bytes)
+                .await
+                .map_err(web_closed);
         }
         let library = self.state.library.as_ref().ok_or(CLOSED)?;
         if book.size_bytes.is_some_and(|size| size > max_bytes as i64) {
@@ -458,10 +476,7 @@ mod tests {
             let fake = fake::drive(folders, items)
                 .await
                 .map_err(|error| error.to_string())?;
-            Ok(Library {
-                drive: fake.drive,
-                max_bytes: 100,
-            })
+            Ok(Library::new(fake.drive))
         };
         let titles = async || -> Result<Vec<String>, sqlx::Error> {
             sqlx::query_scalar("select title from books order by title")

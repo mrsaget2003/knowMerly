@@ -10,7 +10,7 @@ WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
 Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
 
 ## Modules
-src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), memory.rs (mémoire longue), agenda.rs (tâches, rappels, réglage du bonjour), scheduler.rs (envois à l'heure), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs (événements), settings.rs (réglages du tableau de bord), usage.rs (tokens et échecs de Gemini), http.rs (client HTTPS commun), conversation.rs (accord, commandes), memory.rs (mémoire longue), agenda.rs (tâches, rappels, réglage du bonjour), scheduler.rs (envois à l'heure), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
 `llm.rs` a une seule fonction publique, `answer`. En faire un trait `LlmProvider` le jour où un deuxième fournisseur arrive (Claude).
 
@@ -59,9 +59,21 @@ alter table trusted_contacts enable row level security;
 ```
 3 au plus par personne, ajoutés avec /proche. Le numéro est gardé sans « + », prêt pour `https://wa.me/`. Merly donne ce lien à la personne en détresse et n'écrit jamais au proche.
 
-## Mémoire, rappels et commandes
-Module en plus : usage.rs.
+## Tableau de bord (migrations/0008_web_auth.sql)
+Schéma `web_auth` pour Better Auth : `user`, `session`, `account`, `verification`, `"rateLimit"`, RLS activé. Le serveur Rust crée ces tables mais ne les lit pas. Voir [DASHBOARD.md](DASHBOARD.md).
 
+Clés de `settings` :
+| Clé | Écrite par | Valeur |
+|---|---|---|
+| paused | site | true ou false |
+| models | site | 1 à 4 noms, le principal d'abord |
+| debounce_seconds | site | 0 à 60 |
+| max_file_mb | site | 1 à 100 |
+| daily_tokens | site | budget, lu par le site seulement |
+| sync | site | un changement de `updated_at` lance la synchronisation |
+| status | serveur, toutes les 30 s | session WhatsApp, bibliothèque configurée, fuseau, valeurs utilisées |
+
+## Mémoire, rappels et commandes
 **Mémoire.** Chaque soir, Gemini extrait les faits durables dits par la personne (pas les suppositions, ni les messages de détresse). Les faits `core` accompagnent chaque message (20 au plus) ; les autres sont cherchés avec recall_memory (mots-clés, pg_trgm). Tout reste dans Supabase.
 
 « Soir » : 22 h, heure d'Haïti ; le serveur regarde toutes les 30 min et rattrape ce qu'une panne a retardé. `users.remembered_id` (migrations/0006_memory.sql) est le dernier message lu. Seuls les messages de la personne partent, sans ceux de détresse, 100 à la fois. 5 faits au plus par lecture ; le serveur écarte ceux qui sont trop longs, déjà connus, de détresse ou avec un numéro de téléphone. /memoire et /oublier se servent de l'identifiant du souvenir : il ne change pas quand on en retire un autre.
@@ -82,7 +94,7 @@ Gemini reçoit à chaque message la date, les 7 jours suivants et les rappels en
 messages : HISTORY_DAYS (30) ; processed : 7 jours ; events : 90 jours. Contexte envoyé au modèle : 20 derniers messages.
 
 ## Événements (table events, sans contenu de message)
-message_received, message_ignored, reply_sent, consent_given, history_erased, book_searched, book_sent, summary_created, summary_cached, library_synced, crisis_detected, llm_error, quota_reached, waha_status
+message_received, message_ignored, reply_sent, consent_given, history_erased, book_searched, book_sent, summary_created, summary_cached, library_synced, library_error, crisis_detected, llm_error, quota_reached, waha_status
 
 ## Outils donnés au modèle
 | Outil | Paramètres | Effet |

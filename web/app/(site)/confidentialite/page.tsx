@@ -1,4 +1,4 @@
-import { Legal, legalMetadata } from "../_legal/Legal";
+import { Legal, legalMetadata } from "../../_legal/Legal";
 
 export const metadata = legalMetadata("confidentialite");
 
