@@ -101,7 +101,7 @@ Les demandes d'accès et l'usage du site, pour le créateur seulement. Les visit
 - ✅ Identité, site, demande d'accès et tableau de bord du site
 - ✅ Base du serveur en Rust
 - ✅ Tableau de bord de l'application, sur `/admin`
-- 🔜 v1 sur WhatsApp : conversation et bibliothèque, puis mémoire et rappels
+- 🔜 Mise en service sur WhatsApp : conversation, bibliothèque, mémoire et rappels sont codés
 - 🔜 Domaine `knowmerly.com`
 - 🔜 Application mobile avec Expo, après la v1
 
@@ -144,17 +144,14 @@ Le site pilote est prévu sur Netlify (`knowmerly.netlify.app`), réglé par [`n
 
 ### API
 
-Il faut Rust stable ([guide d'installation](docs/docs/INSTALL_RUST.md)) et une base PostgreSQL. Les variables sont dans [`.env.example`](.env.example) ; à ce stade, `DATABASE_URL`, `WAHA_BASE_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_HMAC_KEY`, `GEMINI_API_KEY` et `GEMINI_MODEL` sont obligatoires.
+Il faut Rust stable ([rustup.rs](https://rustup.rs)) et une base PostgreSQL. Copier [`.env.example`](.env.example) en `.env` et le remplir : `DATABASE_URL`, `WAHA_BASE_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_HMAC_KEY`, `GEMINI_API_KEY` et `GEMINI_MODEL` sont obligatoires.
 
 ```sh
-export DATABASE_URL="postgres://..."      # PowerShell : $env:DATABASE_URL = "postgres://..."
-export WAHA_BASE_URL="http://localhost:3000" WAHA_API_KEY="..." WAHA_WEBHOOK_HMAC_KEY="..."
-export GEMINI_API_KEY="..." GEMINI_MODEL="gemini-helium"
-cargo run
+cargo run                                 # lit .env
 curl http://localhost:8080/health         # 200 si la base répond, sinon 503
 ```
 
-Les tables se créent toutes seules au démarrage du serveur.
+Les tables se créent toutes seules au démarrage du serveur. Mise en ligne sur Railway : [installation](docs/docs/SETUP.md#5-railway).
 
 ### Documents
 

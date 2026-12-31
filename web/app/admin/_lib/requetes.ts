@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import type { Etat, Reglages, Statut } from "./calculs.ts";
+import { TYPES, type Etat, type Reglages, type Statut } from "./calculs.ts";
 
 /** Des comptes et des dates seulement. Aucune requête ne lit un message, un souvenir, une tâche, un rappel ni un numéro. */
 
@@ -95,9 +95,10 @@ export async function enregistrer(pool: Pool, valeurs: Partial<Record<keyof Regl
 export type Ligne = { id: string; kind: string; meta: Record<string, unknown>; le: Date };
 
 export async function journal(pool: Pool, type: string, page: number): Promise<{ lignes: Ligne[]; total: number }> {
+  const types = TYPES.map(([kind]) => kind).filter((kind) => !type || kind === type);
   const [lignes, total] = await Promise.all([
-    pool.query("select id, kind, meta, created_at as le from events where $1 = '' or kind = $1 order by id desc limit $2 offset $3", [type, PAR_PAGE, (page - 1) * PAR_PAGE]),
-    pool.query("select count(*)::int as n from events where $1 = '' or kind = $1", [type]),
+    pool.query("select id, kind, meta, created_at as le from events where kind = any($1) order by id desc limit $2 offset $3", [types, PAR_PAGE, (page - 1) * PAR_PAGE]),
+    pool.query("select count(*)::int as n from events where kind = any($1)", [types]),
   ]);
   return { lignes: lignes.rows, total: total.rows[0].n };
 }

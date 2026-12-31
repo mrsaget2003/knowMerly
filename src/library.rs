@@ -254,6 +254,7 @@ impl Shelf<'_> {
     async fn search(&self, query: &str) -> Result<Value, String> {
         let pool = &self.state.pool;
         let books = db::search_books(pool, query).await.map_err(closed)?;
+        events::note(pool, "book_searched", json!({ "found": books.len() }));
         let total = db::count_books(pool).await.map_err(closed)?;
         let books: Vec<Value> = books
             .iter()

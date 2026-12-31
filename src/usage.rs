@@ -40,8 +40,7 @@ pub fn failed(pool: &PgPool, model: &str, status: Option<u16>) {
         Some(429) => ("quota_reached", json!({ "model": model })),
         _ => ("llm_error", json!({ "model": model, "status": status })),
     };
-    let pool = pool.clone();
-    tokio::spawn(async move { events::record(&pool, kind, meta).await });
+    events::note(pool, kind, meta);
 }
 
 #[cfg(test)]

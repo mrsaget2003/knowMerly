@@ -61,6 +61,9 @@ test("un événement inconnu montre son nom, jamais son contenu", () => {
   assert.equal(evenement("waha_status", { status: "WORKING" }).ton, "bon");
   assert.equal(evenement("waha_status", { status: "STOPPED" }).ton, "alerte");
   assert.equal(evenement("waha_status", {}).ton, "neutre");
+  assert.equal(evenement("message_ignored", { reason: "not_allowed" }).detail, "personne absente de ALLOWED_CHAT_IDS");
+  assert.equal(evenement("message_ignored", { reason: "group" }).detail, "groupe, statut ou chaîne");
+  assert.equal(evenement("message_ignored", { reason: "509" }).detail, "");
   assert.deepEqual(evenement("nouveau", { secret: "509" }), { titre: "nouveau", detail: "", ton: "neutre" });
   assert.equal(evenement("llm_error", { model: { a: 1 }, status: "x" }).detail, "");
 });

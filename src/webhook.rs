@@ -7,13 +7,14 @@ use axum::{
 };
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
+use serde_json::json;
 use sha2::Sha512;
 use tokio::sync::Mutex;
 
 use crate::{
     AppState,
     conversation::{self, TROUBLE},
-    db,
+    db, events,
     safety::is_distress,
 };
 
@@ -81,7 +82,14 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
         return StatusCode::BAD_REQUEST;
     };
     if !is_accepted(&message, &state.allowed_chat_ids) {
-        tracing::debug!("message ignoré");
+        if !message.from_me {
+            let reason = if is_private(&message.from) {
+                "not_allowed"
+            } else {
+                "group"
+            };
+            events::note(&state.pool, "message_ignored", json!({ "reason": reason }));
+        }
         return StatusCode::OK;
     }
 
@@ -96,13 +104,21 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
             return StatusCode::SERVICE_UNAVAILABLE;
         }
     }
+    events::note(&state.pool, "message_received", json!({}));
+    let busy = state.busy.clone().read_owned().await;
     if distress {
         let question = message.body.unwrap_or_default();
-        tokio::spawn(async move { help(&state, &message.from, &question).await });
+        tokio::spawn(async move {
+            help(&state, &message.from, &question).await;
+            drop(busy);
+        });
     } else {
         // Avant de répondre à WAHA, pour garder l'ordre des messages.
         let rank = queue(&state, &message).await;
-        tokio::spawn(answer(state, message, rank));
+        tokio::spawn(async move {
+            answer(state, message, rank).await;
+            drop(busy);
+        });
     }
     StatusCode::OK
 }
@@ -137,6 +153,7 @@ async fn help(state: &AppState, chat_id: &str, question: &str) {
         tracing::error!(%error, "message d'aide non envoyé");
         return;
     }
+    events::note(&state.pool, "crisis_detected", json!({}));
 
     // Gemini lira cet échange : les proches n'y figurent pas.
     let kept = contacts.iter().fold(text, |text, contact| {
@@ -188,6 +205,7 @@ async fn answer(state: AppState, message: Message, rank: Option<usize>) {
         tracing::error!(%error, "réponse non envoyée");
         return;
     }
+    events::note(&state.pool, "reply_sent", json!({}));
     if let Err(error) = conversation::sent(&state.pool, &message.from, text, &reply).await {
         tracing::error!(%error, "échange non enregistré");
     }
@@ -207,9 +225,12 @@ fn signature_is_valid(key: &[u8], body: &[u8], signature: &str) -> bool {
 }
 
 /// Seules les conversations privées finissent par `@c.us` ou `@lid`.
+fn is_private(chat_id: &str) -> bool {
+    chat_id.ends_with("@c.us") || chat_id.ends_with("@lid")
+}
+
 fn is_accepted(message: &Message, allowed: &[String]) -> bool {
-    let is_private = message.from.ends_with("@c.us") || message.from.ends_with("@lid");
-    !message.from_me && is_private && allowed.contains(&message.from)
+    !message.from_me && is_private(&message.from) && allowed.contains(&message.from)
 }
 
 #[cfg(test)]
@@ -225,7 +246,10 @@ mod tests {
     use axum::{Json, Router, routing::post};
     use serde_json::{Value, json};
     use sqlx::PgPool;
-    use tokio::{sync::mpsc, time::timeout};
+    use tokio::{
+        sync::{RwLock, mpsc},
+        time::timeout,
+    };
 
     use super::*;
     use crate::settings::Live;
@@ -298,6 +322,7 @@ mod tests {
         typing: mpsc::UnboundedReceiver<Value>,
         gemini: Requests,
         settings: Live,
+        busy: Arc<RwLock<()>>,
         client: reqwest::Client,
     }
 
@@ -345,6 +370,7 @@ mod tests {
             }
             Ok(Self {
                 settings: state.settings.clone(),
+                busy: state.busy.clone(),
                 url: serve(app(state)).await?,
                 sent,
                 typing,
@@ -481,6 +507,83 @@ mod tests {
             .fetch_all(&pool)
             .await?;
         assert_eq!(ids, ["m3"]);
+
+        // Le journal dit pourquoi, jamais qui.
+        let events = events(&pool, 4).await?;
+        let expected = [
+            ("message_ignored", r#"{"reason": "group"}"#),
+            ("message_ignored", r#"{"reason": "not_allowed"}"#),
+            ("message_received", "{}"),
+            ("reply_sent", "{}"),
+        ];
+        assert_eq!(events, expected.map(|(k, m)| (k.into(), m.into())));
+        Ok(())
+    }
+
+    /// Les événements notés, une fois qu'il y en a `count`.
+    async fn events(pool: &PgPool, count: usize) -> Result<Vec<(String, String)>, sqlx::Error> {
+        let mut found = Vec::new();
+        for _ in 0..50 {
+            found = sqlx::query_as(
+                "select kind, meta::text from events where chat_id is null
+                 and kind not in ('llm_error', 'quota_reached') order by 1, 2",
+            )
+            .fetch_all(pool)
+            .await?;
+            if found.len() >= count {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        Ok(found)
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn l_accord_l_effacement_et_la_detresse_sont_notes_sans_nom(pool: PgPool) -> TestResult {
+        db::mark_informed(&pool, ALLOWED).await?;
+        let mut bench = Bench::start(pool.clone()).await?;
+        for (id, body) in [
+            ("m1", "oui"),
+            ("m2", "/effacer"),
+            ("m3", "je n'en peux plus"),
+        ] {
+            assert_eq!(bench.post(incoming(id, ALLOWED, body)).await?, 200);
+            bench.next_text().await;
+        }
+        let kinds: Vec<String> = events(&pool, 8).await?.into_iter().map(|e| e.0).collect();
+        let expected = [
+            "consent_given",
+            "crisis_detected",
+            "history_erased",
+            "message_received",
+            "message_received",
+            "message_received",
+            "reply_sent",
+            "reply_sent",
+        ];
+        assert_eq!(kinds, expected);
+        Ok(())
+    }
+
+    /// Railway arrête l'ancien serveur à chaque mise à jour.
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn l_arret_attend_les_reponses_en_cours(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
+        let mut bench = Bench::start(pool).await?;
+        assert!(crate::drain(&bench.busy, Duration::from_millis(50)).await);
+        assert_eq!(bench.post(incoming("m1", ALLOWED, "bonsoir")).await?, 200);
+        assert!(!crate::drain(&bench.busy, Duration::from_millis(20)).await);
+        assert!(crate::drain(&bench.busy, Duration::from_secs(10)).await);
+        assert_eq!(
+            bench
+                .sent
+                .try_recv()
+                .ok()
+                .map(|(_, body)| body["text"].clone()),
+            Some(json!("Réponse à bonsoir"))
+        );
         Ok(())
     }
 

@@ -10,7 +10,7 @@ WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
 Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
 
 ## Modules
-src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs (événements), settings.rs (réglages du tableau de bord), usage.rs (tokens et échecs de Gemini), http.rs (client HTTPS commun), conversation.rs (accord, commandes), memory.rs (mémoire longue), agenda.rs (tâches, rappels, réglage du bonjour), scheduler.rs (envois à l'heure), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs (événements), settings.rs (réglages du tableau de bord), usage.rs (tokens et échecs de Gemini), http.rs (client HTTPS commun), conversation.rs (accord, commandes), memory.rs (mémoire longue), retention.rs (effacement des vieilles données), agenda.rs (tâches, rappels, réglage du bonjour), scheduler.rs (envois à l'heure), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
 `llm.rs` a une seule fonction publique, `answer`. En faire un trait `LlmProvider` le jour où un deuxième fournisseur arrive (Claude).
 
@@ -84,17 +84,19 @@ Les calculs de date sont faits par PostgreSQL, avec TIMEZONE. `next_due` (migrat
 
 Gemini reçoit à chaque message la date, les 7 jours suivants et les rappels envoyés depuis 12 h.
 
-**Regroupement.** Attendre DEBOUNCE_SECONDS (6) après le dernier message, puis répondre une fois. La détresse est traitée immédiatement, et cherchée aussi dans les messages réunis. Les commandes, les audios et les messages d'avant l'accord n'attendent pas ; /effacer oublie aussi ce qui attendait. L'attente est en mémoire vive : un redémarrage du serveur pendant ces secondes perd les messages en attente.
+**Regroupement.** Attendre DEBOUNCE_SECONDS (6) après le dernier message, puis répondre une fois. La détresse est traitée immédiatement, et cherchée aussi dans les messages réunis. Les commandes, les audios et les messages d'avant l'accord n'attendent pas ; /effacer oublie aussi ce qui attendait. L'attente est en mémoire vive : un arrêt brutal pendant ces secondes perd les messages en attente.
 
 **/effacer** supprime les messages, mémoires, tâches et rappels, et arrête le bonjour quotidien. L'accord et les proches de confiance restent ; un proche se retire avec « /proche retirer Nom ».
 
 **/aide** et **/effacer** répondent même sans accord.
 
 ## Rétention (tâche quotidienne dans le serveur)
-messages : HISTORY_DAYS (30) ; processed : 7 jours ; events : 90 jours. Contexte envoyé au modèle : 20 derniers messages.
+`retention.rs`, au démarrage puis toutes les 24 h. messages : HISTORY_DAYS (30, de 1 à 365) ; processed : 7 jours ; events : 90 jours ; sessions finies et compteurs d'essais du tableau de bord, qui contiennent une adresse IP : 1 jour. Les souvenirs, tâches et rappels restent jusqu'à /effacer. Contexte envoyé au modèle : 20 derniers messages.
 
 ## Événements (table events, sans contenu de message)
 message_received, message_ignored, reply_sent, consent_given, history_erased, book_searched, book_sent, summary_created, summary_cached, library_synced, library_error, crisis_detected, llm_error, quota_reached, waha_status
+
+Jamais de `chat_id`. `message_ignored` dit seulement pourquoi : `not_allowed` ou `group`. Le tableau de bord ne montre pas message_received, reply_sent, consent_given, history_erased, book_searched ni crisis_detected : avec deux personnes, ces lignes désigneraient quelqu'un.
 
 ## Outils donnés au modèle
 | Outil | Paramètres | Effet |
@@ -125,12 +127,16 @@ Le destinataire vient du serveur, jamais du modèle. `book_id` est l'identifiant
 - Envoi : limite MAX_FILE_MB.
 
 ## Sécurité
+- Base : une adresse distante sans `sslmode` est chiffrée ou refusée, jamais en clair.
+- Réseau : merly-api n'a pas d'adresse publique ; WAHA, seulement le temps du QR.
 - HMAC SHA-512 du corps brut, comparaison à temps constant, sinon 401.
 - Ignorer : fromMe, groupes, statuts, chaînes, doublons, numéros non autorisés. Seuls les identifiants en `@c.us` ou `@lid` peuvent passer, même si un groupe est ajouté par erreur à ALLOWED_CHAT_IDS.
 - Détresse : détection par mots-clés (safety.rs) ET consigne au modèle. Messages variés mais écrits à l'avance dans `data/aide/aide.json`, jamais par le modèle : ils partent même si Gemini ou la base est en panne. Seuls les numéros avec une date `verifie` sont envoyés. Aucun numéro de proche dans ce fichier : le dépôt est public.
 - Sites : Merly ne visite et ne télécharge que sur les domaines de `data/site/web.json`.
 
 ## Fiabilité
+À l'arrêt (SIGTERM), le serveur ne prend plus de message et finit ses réponses, 55 s au plus. Railway doit lui laisser ce temps : RAILWAY_DEPLOYMENT_DRAINING_SECONDS=60.
+
 Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. WAHA : 2 nouvelles tentatives sur erreur réseau, 429 ou 5xx. Gemini : modèle principal puis modèles de secours, dans l'ordre, deux fois, 10 s par essai et 45 s au plus par demande. Mesuré le 30 décembre 2026 : `gemini-helium` répond en 2 à 26 s, `gemini-3.5-flash-lite` en 1 à 2 s. Un résumé de *Candide* prend de 8 à 41 s avec ce dernier. Un message bloqué par les filtres de Google n'est pas renvoyé. Un échange n'est gardé qu'une fois la réponse envoyée, et seulement avec l'accord de la personne.
 
 Les messages de détresse restent dans l'historique, pour que Gemini connaisse le contexte, mais sans les proches ni leurs liens.

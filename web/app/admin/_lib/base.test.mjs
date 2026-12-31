@@ -99,6 +99,10 @@ test("le journal ne rend jamais de numéro et se filtre par type", options, asyn
   assert.ok(!JSON.stringify(tout).includes("509"));
   assert.deepEqual((await requetes.journal(pool, "quota_reached", 1)).lignes.map((l) => l.kind), ["quota_reached"]);
   assert.equal((await requetes.journal(pool, "' or 1=1", 1)).total, 0);
+  // Avec deux personnes, ces lignes diraient qui a parlé, et de quoi.
+  await pool.query("insert into events (kind) values ('crisis_detected'), ('consent_given'), ('message_received'), ('history_erased')");
+  assert.equal((await requetes.journal(pool, "", 1)).total, tout.total);
+  assert.equal((await requetes.journal(pool, "crisis_detected", 1)).total, 0);
 });
 
 test("une synchronisation demandée reste en cours jusqu'à la réponse du serveur", options, async () => {

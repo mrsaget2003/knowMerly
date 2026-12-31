@@ -1,0 +1,10 @@
+# Seul ce qui sert à compiler le serveur entre dans l'image : ni .env, ni site, ni images.
+*
+!Cargo.toml
+!Cargo.lock
+!build.rs
+!src
+!migrations
+!data/aide/aide.json
+!data/site/web.json
+!docs/docs/PERSONNALITY.md

@@ -77,6 +77,7 @@ export function budget(tokens: number, limite: number | null) {
   return { reste: Math.max(0, limite - tokens), part: Math.min(100, Math.round((tokens / limite) * 100)), depasse: tokens > limite };
 }
 
+/** Les seuls montrés. Avec deux personnes, une détresse, un accord ou l'heure d'un message désigneraient quelqu'un. */
 const EVENEMENTS: Record<string, [string, Ton]> = {
   llm_error: ["Gemini n’a pas répondu", "alerte"],
   quota_reached: ["Quota Gemini atteint", "alerte"],
@@ -86,8 +87,11 @@ const EVENEMENTS: Record<string, [string, Ton]> = {
   book_sent: ["Livre envoyé", "neutre"],
   summary_created: ["Résumé écrit", "neutre"],
   summary_cached: ["Résumé déjà prêt", "neutre"],
+  message_ignored: ["Message ignoré", "neutre"],
 };
 export const TYPES = Object.entries(EVENEMENTS).map(([kind, [titre]]) => [kind, titre] as const);
+
+const IGNORES: Record<string, string> = { not_allowed: "personne absente de ALLOWED_CHAT_IDS", group: "groupe, statut ou chaîne" };
 
 /** Seuls les détails connus s'affichent : un champ imprévu pourrait contenir un message ou un numéro. */
 export function evenement(kind: string, meta: Record<string, unknown>): { titre: string; detail: string; ton: Ton } {
@@ -100,7 +104,9 @@ export function evenement(kind: string, meta: Record<string, unknown>): { titre:
       ? `${nombre(meta.books)} livre${meta.books > 1 ? "s" : ""}`
       : kind === "waha_status"
         ? (WHATSAPP[texte(meta.status)]?.[1] ?? "")
-        : [texte(meta.model), code].filter(Boolean).join(", ");
+        : kind === "message_ignored"
+          ? (IGNORES[texte(meta.reason)] ?? "")
+          : [texte(meta.model), code].filter(Boolean).join(", ");
   const ton = kind === "waha_status" ? WHATSAPP[texte(meta.status)]?.[0] : undefined;
   return { titre: connu[0], detail, ton: ton ?? connu[1] };
 }

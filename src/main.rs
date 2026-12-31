@@ -10,6 +10,7 @@ mod http;
 mod library;
 mod llm;
 mod memory;
+mod retention;
 mod safety;
 mod scheduler;
 mod settings;
@@ -29,7 +30,7 @@ use axum::{
 };
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
-use tokio::net::TcpListener;
+use tokio::{net::TcpListener, sync::RwLock};
 use tracing_subscriber::EnvFilter;
 
 use crate::{
@@ -57,7 +58,12 @@ struct AppState {
     timezone: Arc<str>,
     /// Une par personne autorisée.
     turns: Turns,
+    /// Tenu en lecture par chaque message en cours : l'arrêt du serveur les attend.
+    busy: Arc<RwLock<()>>,
 }
+
+/// Railway laisse 60 s : RAILWAY_DEPLOYMENT_DRAINING_SECONDS.
+const LAST_ANSWERS: Duration = Duration::from_secs(55);
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -67,13 +73,13 @@ async fn main() -> Result<(), Box<dyn Error>> {
         )
         .init();
 
-    let config = Config::from_env()?;
+    let config = Config::from_env().map_err(|error| error.to_string())?;
     // Connexion paresseuse : le serveur démarre même si la base est indisponible,
     // et /health le signale.
     let pool = PgPoolOptions::new()
         .max_connections(5)
         .acquire_timeout(Duration::from_secs(3))
-        .connect_lazy(&config.database_url)?;
+        .connect_lazy_with(db::options(&config.database_url)?);
     if config.allowed_chat_ids.is_empty() {
         tracing::warn!("ALLOWED_CHAT_IDS est vide : Merly ne répondra à personne");
     }
@@ -100,9 +106,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
         hmac_key: config.waha_hmac_key.into(),
         turns: turns(&config.allowed_chat_ids),
         allowed_chat_ids: config.allowed_chat_ids.into(),
+        busy: Arc::default(),
     };
 
-    tokio::spawn(prepare(state.clone()));
+    let busy = state.busy.clone();
+    tokio::spawn(prepare(state.clone(), config.history_days));
 
     // `[::]` est requis par le réseau privé de Railway.
     let listener = TcpListener::bind((Ipv6Addr::UNSPECIFIED, config.port)).await?;
@@ -111,6 +119,9 @@ async fn main() -> Result<(), Box<dyn Error>> {
     axum::serve(listener, app(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
+    if !drain(&busy, LAST_ANSWERS).await {
+        tracing::warn!("arrêt avant la fin d'une réponse");
+    }
     Ok(())
 }
 
@@ -141,12 +152,13 @@ impl AppState {
             hmac_key: "my-secret-key".into(),
             turns: turns(&allowed),
             allowed_chat_ids: allowed.into(),
+            busy: Arc::default(),
         })
     }
 }
 
-/// Les tables d'abord, puis ce qui tourne sans fin : réglages, rappels, mémoire et livres.
-async fn prepare(state: AppState) {
+/// Les tables d'abord, puis ce qui tourne sans fin : réglages, rappels, mémoire, effacement et livres.
+async fn prepare(state: AppState, history_days: i32) {
     migrate_until_ready(state.pool.clone()).await;
     if let Err(error) = db::calendar(&state.pool, &state.timezone).await {
         tracing::error!(%error, "TIMEZONE est peut-être inconnu : Merly ne pourra pas répondre");
@@ -154,6 +166,7 @@ async fn prepare(state: AppState) {
     tokio::spawn(settings::keep(state.clone()));
     tokio::spawn(scheduler::keep(state.clone()));
     tokio::spawn(memory::keep(state.clone()));
+    tokio::spawn(retention::keep(state.pool.clone(), history_days));
     if let Some(library) = state.library {
         library.keep_in_sync(state.pool).await;
     }
@@ -187,6 +200,11 @@ async fn health(State(AppState { pool, .. }): State<AppState>) -> (StatusCode, J
             )
         }
     }
+}
+
+/// Attend la fin des réponses en cours, `max` au plus. Vrai si toutes sont parties.
+async fn drain(busy: &RwLock<()>, max: Duration) -> bool {
+    tokio::time::timeout(max, busy.write()).await.is_ok()
 }
 
 async fn shutdown_signal() {

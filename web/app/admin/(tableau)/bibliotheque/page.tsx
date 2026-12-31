@@ -38,7 +38,7 @@ export default async function PageBibliotheque() {
             ))}
           </tbody>
         </table>
-        <p className={styles.sous}>Des totaux seulement : ni les titres, ni les personnes ne sont notés.</p>
+        <p className={styles.sous}>Les envois et les résumés sont ceux des 90 derniers jours. Des totaux seulement : ni les titres, ni les personnes ne sont notés.</p>
       </section>
     </>
   );

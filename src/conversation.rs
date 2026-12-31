@@ -1,11 +1,12 @@
 //! Ce que Merly répond : consentement, commandes, puis conversation.
 
+use serde_json::json;
 use sqlx::PgPool;
 
 use crate::{
     AppState, agenda,
     aide::Aide,
-    db,
+    db, events,
     library::{self, Shelf},
     llm::LlmError,
     memory,
@@ -161,6 +162,7 @@ pub async fn reply(
         Some((name, _)) if name == "aide" => return Ok(say(help(aide))),
         Some((name, _)) if name == "effacer" => {
             db::erase_history(pool, chat_id).await?;
+            events::note(pool, "history_erased", json!({}));
             return Ok(say(ERASED));
         }
         _ => {}
@@ -175,6 +177,7 @@ pub async fn reply(
         return match (consent, answer.as_str()) {
             (Some(_), "oui" | "wi" | "oui merci" | "oui d accord") => {
                 db::give_consent(pool, chat_id).await?;
+                events::note(pool, "consent_given", json!({}));
                 Ok(say(AGREED))
             }
             (Some(_), "non" | "non merci") => Ok(say(DECLINED)),

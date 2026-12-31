@@ -1,6 +1,6 @@
 //! Configuration lue dans les variables d'environnement.
 
-use std::{fmt, str::FromStr, time::Duration};
+use std::{collections::HashMap, fmt, str::FromStr, time::Duration};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 
@@ -9,6 +9,7 @@ use crate::settings::Settings;
 const DEFAULT_PORT: u16 = 8080;
 const DEFAULT_MAX_FILE_MB: u32 = 40;
 const DEFAULT_DEBOUNCE_SECONDS: u32 = 6;
+const DEFAULT_HISTORY_DAYS: i32 = 30;
 const DEFAULT_TIMEZONE: &str = "America/Port-au-Prince";
 const GEMINI_URL: &str = "https://generativelanguage.googleapis.com";
 
@@ -26,6 +27,8 @@ pub struct Config {
     /// Adresse ou e-mail donné à Wikisource, qui le demande aux programmes.
     pub wikisource_contact: Option<String>,
     pub timezone: String,
+    /// Les messages plus vieux sont effacés.
+    pub history_days: i32,
     /// Peut lancer /sync.
     pub admin_chat_id: Option<String>,
     /// Vide : personne ne reçoit de réponse.
@@ -68,8 +71,16 @@ impl fmt::Display for ConfigError {
 impl std::error::Error for ConfigError {}
 
 impl Config {
+    /// Les variables d'environnement, puis le fichier `.env` du dossier, s'il existe.
+    /// Sur Railway, il n'y a pas de fichier.
     pub fn from_env() -> Result<Self, ConfigError> {
-        Self::from_lookup(|name| std::env::var(name).ok())
+        let file = dotenv(&std::fs::read_to_string(".env").unwrap_or_default());
+        Self::from_lookup(|name| {
+            std::env::var(name)
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .or_else(|| file.get(name).cloned())
+        })
     }
 
     /// Une variable vide compte comme absente, comme dans `.env.example`.
@@ -85,6 +96,11 @@ impl Config {
             get("DEBOUNCE_SECONDS"),
             DEFAULT_DEBOUNCE_SECONDS,
         )?;
+
+        let history_days = number("HISTORY_DAYS", get("HISTORY_DAYS"), DEFAULT_HISTORY_DAYS)?;
+        if !(1..=365).contains(&history_days) {
+            return Err(ConfigError::Invalid("HISTORY_DAYS"));
+        }
 
         let drive = match (
             get("GOOGLE_SERVICE_ACCOUNT_JSON_B64"),
@@ -129,11 +145,27 @@ impl Config {
             },
             timezone: get("TIMEZONE")
                 .map_or_else(|| DEFAULT_TIMEZONE.into(), |zone| zone.trim().into()),
+            history_days,
             wikisource_contact: get("WIKISOURCE_CONTACT").map(|value| value.trim().into()),
             admin_chat_id: get("ADMIN_CHAT_ID").map(|id| id.trim().into()),
             allowed_chat_ids: list(&get("ALLOWED_CHAT_IDS").unwrap_or_default()).collect(),
         })
     }
+}
+
+/// Les lignes `NOM=valeur` d'un fichier `.env`. Le reste est ignoré.
+fn dotenv(text: &str) -> HashMap<String, String> {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with('#'))
+        .filter_map(|line| line.split_once('='))
+        .map(|(name, value)| {
+            let value = value.trim();
+            let bare = ['"', '\'']
+                .iter()
+                .find_map(|quote| value.strip_prefix(*quote)?.strip_suffix(*quote));
+            (name.trim().into(), bare.unwrap_or(value).into())
+        })
+        .collect()
 }
 
 fn number<T: FromStr>(
@@ -196,6 +228,34 @@ mod tests {
         assert_eq!(config.waha.session, "default");
         assert!(config.allowed_chat_ids.is_empty());
         Ok(())
+    }
+
+    #[test]
+    fn les_messages_sont_gardes_de_1_a_365_jours() -> Result<(), ConfigError> {
+        assert_eq!(load(&[])?.history_days, 30);
+        assert_eq!(load(&[("HISTORY_DAYS", "7")])?.history_days, 7);
+        // Zéro effacerait tout.
+        for days in ["0", "-1", "366", "un mois"] {
+            let result = load(&[("HISTORY_DAYS", days)]);
+            assert_eq!(result.err(), Some(ConfigError::Invalid("HISTORY_DAYS")));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn le_fichier_env_se_lit_ligne_par_ligne() {
+        let text = "# commentaire\r\nPORT=8080\r\n\nCLE = a=b# \nVIDE=\nune adresse seule\nENTRE=\"deux mots\"\nSIMPLE='x'\n#CACHE=1";
+        let mut found: Vec<_> = dotenv(text).into_iter().collect();
+        found.sort();
+        let expected = [
+            ("CLE", "a=b#"),
+            ("ENTRE", "deux mots"),
+            ("PORT", "8080"),
+            ("SIMPLE", "x"),
+            ("VIDE", ""),
+        ]
+        .map(|(name, value)| (name.to_string(), value.to_string()));
+        assert_eq!(found, expected);
     }
 
     #[test]

@@ -2,7 +2,24 @@
 
 use std::fmt;
 
-use sqlx::{PgConnection, PgPool, migrate::MigrateError};
+use sqlx::{
+    PgConnection, PgPool,
+    migrate::MigrateError,
+    postgres::{PgConnectOptions, PgSslMode},
+};
+
+/// Sans `sslmode` dans l'adresse, la connexion est chiffrée ou refusée, sauf sur cet ordinateur.
+/// Sinon, sqlx continuerait en clair si le serveur refuse le chiffrement.
+pub fn options(url: &str) -> Result<PgConnectOptions, sqlx::Error> {
+    let options: PgConnectOptions = url.trim().parse()?;
+    let is_local = ["localhost", "127.0.0.1", "::1", "[::1]"].contains(&options.get_host())
+        || options.get_socket().is_some();
+    // `Prefer` est la valeur par défaut de sqlx.
+    if is_local || !matches!(options.get_ssl_mode(), PgSslMode::Prefer) {
+        return Ok(options);
+    }
+    Ok(options.ssl_mode(PgSslMode::Require))
+}
 
 /// Applique les migrations manquantes. Elles sont incluses dans le programme.
 pub async fn migrate(pool: &PgPool) -> Result<(), MigrateError> {
@@ -645,6 +662,24 @@ mod tests {
         "trusted_contacts",
         "users",
     ];
+
+    #[test]
+    fn une_base_distante_est_toujours_chiffree() -> Result<(), sqlx::Error> {
+        for (url, expected) in [
+            (
+                "postgres://a:b@x.pooler.supabase.com:5432/postgres",
+                "Require",
+            ),
+            ("postgres://a@localhost/merly", "Prefer"),
+            ("postgres://a@127.0.0.1:5432/merly", "Prefer"),
+            ("postgres://a@base/merly?sslmode=disable", "Disable"),
+            ("postgres://a@base/merly?sslmode=verify-full", "VerifyFull"),
+        ] {
+            let mode = options(url)?.get_ssl_mode();
+            assert_eq!(format!("{mode:?}"), expected, "{url}");
+        }
+        Ok(())
+    }
 
     #[sqlx::test(migrations = false)]
     #[ignore = "demande une base PostgreSQL"]
