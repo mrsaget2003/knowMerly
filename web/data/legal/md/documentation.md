@@ -25,7 +25,9 @@ Elle ne répond ni aux autres numéros, ni dans les groupes.
 
 ### Parler
 
-Écrivez comme cela vient. Elle répond en 2 à 4 phrases et vous vouvoie, sauf si vous préférez le tu.
+Écrivez comme cela vient. Vous pouvez envoyer plusieurs messages de suite : elle attend quelques secondes, puis répond une fois. Elle répond en 2 à 4 phrases et vous vouvoie, sauf si vous préférez le tu.
+
+Chaque soir, elle retient ce qui compte dans ce que vous lui avez dit, comme un prénom, un projet ou un goût.
 
 ### Trouver un livre
 
@@ -47,7 +49,7 @@ Dans cette version, elle lit seulement les messages écrits, en français. Pas l
 
 - `/aide` : voir ce qu’elle sait faire.
 - `/memoire` : relire ce qu’elle a retenu de vous.
-- `/oublier` : retirer un souvenir.
+- `/oublier 3` : retirer le souvenir numéro 3.
 - `/effacer` : supprimer votre historique.
 
 ## Régler ce site

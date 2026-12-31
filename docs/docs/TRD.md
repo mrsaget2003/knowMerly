@@ -10,11 +10,11 @@ WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
 Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
 
 ## Modules
-src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), memory.rs (mémoire longue), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
 `llm.rs` a une seule fonction publique, `answer`. En faire un trait `LlmProvider` le jour où un deuxième fournisseur arrive (Claude).
 
-**Instructions de Gemini** : docs/personality.md, inclus dans le programme, puis les règles de `conversation.rs` (ce qui marche déjà, commandes, numéros vérifiés). Mettre ces règles à jour à chaque nouvelle capacité.
+**Instructions de Gemini** : docs/PERSONNALITY.md, inclus dans le programme, puis les règles de `conversation.rs` (ce qui marche déjà, commandes, numéros vérifiés). Mettre ces règles à jour à chaque nouvelle capacité.
 
 ## Base de données (migrations/0001_init.sql)
 ```sql
@@ -60,14 +60,16 @@ alter table trusted_contacts enable row level security;
 3 au plus par personne, ajoutés avec /proche. Le numéro est gardé sans « + », prêt pour `https://wa.me/`. Merly donne ce lien à la personne en détresse et n'écrit jamais au proche.
 
 ## Mémoire, rappels et commandes
-Modules en plus : memory.rs, scheduler.rs, usage.rs.
-Outils en plus : recall_memory(query), add_task, list_tasks, complete_task, create_reminder(body, due_at, repeat), cancel_reminder. Le chat_id vient toujours du serveur.
+Modules en plus : scheduler.rs, usage.rs.
+Outils en plus : add_task, list_tasks, complete_task, create_reminder(body, due_at, repeat), cancel_reminder. Le chat_id vient toujours du serveur.
 
 **Mémoire.** Chaque soir, Gemini extrait les faits durables dits par la personne (pas les suppositions, ni les messages de détresse). Les faits `core` accompagnent chaque message (20 au plus) ; les autres sont cherchés avec recall_memory (mots-clés, pg_trgm). Tout reste dans Supabase.
 
+« Soir » : 22 h, heure d'Haïti ; le serveur regarde toutes les 30 min et rattrape ce qu'une panne a retardé. `users.remembered_id` (migrations/0006_memory.sql) est le dernier message lu. Seuls les messages de la personne partent, sans ceux de détresse, 100 à la fois. 5 faits au plus par lecture ; le serveur écarte ceux qui sont trop longs, déjà connus, de détresse ou avec un numéro de téléphone. /memoire et /oublier se servent de l'identifiant du souvenir : il ne change pas quand on en retire un autre.
+
 **Rappels.** Boucle toutes les 30 s, fuseau America/Port-au-Prince. Marquer sent_at pour éviter les doublons. Après une panne, envoyer en précisant le retard. Le bonjour utilise la même boucle.
 
-**Regroupement.** Attendre DEBOUNCE_SECONDS (6) après le dernier message, puis répondre une fois. La détresse est traitée immédiatement.
+**Regroupement.** Attendre DEBOUNCE_SECONDS (6) après le dernier message, puis répondre une fois. La détresse est traitée immédiatement, et cherchée aussi dans les messages réunis. Les commandes, les audios et les messages d'avant l'accord n'attendent pas ; /effacer oublie aussi ce qui attendait. L'attente est en mémoire vive : un redémarrage du serveur pendant ces secondes perd les messages en attente.
 
 **/effacer** supprime les messages, mémoires, tâches et rappels. L'accord et les proches de confiance restent ; un proche se retire avec « /proche retirer Nom ».
 

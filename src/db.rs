@@ -57,10 +57,14 @@ pub async fn give_consent(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Erro
     Ok(())
 }
 
+/// Effacer et retenir passent l'un après l'autre : un souvenir effacé ne revient pas.
+const LOCK_USER: &str = "select 1 from users where chat_id = $1 for update";
+
 /// Messages, souvenirs, tâches et rappels, tous ou aucun.
 pub async fn erase_history(pool: &PgPool, chat_id: &str) -> Result<(), sqlx::Error> {
     let mut transaction = pool.begin().await?;
     for query in [
+        LOCK_USER,
         "delete from messages where chat_id = $1",
         "delete from memories where chat_id = $1",
         "delete from tasks where chat_id = $1",
@@ -120,6 +124,113 @@ pub async fn save_exchange(
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Un fait durable sur la personne.
+#[derive(Debug, Default, PartialEq, sqlx::FromRow)]
+pub struct Memory {
+    /// Donné par la base : la personne s'en sert avec /oublier.
+    pub id: i64,
+    pub fact: String,
+    pub keywords: Vec<String>,
+    /// Accompagne chaque message.
+    pub core: bool,
+}
+
+/// Du plus ancien au plus récent.
+pub async fn memories(pool: &PgPool, chat_id: &str) -> Result<Vec<Memory>, sqlx::Error> {
+    sqlx::query_as("select id, fact, keywords, core from memories where chat_id = $1 order by id")
+        .bind(chat_id)
+        .fetch_all(pool)
+        .await
+}
+
+/// Jusqu'à 5 souvenirs où l'un des mots se trouve, malgré les fautes. `words` : sans accents.
+pub async fn search_memories(
+    pool: &PgPool,
+    chat_id: &str,
+    words: &[&str],
+) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "select fact from memories, lateral (
+           select max(word_similarity(word, unaccent(lower(concat_ws(' ', fact, array_to_string(keywords, ' '))))))
+             as score from unnest($2::text[]) as word
+         ) as match
+         where chat_id = $1 and score > 0.5
+         order by score desc, id desc
+         limit 5",
+    )
+    .bind(chat_id)
+    .bind(words)
+    .fetch_all(pool)
+    .await
+}
+
+/// Rend les souvenirs retirés, parmi ceux de cette personne.
+pub async fn forget(pool: &PgPool, chat_id: &str, ids: &[i64]) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar("delete from memories where chat_id = $1 and id = any($2) returning fact")
+        .bind(chat_id)
+        .bind(ids)
+        .fetch_all(pool)
+        .await
+}
+
+/// Les 100 premiers messages de la personne pas encore lus, écrits avant le dernier soir :
+/// `hour` heures, dans le fuseau `timezone`. Rien sans accord.
+pub async fn unread_messages(
+    pool: &PgPool,
+    chat_id: &str,
+    hour: i32,
+    timezone: &str,
+) -> Result<Vec<(i64, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "select id, content from messages join users using (chat_id)
+         where chat_id = $1 and role = 'user' and consented_at is not null and id > remembered_id
+           and created_at < (date_trunc('day', now() at time zone $3 - make_interval(hours => $2))
+             + make_interval(hours => $2)) at time zone $3
+         order by id
+         limit 100",
+    )
+    .bind(chat_id)
+    .bind(hour)
+    .bind(timezone)
+    .fetch_all(pool)
+    .await
+}
+
+/// Garde les faits lus jusqu'au message `last`. Rien si la personne l'a effacé entre-temps.
+pub async fn save_memories(
+    pool: &PgPool,
+    chat_id: &str,
+    last: i64,
+    memories: &[Memory],
+) -> Result<(), sqlx::Error> {
+    let mut transaction = pool.begin().await?;
+    sqlx::query(LOCK_USER)
+        .bind(chat_id)
+        .execute(&mut *transaction)
+        .await?;
+    let read = sqlx::query(
+        "update users set remembered_id = $2
+         where chat_id = $1 and exists (select 1 from messages where id = $2)",
+    )
+    .bind(chat_id)
+    .bind(last)
+    .execute(&mut *transaction)
+    .await?;
+    if read.rows_affected() == 0 {
+        return Ok(());
+    }
+    for memory in memories {
+        sqlx::query("insert into memories (chat_id, fact, keywords, core) values ($1, $2, $3, $4)")
+            .bind(chat_id)
+            .bind(&memory.fact)
+            .bind(&memory.keywords)
+            .bind(memory.core)
+            .execute(&mut *transaction)
+            .await?;
+    }
+    transaction.commit().await
 }
 
 #[derive(Debug, Default, PartialEq, sqlx::FromRow)]

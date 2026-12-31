@@ -13,7 +13,7 @@ use crate::{config::GeminiConfig, db::Turn, http};
 const TIMEOUT: Duration = Duration::from_secs(10);
 const TOTAL_TIMEOUT: Duration = Duration::from_secs(45);
 /// Lire un livre entier est long : 8 s avec le modèle de secours, plus de 50 s avec le principal.
-const SUMMARY_TIMEOUT: Duration = Duration::from_secs(60);
+const LONG_TIMEOUT: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_secs(1);
 /// Par message : chercher dans Drive, puis sur le web, résumer, envoyer et répondre en demandent cinq.
 const MAX_ROUNDS: usize = 6;
@@ -104,7 +104,7 @@ impl Gemini {
         Err(LlmError::Unavailable)
     }
 
-    /// Le résumé d'un livre. Chaque modèle est essayé une fois : c'est long.
+    /// Le résumé d'un livre.
     pub async fn summarize(&self, title: &str, book: Document<'_>) -> Result<String, LlmError> {
         let document = match book {
             // En « low », une page compte environ 280 tokens au lieu de 560.
@@ -118,11 +118,45 @@ impl Gemini {
         };
         let question = json!({ "type": "text", "text": format!("Résume ce livre : « {title} ».") });
         let input = [json!({ "type": "user_input", "content": [document, question] })];
+        let text = self.read_long(SUMMARY, &input, None).await?;
+        if text.contains(UNREADABLE) {
+            return Err(LlmError::Unreadable);
+        }
+        Ok(text)
+    }
+
+    /// Une réponse en JSON, qui suit `schema`. À vérifier quand même.
+    /// https://aistudio.google.com/docs/structured-output
+    pub async fn extract(
+        &self,
+        instructions: &str,
+        text: &str,
+        schema: Value,
+    ) -> Result<Value, LlmError> {
+        let format = json!({ "type": "text", "mime_type": "application/json", "schema": schema });
+        let input = [step("user_input", text)];
+        let answer = self
+            .read_long(instructions, &input, Some(("response_format", format)))
+            .await?;
+        serde_json::from_str(&answer).map_err(|_| LlmError::Unavailable)
+    }
+
+    /// Une longue lecture : chaque modèle est essayé une fois.
+    async fn read_long(
+        &self,
+        instructions: &str,
+        input: &[Value],
+        extra: Option<(&str, Value)>,
+    ) -> Result<String, LlmError> {
         let mut last = LlmError::Unavailable;
         for model in &self.config.models {
-            match self.ask(model, SUMMARY, &input, &[], SUMMARY_TIMEOUT).await {
-                Ok(Answer::Text(text)) if !text.contains(UNREADABLE) => return Ok(text),
-                Ok(_) => return Err(LlmError::Unreadable),
+            let extra = extra.clone();
+            match self
+                .ask(model, instructions, input, extra, LONG_TIMEOUT)
+                .await
+            {
+                Ok(Answer::Text(text)) => return Ok(text),
+                Ok(Answer::Calls(_)) => last = LlmError::Unreadable,
                 Err(error) => last = error,
             }
         }
@@ -143,6 +177,7 @@ impl Gemini {
                     tokio::time::sleep(PAUSE).await;
                 }
                 for model in &self.config.models {
+                    let tools = (!tools.is_empty()).then(|| ("tools", json!(tools)));
                     match self.ask(model, instructions, input, tools, TIMEOUT).await {
                         Err(LlmError::Refused) => return Err(LlmError::Refused),
                         Err(error) => last = error,
@@ -157,13 +192,14 @@ impl Gemini {
             .unwrap_or(Err(LlmError::Unavailable))
     }
 
+    /// `extra` : un champ de plus dans la demande, comme les outils.
     /// Aucun texte de la conversation dans les logs, même en cas d'erreur.
     async fn ask(
         &self,
         model: &str,
         instructions: &str,
         input: &[Value],
-        tools: &[Value],
+        extra: Option<(&str, Value)>,
         timeout: Duration,
     ) -> Result<Answer, LlmError> {
         let mut request = json!({
@@ -173,8 +209,8 @@ impl Gemini {
             "input": input,
             "generation_config": { "max_output_tokens": 1500, "thinking_level": "minimal" },
         });
-        if !tools.is_empty() {
-            request["tools"] = json!(tools);
+        if let Some((name, value)) = extra {
+            request[name] = value;
         }
         let response = self
             .client

@@ -7,6 +7,7 @@ mod epub;
 mod http;
 mod library;
 mod llm;
+mod memory;
 mod safety;
 mod text;
 mod waha;
@@ -23,17 +24,17 @@ use axum::{
 };
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
-use tokio::{net::TcpListener, sync::Mutex};
+use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 use crate::{
     aide::Aide, config::Config, drive::Drive, library::Library, llm::Gemini, waha::Waha,
-    wikisource::Wikisource,
+    webhook::Turn, wikisource::Wikisource,
 };
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
 
-type Turns = Arc<HashMap<String, Mutex<()>>>;
+type Turns = Arc<HashMap<String, Turn>>;
 
 #[derive(Clone)]
 struct AppState {
@@ -46,7 +47,9 @@ struct AppState {
     admin_chat_id: Option<Arc<str>>,
     hmac_key: Arc<str>,
     allowed_chat_ids: Arc<[String]>,
-    /// Une réponse à la fois par conversation.
+    /// L'attente après le dernier message, avant de répondre.
+    debounce: Duration,
+    /// Une par personne autorisée.
     turns: Turns,
 }
 
@@ -78,7 +81,6 @@ async fn main() -> Result<(), Box<dyn Error>> {
             None
         }
     };
-    tokio::spawn(prepare(pool.clone(), library.clone()));
     let wikisource = Wikisource::new(config.wikisource_contact.as_deref(), config.max_file_bytes)?;
     let state = AppState {
         pool,
@@ -86,12 +88,15 @@ async fn main() -> Result<(), Box<dyn Error>> {
         wikisource: wikisource.map(Arc::new),
         admin_chat_id: config.admin_chat_id.map(Into::into),
         waha: Waha::new(config.waha)?,
+        debounce: config.debounce,
         aide: Arc::new(Aide::load()?),
         gemini: Arc::new(Gemini::new(config.gemini)?),
         hmac_key: config.waha_hmac_key.into(),
         turns: turns(&config.allowed_chat_ids),
         allowed_chat_ids: config.allowed_chat_ids.into(),
     };
+
+    tokio::spawn(prepare(state.clone()));
 
     // `[::]` est requis par le réseau privé de Railway.
     let listener = TcpListener::bind((Ipv6Addr::UNSPECIFIED, config.port)).await?;
@@ -104,7 +109,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 
 fn turns(chat_ids: &[String]) -> Turns {
-    let turns = chat_ids.iter().map(|id| (id.clone(), Mutex::default()));
+    let turns = chat_ids.iter().map(|id| (id.clone(), Turn::default()));
     Arc::new(turns.collect())
 }
 
@@ -125,6 +130,7 @@ impl AppState {
             library: None,
             wikisource: None,
             admin_chat_id: None,
+            debounce: Duration::from_millis(400),
             hmac_key: "my-secret-key".into(),
             turns: turns(&allowed),
             allowed_chat_ids: allowed.into(),
@@ -132,11 +138,16 @@ impl AppState {
     }
 }
 
-/// Les tables d'abord, les livres ensuite.
-async fn prepare(pool: PgPool, library: Option<Arc<Library>>) {
-    migrate_until_ready(pool.clone()).await;
-    if let Some(library) = library {
-        library.keep_in_sync(pool).await;
+/// Les tables d'abord, puis ce qui tourne sans fin : la mémoire et les livres.
+async fn prepare(state: AppState) {
+    migrate_until_ready(state.pool.clone()).await;
+    tokio::spawn(memory::keep(
+        state.pool.clone(),
+        state.gemini,
+        state.allowed_chat_ids,
+    ));
+    if let Some(library) = state.library {
+        library.keep_in_sync(state.pool).await;
     }
 }
 

@@ -12,7 +12,7 @@ use crate::{
     drive::{Drive, DriveError, File},
     epub,
     llm::{Document, LlmError, Tools},
-    wikisource,
+    memory, wikisource,
 };
 
 const SYNC_EVERY: Duration = Duration::from_secs(6 * 3600);
@@ -195,6 +195,12 @@ impl Tools for Shelf<'_> {
                 book_id,
             ));
         }
+        tools.push(tool(
+            "recall_memory",
+            "Cherche dans ce que la personne a dit il y a longtemps. Rend 5 souvenirs au plus.",
+            "query",
+            "Quelques mots simples, avec des synonymes : « chien animal ».",
+        ));
         tools
     }
 
@@ -205,6 +211,13 @@ impl Tools for Shelf<'_> {
             "search_web" => self.search_web(text("query")).await,
             "send_book" => self.send(text("book_id")).await,
             "summarize_book" => self.summarize(text("book_id")).await,
+            "recall_memory" => memory::recall(&self.state.pool, self.chat_id, text("query"))
+                .await
+                .map(|facts| json!({ "souvenirs": facts }))
+                .map_err(|error| {
+                    tracing::error!(%error, "souvenirs illisibles");
+                    "souvenirs indisponibles pour le moment".into()
+                }),
             _ => Err("outil inconnu".into()),
         };
         result.unwrap_or_else(|error| json!({ "erreur": error }))

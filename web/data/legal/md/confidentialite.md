@@ -40,7 +40,10 @@ Avant le premier échange, chaque personne invitée sera informée de ceci et de
 - Merly est une IA.
 - Avec Gemini gratuit, des personnes chez Google peuvent lire les échanges.
 - Le créateur a techniquement accès à la base de données.
+- Chaque soir, Merly retient ce qui compte dans vos messages.
 - `/effacer` supprime votre historique.
+
+Pour cela, vos messages du jour sont relus par Gemini, sauf ceux où Merly reconnaît une détresse. Elle garde quelques phrases courtes, comme « Vous avez un chien, Rex », et s’en sert dans vos conversations. `/memoire` les montre toutes, `/oublier` en retire une, `/effacer` les supprime toutes.
 
 Avec `/proche`, vous pouvez aussi confier à Merly le nom et le numéro WhatsApp de trois proches de confiance au plus. Demandez-leur d’abord leur accord. Dans un moment difficile, Merly vous donne leur lien WhatsApp. Elle ne leur écrit jamais et n’envoie pas cette liste à Gemini. La liste reste après `/effacer` : pour retirer un proche, écrivez `/proche retirer` suivi de son nom.
 

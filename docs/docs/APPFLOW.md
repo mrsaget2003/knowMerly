@@ -18,12 +18,15 @@ H --> I[Indicateur d'écriture, réponse]
 ```
 
 ## Regroupement et détresse
-La détection de détresse se fait à la réception, avant toute attente. Sinon, les messages rapprochés sont regroupés.
+La détection de détresse se fait à la réception, avant toute attente. Sinon, Merly attend 6 s de silence et répond une fois à tous les messages. Une détresse coupée en deux messages est reconnue à ce moment-là.
 
 La réponse change à chaque fois. Si la personne a ajouté un proche, elle reçoit son lien WhatsApp et choisit de lui écrire. Merly n'écrit jamais au proche.
 
 ## Proche de confiance
 « /proche Marie +509 … » → lien à toucher pour vérifier le numéro. « /proche » → la liste. « /proche retirer Marie » → retiré. 3 au plus.
+
+## Mémoire
+Chaque soir à 22 h → faits durables retenus. « /memoire » → la liste numérotée. « /oublier 3 » → « C'est oublié : … ». Sans numéro connu, Merly montre la liste et ne retire rien.
 
 ## Rappel
 Demande → date confirmée → enregistré → message à l'heure.

@@ -1,11 +1,12 @@
 //! Configuration lue dans les variables d'environnement.
 
-use std::fmt;
+use std::{fmt, str::FromStr, time::Duration};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 
 const DEFAULT_PORT: u16 = 8080;
 const DEFAULT_MAX_FILE_MB: u32 = 40;
+const DEFAULT_DEBOUNCE_SECONDS: u32 = 6;
 const GEMINI_URL: &str = "https://generativelanguage.googleapis.com";
 
 /// Pas de `Debug` dérivé : ces valeurs contiennent des secrets.
@@ -20,6 +21,8 @@ pub struct Config {
     pub max_file_bytes: u64,
     /// Adresse ou e-mail donné à Wikisource, qui le demande aux programmes.
     pub wikisource_contact: Option<String>,
+    /// Le silence à attendre avant de répondre à des messages rapprochés.
+    pub debounce: Duration,
     /// Peut lancer /sync.
     pub admin_chat_id: Option<String>,
     /// Vide : personne ne reçoit de réponse.
@@ -72,23 +75,16 @@ impl Config {
     fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Result<Self, ConfigError> {
         let get = |name: &str| lookup(name).filter(|value| !value.trim().is_empty());
 
-        let port = match get("PORT") {
-            Some(value) => value
-                .trim()
-                .parse()
-                .map_err(|_| ConfigError::Invalid("PORT"))?,
-            None => DEFAULT_PORT,
-        };
+        let port = number("PORT", get("PORT"), DEFAULT_PORT)?;
         let required = |name| get(name).ok_or(ConfigError::Missing(name));
 
-        let max_file_mb: u32 = match get("MAX_FILE_MB") {
-            Some(value) => value
-                .trim()
-                .parse()
-                .map_err(|_| ConfigError::Invalid("MAX_FILE_MB"))?,
-            None => DEFAULT_MAX_FILE_MB,
-        };
+        let max_file_mb = number("MAX_FILE_MB", get("MAX_FILE_MB"), DEFAULT_MAX_FILE_MB)?;
         let max_file_bytes = u64::from(max_file_mb) << 20;
+        let debounce = number(
+            "DEBOUNCE_SECONDS",
+            get("DEBOUNCE_SECONDS"),
+            DEFAULT_DEBOUNCE_SECONDS,
+        )?;
 
         let drive = match (
             get("GOOGLE_SERVICE_ACCOUNT_JSON_B64"),
@@ -127,11 +123,22 @@ impl Config {
             },
             drive,
             max_file_bytes,
+            debounce: Duration::from_secs(debounce.into()),
             wikisource_contact: get("WIKISOURCE_CONTACT").map(|value| value.trim().into()),
             admin_chat_id: get("ADMIN_CHAT_ID").map(|id| id.trim().into()),
             allowed_chat_ids: list(&get("ALLOWED_CHAT_IDS").unwrap_or_default()).collect(),
         })
     }
+}
+
+fn number<T: FromStr>(
+    name: &'static str,
+    value: Option<String>,
+    default: T,
+) -> Result<T, ConfigError> {
+    value.map_or(Ok(default), |value| {
+        value.trim().parse().map_err(|_| ConfigError::Invalid(name))
+    })
 }
 
 /// Des valeurs séparées par des virgules.
@@ -237,6 +244,16 @@ mod tests {
         assert_eq!(load(&[("MAX_FILE_MB", "2")])?.max_file_bytes, 2 << 20);
         let result = load(&[("MAX_FILE_MB", "beaucoup")]);
         assert_eq!(result.err(), Some(ConfigError::Invalid("MAX_FILE_MB")));
+        Ok(())
+    }
+
+    #[test]
+    fn l_attente_est_de_6_secondes_sauf_avis_contraire() -> Result<(), ConfigError> {
+        assert_eq!(load(&[])?.debounce, Duration::from_secs(6));
+        let config = load(&[("DEBOUNCE_SECONDS", " 0 ")])?;
+        assert_eq!(config.debounce, Duration::ZERO);
+        let result = load(&[("DEBOUNCE_SECONDS", "-1")]);
+        assert_eq!(result.err(), Some(ConfigError::Invalid("DEBOUNCE_SECONDS")));
         Ok(())
     }
 

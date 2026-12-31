@@ -8,6 +8,7 @@ use axum::{
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
 use sha2::Sha512;
+use tokio::sync::Mutex;
 
 use crate::{
     AppState,
@@ -32,6 +33,30 @@ struct Message {
     body: Option<String>,
     #[serde(default)]
     has_media: bool,
+}
+
+impl Message {
+    /// Absent pour un audio ou une image.
+    fn text(&self) -> Option<&str> {
+        let body = self.body.as_deref()?;
+        (!self.has_media && !body.trim().is_empty()).then_some(body)
+    }
+}
+
+/// Une conversation.
+#[derive(Default)]
+pub struct Turn {
+    /// Une réponse à la fois.
+    speaking: Mutex<()>,
+    waiting: Mutex<Waiting>,
+}
+
+/// Des messages rapprochés, qui auront une seule réponse.
+#[derive(Default)]
+struct Waiting {
+    texts: Vec<String>,
+    /// Augmente à chaque message : seul le dernier répond.
+    last: usize,
 }
 
 /// Répond avant de traiter le message. En cas de panne de la base, le 503 demande
@@ -72,17 +97,35 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
         }
     }
     if distress {
-        tokio::spawn(help(state, message));
+        let question = message.body.unwrap_or_default();
+        tokio::spawn(async move { help(&state, &message.from, &question).await });
     } else {
-        tokio::spawn(answer(state, message));
+        // Avant de répondre à WAHA, pour garder l'ordre des messages.
+        let rank = queue(&state, &message).await;
+        tokio::spawn(answer(state, message, rank));
     }
     StatusCode::OK
 }
 
+/// Met un message de conversation en attente et rend son rang. Une commande n'attend pas,
+/// et /effacer oublie aussi ce qui attendait.
+async fn queue(state: &AppState, message: &Message) -> Option<usize> {
+    let text = message.text()?;
+    let mut waiting = state.turns.get(&message.from)?.waiting.lock().await;
+    if let Some((name, _)) = conversation::command(text) {
+        if name == "effacer" {
+            waiting.texts.clear();
+        }
+        return None;
+    }
+    waiting.texts.push(text.into());
+    waiting.last += 1;
+    Some(waiting.last)
+}
+
 /// Passe avant l'accord, les commandes et la conversation. Fonctionne sans la base.
-async fn help(state: AppState, message: Message) {
-    let chat_id = message.from;
-    let contacts = match db::contacts(&state.pool, &chat_id).await {
+async fn help(state: &AppState, chat_id: &str, question: &str) {
+    let contacts = match db::contacts(&state.pool, chat_id).await {
         Ok(contacts) => contacts,
         Err(error) => {
             tracing::error!(%error, "proches de confiance illisibles");
@@ -90,7 +133,7 @@ async fn help(state: AppState, message: Message) {
         }
     };
     let text = state.aide.distress_message(&contacts);
-    if let Err(error) = state.waha.send_text(&chat_id, &text).await {
+    if let Err(error) = state.waha.send_text(chat_id, &text).await {
         tracing::error!(%error, "message d'aide non envoyé");
         return;
     }
@@ -99,24 +142,42 @@ async fn help(state: AppState, message: Message) {
     let kept = contacts.iter().fold(text, |text, contact| {
         text.replace(&format!("\n{contact}"), "")
     });
-    let question = message.body.unwrap_or_default();
-    if let Err(error) = db::save_exchange(&state.pool, &chat_id, &question, &kept).await {
+    if let Err(error) = db::save_exchange(&state.pool, chat_id, question, &kept).await {
         tracing::error!(%error, "échange non enregistré");
     }
 }
 
-async fn answer(state: AppState, message: Message) {
-    let _turn = match state.turns.get(&message.from) {
-        Some(turn) => Some(turn.lock().await),
+/// `rank` : le rang d'un message de conversation, donné par `queue`.
+async fn answer(state: AppState, message: Message, rank: Option<usize>) {
+    let Some(turn) = state.turns.get(&message.from) else {
+        return;
+    };
+    // Avant l'accord, chaque réponse compte : rien n'est regroupé.
+    let agreed = db::has_consented(&state.pool, &message.from).await;
+    if rank.is_some() && matches!(agreed, Ok(Some(true))) {
+        tokio::time::sleep(state.debounce).await;
+    }
+    let _speaking = turn.speaking.lock().await;
+    let group = match rank {
+        Some(rank) => {
+            let mut waiting = turn.waiting.lock().await;
+            // Un message plus récent répondra pour tous, ou /effacer est passé.
+            if waiting.last != rank || waiting.texts.is_empty() {
+                return;
+            }
+            Some(std::mem::take(&mut waiting.texts).join("\n"))
+        }
         None => None,
     };
+    if let Some(text) = &group
+        && is_distress(text)
+    {
+        return help(&state, &message.from, text).await;
+    }
     if let Err(error) = state.waha.start_typing(&message.from).await {
         tracing::debug!(%error, "indicateur d'écriture non envoyé");
     }
-    let text = message
-        .body
-        .as_deref()
-        .filter(|body| !message.has_media && !body.trim().is_empty());
+    let text = group.as_deref().or(message.text());
     let reply = conversation::reply(&state, &message.from, text)
         .await
         .unwrap_or_else(|error| {
@@ -241,13 +302,14 @@ mod tests {
     impl Bench {
         /// Le vrai serveur, devant un faux WAHA qui note ce qu'il reçoit.
         async fn start(pool: PgPool) -> Result<Self, Box<dyn std::error::Error>> {
-            Self::start_with_failures(pool, 0).await
+            Self::start_with(pool, 0, None).await
         }
 
         /// Les `failures` premiers envois échouent.
-        async fn start_with_failures(
+        async fn start_with(
             pool: PgPool,
             failures: usize,
+            debounce: Option<Duration>,
         ) -> Result<Self, Box<dyn std::error::Error>> {
             let (sender, sent) = mpsc::unbounded_channel();
             let (typing_sender, typing) = mpsc::unbounded_channel();
@@ -273,7 +335,8 @@ mod tests {
                 }),
             );
             let (gemini, requests) = fake::echo().await?;
-            let state = AppState::for_tests(pool, &serve(waha).await?, gemini)?;
+            let mut state = AppState::for_tests(pool, &serve(waha).await?, gemini)?;
+            state.debounce = debounce.unwrap_or(state.debounce);
             Ok(Self {
                 url: serve(app(state)).await?,
                 sent,
@@ -383,12 +446,12 @@ mod tests {
         for (id, body) in [("m1", "un"), ("m1", "un"), ("m2", "deux")] {
             assert_eq!(bench.post(incoming(id, ALLOWED, body)).await?, 200);
         }
-        let mut texts = [bench.next_text().await, bench.next_text().await];
-        texts.sort();
         assert_eq!(
-            texts,
-            [Some("Réponse à deux".into()), Some("Réponse à un".into())]
+            bench.next_text().await.as_deref(),
+            Some("Réponse à un\ndeux")
         );
+        tokio::time::sleep(Duration::from_millis(800)).await;
+        assert!(bench.sent.try_recv().is_err());
         Ok(())
     }
 
@@ -432,7 +495,7 @@ mod tests {
     /// Le message d'aide part même si la base est en panne et si WAHA échoue deux fois.
     #[tokio::test]
     async fn la_detresse_passe_malgre_les_pannes() -> TestResult {
-        let mut bench = Bench::start_with_failures(unreachable_pool()?, 2).await?;
+        let mut bench = Bench::start_with(unreachable_pool()?, 2, None).await?;
         let event = incoming("m1", ALLOWED, "je n'en peux plus");
         assert_eq!(bench.post(event).await?, 200);
         let text = bench.next_text().await.unwrap_or_default();
@@ -492,13 +555,15 @@ mod tests {
         Ok(())
     }
 
-    /// Le deuxième message attend la réponse au premier, et la connaît.
+    /// Un message écrit pendant une réponse attend son tour, et la connaît.
     #[sqlx::test]
     #[ignore = "demande une base PostgreSQL"]
-    async fn deux_messages_rapides_sont_traites_l_un_apres_l_autre(pool: PgPool) -> TestResult {
+    async fn une_seule_reponse_a_la_fois(pool: PgPool) -> TestResult {
         agree(&pool).await?;
-        let mut bench = Bench::start(pool).await?;
+        // Le premier envoi échoue : la première réponse dure plus d'une seconde.
+        let mut bench = Bench::start_with(pool, 1, None).await?;
         bench.post(incoming("m1", ALLOWED, "un")).await?;
+        tokio::time::sleep(Duration::from_millis(800)).await;
         bench.post(incoming("m2", ALLOWED, "deux")).await?;
         for expected in ["Réponse à un", "Réponse à deux"] {
             assert_eq!(bench.next_text().await.as_deref(), Some(expected));
@@ -508,6 +573,60 @@ mod tests {
             lengths.push(body["input"].as_array().map(Vec::len));
         }
         assert_eq!(lengths, [Some(1), Some(3)]);
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn une_detresse_coupee_en_deux_messages_est_reconnue(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
+        let mut bench = Bench::start(pool).await?;
+        for (id, body) in [("m1", "je veux"), ("m2", "mourir")] {
+            bench.post(incoming(id, ALLOWED, body)).await?;
+        }
+        let text = bench.next_text().await.unwrap_or_default();
+        assert!(text.contains("+509 29 19 9000"), "{text}");
+        assert!(bench.gemini.try_recv().is_err());
+        Ok(())
+    }
+
+    /// Avec une heure d'attente, seule la conversation attend.
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn l_accord_les_commandes_et_la_detresse_n_attendent_pas(pool: PgPool) -> TestResult {
+        let hour = Some(Duration::from_secs(3600));
+        let mut bench = Bench::start_with(pool.clone(), 0, hour).await?;
+        for (id, body, expected) in [
+            ("m1", "Bonsoir", "je suis Merly"),
+            ("m2", "oui", "Je vous écoute"),
+            ("m3", "Ça va ?", ""),
+            ("m4", "/aide", "/effacer"),
+            ("m5", "je veux mourir", "+509 29 19 9000"),
+        ] {
+            bench.post(incoming(id, ALLOWED, body)).await?;
+            if !expected.is_empty() {
+                let text = bench.next_text().await.unwrap_or_default();
+                assert!(text.contains(expected), "{body} : {text}");
+            }
+            // L'accord s'enregistre juste après l'envoi.
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        assert!(bench.gemini.try_recv().is_err());
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn effacer_oublie_aussi_ce_qui_attend(pool: PgPool) -> TestResult {
+        agree(&pool).await?;
+        let mut bench = Bench::start(pool.clone()).await?;
+        bench.post(incoming("m1", ALLOWED, "un secret")).await?;
+        bench.post(incoming("m2", ALLOWED, "/effacer")).await?;
+        let text = bench.next_text().await.unwrap_or_default();
+        assert!(text.contains("effacé"), "{text}");
+        tokio::time::sleep(Duration::from_millis(800)).await;
+        assert!(bench.sent.try_recv().is_err());
+        assert!(db::history(&pool, ALLOWED).await?.is_empty());
         Ok(())
     }
 
