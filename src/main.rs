@@ -3,6 +3,7 @@ mod config;
 mod conversation;
 mod db;
 mod drive;
+mod epub;
 mod http;
 mod library;
 mod llm;
@@ -10,6 +11,7 @@ mod safety;
 mod text;
 mod waha;
 mod webhook;
+mod wikisource;
 
 use std::{collections::HashMap, error::Error, net::Ipv6Addr, sync::Arc, time::Duration};
 
@@ -24,7 +26,10 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::{net::TcpListener, sync::Mutex};
 use tracing_subscriber::EnvFilter;
 
-use crate::{aide::Aide, config::Config, drive::Drive, library::Library, llm::Gemini, waha::Waha};
+use crate::{
+    aide::Aide, config::Config, drive::Drive, library::Library, llm::Gemini, waha::Waha,
+    wikisource::Wikisource,
+};
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
 
@@ -37,6 +42,7 @@ struct AppState {
     aide: Arc<Aide>,
     gemini: Arc<Gemini>,
     library: Option<Arc<Library>>,
+    wikisource: Option<Arc<Wikisource>>,
     admin_chat_id: Option<Arc<str>>,
     hmac_key: Arc<str>,
     allowed_chat_ids: Arc<[String]>,
@@ -73,9 +79,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
         }
     };
     tokio::spawn(prepare(pool.clone(), library.clone()));
+    let wikisource = Wikisource::new(config.wikisource_contact.as_deref(), config.max_file_bytes)?;
     let state = AppState {
         pool,
         library,
+        wikisource: wikisource.map(Arc::new),
         admin_chat_id: config.admin_chat_id.map(Into::into),
         waha: Waha::new(config.waha)?,
         aide: Arc::new(Aide::load()?),
@@ -115,6 +123,7 @@ impl AppState {
             aide: Arc::new(Aide::load()?),
             gemini: Arc::new(gemini),
             library: None,
+            wikisource: None,
             admin_chat_id: None,
             hmac_key: "my-secret-key".into(),
             turns: turns(&allowed),

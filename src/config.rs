@@ -18,6 +18,8 @@ pub struct Config {
     /// Absent : Merly répond sans bibliothèque.
     pub drive: Option<DriveConfig>,
     pub max_file_bytes: u64,
+    /// Adresse ou e-mail donné à Wikisource, qui le demande aux programmes.
+    pub wikisource_contact: Option<String>,
     /// Peut lancer /sync.
     pub admin_chat_id: Option<String>,
     /// Vide : personne ne reçoit de réponse.
@@ -125,6 +127,7 @@ impl Config {
             },
             drive,
             max_file_bytes,
+            wikisource_contact: get("WIKISOURCE_CONTACT").map(|value| value.trim().into()),
             admin_chat_id: get("ADMIN_CHAT_ID").map(|id| id.trim().into()),
             allowed_chat_ids: list(&get("ALLOWED_CHAT_IDS").unwrap_or_default()).collect(),
         })

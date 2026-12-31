@@ -9,7 +9,7 @@ Deux adultes, pour usage personnel.
 ## Dans le pilote
 1. Conversation chaleureuse, vouvoiement par défaut, mémoire récente.
 2. Amie : blagues, devinettes, action ou vérité (sans contenu sexuel), « si j'étais humaine, ma journée parfaite serait… » (toujours présenté comme imaginé).
-3. Bibliothèque : chercher, lister, recevoir un livre, résumer un livre.
+3. Bibliothèque : chercher, lister, recevoir un livre, résumer un livre. Si un livre manque : le chercher sur un site légal, dire d'où il vient, puis le télécharger si la personne le demande.
 4. Détresse : message sérieux, lien WhatsApp des proches de confiance ajoutés par la personne, ressources d'aide.
 5. Commandes : /aide, /effacer, /proche, /memoire, /oublier, /sync (créateur seulement).
 6. Mémoire longue : faits importants résumés avec mots-clés.
@@ -19,7 +19,7 @@ Deux adultes, pour usage personnel.
 10. Résumé court d'un livre, puis chapitre par chapitre.
 
 ## Hors pilote
-Kreyòl (v2), Claude, ChatGPT, Qwen, abonnement, recherche de livres sur le web (sources légales seulement), R2, messages vocaux.
+Kreyòl (v2), Claude, ChatGPT, Qwen, abonnement, R2, messages vocaux.
 
 ## Après la v1
 La v1 est sur WhatsApp. Ensuite : une application mobile avec Expo. Domaine prévu : knowmerly.com.

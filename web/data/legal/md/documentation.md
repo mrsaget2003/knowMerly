@@ -31,6 +31,8 @@ Elle ne répond ni aux autres numéros, ni dans les groupes.
 
 « Avez-vous un livre sur la confiance en soi ? » Elle montre une liste numérotée. « Envoyez le 2 », puis « Résumez-le ».
 
+Si le livre n’y est pas, elle le cherche sur Wikisource, un site légal et gratuit. Elle vous dit d’où il vient avant de le télécharger.
+
 ### Ne pas oublier
 
 « Rappelez-moi d’appeler ma mère demain à 18 h. » Elle confirme le jour et l’heure avant de créer le rappel. L’heure est celle d’Haïti.

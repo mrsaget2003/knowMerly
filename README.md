@@ -24,7 +24,7 @@ Vous écrivez, elle vous écoute.
   <img src="_README/assets/couverture.jpg" alt="Le site de Merly sur un téléphone" width="900">
 </p>
 
-> **Où en est le projet ?** Le site est construit. Le serveur sait recevoir un message WhatsApp, demander l'accord, donner de l'aide en cas de détresse, répondre avec Gemini et envoyer un livre de sa bibliothèque, mais il n'est pas encore en ligne. La v1 est un pilote privé pour deux adultes. Le [plan](docs/docs/BUILD_PLAN.md) décrit la suite.
+> **Où en est le projet ?** Le site est construit. Le serveur sait recevoir un message WhatsApp, demander l'accord, donner de l'aide en cas de détresse, répondre avec Gemini, envoyer ou résumer un livre et en télécharger un sur Wikisource, mais il n'est pas encore en ligne. La v1 est un pilote privé pour deux adultes. Le [plan](docs/docs/BUILD_PLAN.md) décrit la suite.
 
 ---
 

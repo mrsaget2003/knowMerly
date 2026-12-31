@@ -10,14 +10,26 @@ use crate::{
     AppState,
     db::{self, Book},
     drive::{Drive, DriveError, File},
-    llm::Tools,
+    epub,
+    llm::{Document, LlmError, Tools},
+    wikisource,
 };
 
 const SYNC_EVERY: Duration = Duration::from_secs(6 * 3600);
 const SYNC_RETRY: Duration = Duration::from_secs(600);
 const TOO_LARGE: &str = "Ce livre est trop lourd pour que je l'envoie ici.";
+const UNREADABLE: &str =
+    "Je n'ai pas réussi à lire ce livre : il est peut-être abîmé, protégé ou trop long.";
 /// Par message de la personne.
 const MAX_SENT: usize = 3;
+/// La limite de Gemini pour un PDF.
+const MAX_READ: u64 = 50 << 20;
+/// Environ 200 000 tokens : au-delà, l'offre gratuite de Gemini refuse souvent.
+const MAX_TEXT: usize = 800_000;
+/// En dessous, c'est une page vide ou une liste, pas un livre.
+const MIN_TEXT: usize = 500;
+const MAX_QUERY: usize = 100;
+const PDF: &str = "application/pdf";
 pub const CLOSED: &str = "Je n'arrive pas à ouvrir la bibliothèque pour le moment.";
 
 pub struct Library {
@@ -68,6 +80,7 @@ fn book(file: File) -> (Book, Option<String>) {
         folder: Some(file.folder),
         mime: file.mime,
         size_bytes: file.size,
+        source: None,
     };
     (book, file.modified_at)
 }
@@ -86,21 +99,28 @@ fn title_and_author(name: &str) -> (String, Option<String>) {
     }
 }
 
-/// Les sites légaux de `data/site/web.json` à proposer quand un livre manque.
-pub fn sites() -> Result<String, serde_json::Error> {
+/// Un site de `data/site/web.json`.
+#[derive(Deserialize)]
+pub struct Site {
+    pub nom: String,
+    pub domaine: String,
+    pub proposer: bool,
+    pub visiter: bool,
+    pub telecharger: bool,
+}
+
+pub fn sites() -> Result<Vec<Site>, serde_json::Error> {
     #[derive(Deserialize)]
     struct File {
         sites: Vec<Site>,
     }
-    #[derive(Deserialize)]
-    struct Site {
-        nom: String,
-        domaine: String,
-        proposer: bool,
-    }
     let file: File = serde_json::from_str(include_str!("../data/site/web.json"))?;
-    let lines: Vec<String> = file
-        .sites
+    Ok(file.sites)
+}
+
+/// Les adresses à donner quand un livre manque.
+pub fn suggestions() -> Result<String, serde_json::Error> {
+    let lines: Vec<String> = sites()?
         .iter()
         .filter(|site| site.proposer)
         .map(|site| format!("{} : https://{}", site.nom, site.domaine))
@@ -114,13 +134,23 @@ pub struct Shelf<'a> {
     pub chat_id: &'a str,
     /// Titres des livres envoyés pendant cette réponse.
     pub sent: Vec<String>,
+    /// Téléchargements et lectures annoncés pendant cette réponse.
+    announced: usize,
+}
+
+impl<'a> Shelf<'a> {
+    pub fn new(state: &'a AppState, chat_id: &'a str) -> Self {
+        Self {
+            state,
+            chat_id,
+            sent: Vec::new(),
+            announced: 0,
+        }
+    }
 }
 
 impl Tools for Shelf<'_> {
     fn declarations(&self) -> Vec<Value> {
-        if self.state.library.is_none() {
-            return Vec::new();
-        }
         let tool = |name: &str, description: &str, field: &str, about: &str| {
             json!({
                 "type": "function",
@@ -133,27 +163,48 @@ impl Tools for Shelf<'_> {
                 },
             })
         };
-        vec![
-            tool(
+        let mut tools = Vec::new();
+        if self.state.library.is_some() {
+            tools.push(tool(
                 "search_books",
                 "Cherche dans la bibliothèque. Rend 5 livres au plus, avec leur book_id, et le nombre total de livres.",
                 "query",
                 "Titre, auteur ou thème, en quelques mots. Vide : 5 livres au hasard.",
-            ),
-            tool(
+            ));
+        }
+        if self.state.wikisource.is_some() {
+            tools.push(tool(
+                "search_web",
+                "Cherche un livre libre de droits sur un site légal, quand la bibliothèque ne l'a pas. Ne télécharge rien. Rend 5 livres au plus, avec leur book_id et le nom du site.",
+                "query",
+                "Titre et auteur seulement. Jamais rien sur la personne.",
+            ));
+        }
+        if !tools.is_empty() {
+            let book_id = "Le book_id donné par une recherche.";
+            tools.push(tool(
                 "send_book",
-                "Envoie le fichier d'un livre à la personne, seulement si elle le demande.",
+                "Envoie le fichier d'un livre à la personne, seulement si elle le demande. Un livre du web est d'abord téléchargé.",
                 "book_id",
-                "Le book_id donné par search_books.",
-            ),
-        ]
+                book_id,
+            ));
+            tools.push(tool(
+                "summarize_book",
+                "Lit un livre et rend son résumé, seulement si la personne le demande.",
+                "book_id",
+                book_id,
+            ));
+        }
+        tools
     }
 
     async fn call(&mut self, name: &str, arguments: &Value) -> Value {
         let text = |field: &str| arguments[field].as_str().unwrap_or_default();
         let result = match name {
             "search_books" => self.search(text("query")).await,
+            "search_web" => self.search_web(text("query")).await,
             "send_book" => self.send(text("book_id")).await,
+            "summarize_book" => self.summarize(text("book_id")).await,
             _ => Err("outil inconnu".into()),
         };
         result.unwrap_or_else(|error| json!({ "erreur": error }))
@@ -172,57 +223,158 @@ impl Shelf<'_> {
         Ok(json!({ "total": total, "livres": books }))
     }
 
-    async fn send(&mut self, book_id: &str) -> Result<Value, String> {
-        let library = self.state.library.as_ref().ok_or(CLOSED)?;
-        // Seul un identifiant de la table books mène à un fichier.
-        let book = db::find_book(&self.state.pool, book_id)
+    async fn search_web(&self, query: &str) -> Result<Value, String> {
+        let site = self.state.wikisource.as_ref().ok_or(CLOSED)?;
+        let query: String = query.trim().chars().take(MAX_QUERY).collect();
+        if query.is_empty() {
+            return Err("donner un titre ou un auteur".into());
+        }
+        let books = site.search(&query).await.map_err(web_closed)?;
+        db::save_web_books(&self.state.pool, &books)
+            .await
+            .map_err(closed)?;
+        let books: Vec<Value> = books
+            .iter()
+            .map(|book| json!({ "book_id": book.drive_id, "titre": name(book), "site": book.source }))
+            .collect();
+        Ok(json!({ "livres": books }))
+    }
+
+    /// Seul un identifiant de la table books mène à un fichier.
+    async fn find(&self, book_id: &str) -> Result<Book, String> {
+        db::find_book(&self.state.pool, book_id)
             .await
             .map_err(closed)?
-            .ok_or("livre inconnu : chercher son book_id avec search_books")?;
-        if self.sent.contains(&book.title) {
-            return Ok(json!({ "envoye": book.title }));
+            .ok_or_else(|| "livre inconnu : chercher son book_id d'abord".into())
+    }
+
+    async fn send(&mut self, book_id: &str) -> Result<Value, String> {
+        let book = self.find(book_id).await?;
+        let title = name(&book);
+        let answer = match &book.source {
+            Some(site) => json!({ "envoye": title, "site": site }),
+            None => json!({ "envoye": title }),
+        };
+        if self.sent.contains(&title) {
+            return Ok(answer);
         }
         if self.sent.len() >= MAX_SENT {
             return Err(format!(
                 "déjà {MAX_SENT} livres envoyés : attendre le prochain message"
             ));
         }
-        if book
-            .size_bytes
-            .is_some_and(|size| size > library.max_bytes as i64)
-        {
-            return Err(TOO_LARGE.into());
+        if book.source.is_some() {
+            self.announce(&book, "Un instant.").await?;
         }
+        let max_bytes = self.state.library.as_ref().map_or(0, |l| l.max_bytes);
+        let content = self.content(&book, max_bytes).await?.ok_or(TOO_LARGE)?;
 
-        let content = match library
-            .drive
-            .download(&book.drive_id, library.max_bytes)
-            .await
-        {
-            Ok(content) => content,
-            Err(DriveError::TooLarge) => return Err(TOO_LARGE.into()),
-            Err(error) => return Err(closed(error)),
-        };
-        let extension = if book.mime == "application/pdf" {
-            "pdf"
-        } else {
-            "epub"
-        };
-        let name = match &book.author {
-            Some(author) => format!("{author} - {}.{extension}", book.title),
-            None => format!("{}.{extension}", book.title),
+        let extension = if book.mime == PDF { "pdf" } else { "epub" };
+        let file = match &book.author {
+            Some(author) => format!("{author} - {title}.{extension}"),
+            None => format!("{title}.{extension}"),
         };
         self.state
             .waha
-            .send_file(self.chat_id, &book.mime, &name, &content)
+            .send_file(self.chat_id, &book.mime, &file, &content)
             .await
             .map_err(|error| {
                 tracing::error!(%error, "livre non envoyé");
                 "le fichier n'a pas pu être envoyé".to_string()
             })?;
-        self.sent.push(book.title.clone());
-        Ok(json!({ "envoye": book.title }))
+        self.sent.push(title);
+        Ok(answer)
     }
+
+    async fn summarize(&mut self, book_id: &str) -> Result<Value, String> {
+        let book = self.find(book_id).await?;
+        let title = name(&book);
+        let answer = |summary: &str| json!({ "titre": title, "resume": summary });
+        if let Some(summary) = db::summary(&self.state.pool, book_id)
+            .await
+            .map_err(closed)?
+        {
+            return Ok(answer(&summary));
+        }
+
+        self.announce(
+            &book,
+            "Je le lis ensuite : cela peut prendre quelques minutes.",
+        )
+        .await?;
+        let content = self.content(&book, MAX_READ).await?.ok_or(UNREADABLE)?;
+        let gemini = &self.state.gemini;
+        let summary = if book.mime == PDF {
+            gemini.summarize(&title, Document::Pdf(&content)).await
+        } else {
+            let text = epub::text(&content)
+                .filter(|text| (MIN_TEXT..=MAX_TEXT).contains(&text.len()))
+                .ok_or(UNREADABLE)?;
+            gemini.summarize(&title, Document::Text(&text)).await
+        };
+        let summary = summary.map_err(|error| match error {
+            LlmError::Quota => "trop de demandes pour le moment : réessayer plus tard",
+            LlmError::Unavailable => "Gemini ne répond pas pour le moment : réessayer plus tard",
+            LlmError::Refused | LlmError::Unreadable => UNREADABLE,
+        })?;
+        // Sans cache, le résumé reste bon : il sera seulement refait.
+        if let Err(error) = db::save_summary(&self.state.pool, book_id, &summary).await {
+            tracing::error!(%error, "résumé non gardé");
+        }
+        Ok(answer(&summary))
+    }
+
+    /// Dit à la personne ce qui va être téléchargé ou lu, et d'où. Sans ce message, rien ne part.
+    async fn announce(&mut self, book: &Book, then: &str) -> Result<(), String> {
+        if self.announced >= MAX_SENT {
+            return Err("trop de livres à la fois : attendre le prochain message".into());
+        }
+        self.announced += 1;
+        let title = name(book);
+        let text = match (&book.source, wikisource::page_url(book)) {
+            (Some(site), Some(url)) => format!(
+                "Je télécharge « {title} » depuis {site}, un site légal et gratuit. {then}\nPage d'origine : {url}"
+            ),
+            _ => format!("Je lis « {title} ». Cela peut prendre quelques minutes."),
+        };
+        let waha = &self.state.waha;
+        waha.send_text(self.chat_id, &text).await.map_err(|error| {
+            tracing::error!(%error, "annonce non envoyée");
+            "la personne n'a pas pu être prévenue : rien n'a été téléchargé".to_string()
+        })?;
+        if let Err(error) = waha.start_typing(self.chat_id).await {
+            tracing::debug!(%error, "« écrit… » non affiché");
+        }
+        Ok(())
+    }
+
+    /// Rien si le fichier dépasse `max_bytes`. Un livre du web a sa propre limite.
+    async fn content(&self, book: &Book, max_bytes: u64) -> Result<Option<Vec<u8>>, String> {
+        if book.source.is_some() {
+            let site = self.state.wikisource.as_ref().ok_or(CLOSED)?;
+            return site.download(book).await.map_err(web_closed);
+        }
+        let library = self.state.library.as_ref().ok_or(CLOSED)?;
+        if book.size_bytes.is_some_and(|size| size > max_bytes as i64) {
+            return Ok(None);
+        }
+        match library.drive.download(&book.drive_id, max_bytes).await {
+            Ok(content) => Ok(Some(content)),
+            Err(DriveError::TooLarge) => Ok(None),
+            Err(error) => Err(closed(error)),
+        }
+    }
+}
+
+/// « Candide/Garnier 1877 » sur Wikisource : une barre est interdite dans un nom de fichier.
+fn name(book: &Book) -> String {
+    book.title.replace('/', ", ")
+}
+
+fn web_closed(error: reqwest::Error) -> String {
+    // Sans l'adresse : elle contient ce que la personne cherche.
+    tracing::warn!(error = %error.without_url(), "site de livres indisponible");
+    "Le site de livres ne répond pas pour le moment.".into()
 }
 
 fn closed(error: impl std::fmt::Display) -> String {
@@ -264,7 +416,7 @@ mod tests {
 
     #[test]
     fn seuls_les_sites_a_proposer_sont_cites() -> TestResult {
-        let sites = sites()?;
+        let sites = suggestions()?;
         assert!(sites.contains("https://fr.wikisource.org"), "{sites}");
         assert!(!sites.contains("pglaf"), "{sites}");
         Ok(())

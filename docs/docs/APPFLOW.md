@@ -31,7 +31,8 @@ Demande → date confirmée → enregistré → message à l'heure.
 ## Livre
 1. « As-tu un livre sur la confiance en soi ? » → search_books → liste numérotée.
 2. « Envoyez le 2 » → send_book → fichier.
-3. « Résumez-le » → summarize_book → cache ou génération.
+3. « Résumez-le » → summarize_book → cache, ou « Je lis « … ». Cela peut prendre quelques minutes. » puis le résumé.
+4. Livre absent → search_web → « Il est sur Wikisource. Le voulez-vous ? » → oui → « Je télécharge « … » depuis Wikisource en français, un site légal et gratuit… » avec l'adresse → fichier.
 Aucun résultat : le dire, proposer une autre recherche, ne pas inventer de titre.
 
 ## Cas d'erreur
@@ -40,6 +41,7 @@ Aucun résultat : le dire, proposer une autre recherche, ne pas inventer de titr
 | Message bloqué par Google | « Je ne peux pas répondre à ce message… », avec les numéros d'aide |
 | Quota atteint | « J'ai besoin d'une pause, réessayez un peu plus tard. » |
 | Fichier trop gros | « Ce livre est trop lourd pour que je l'envoie ici. » |
+| Livre illisible ou trop long | « Je n'ai pas réussi à lire ce livre : il est peut-être abîmé, protégé ou trop long. » |
 | Drive indisponible | « Je n'arrive pas à ouvrir la bibliothèque pour le moment. » |
 | Panne pendant une réponse | « J'ai un souci technique. Réessayez dans un moment. En cas de danger, appelez un service d'urgence. » |
 | Audio ou image | « Pour l'instant, je ne lis que les messages écrits. » |

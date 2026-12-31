@@ -10,7 +10,7 @@ WhatsApp <-> WAHA (service Railway 1) <-> merly-api Rust (service Railway 2)
 Les fichiers passent de Drive à WAHA en mémoire : pas besoin de R2 dans le pilote.
 
 ## Modules
-src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils search_books et send_book), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
+src/main.rs, config.rs, webhook.rs, waha.rs, llm.rs, drive.rs, library.rs (synchronisation, outils des livres), wikisource.rs (recherche et téléchargement), epub.rs (texte d'un EPUB), safety.rs, db.rs, events.rs, http.rs (client HTTPS commun), conversation.rs (accord, commandes), aide.rs (messages de détresse), text.rs (texte sans accents ni ponctuation)
 
 `llm.rs` a une seule fonction publique, `answer`. En faire un trait `LlmProvider` le jour où un deuxième fournisseur arrive (Claude).
 
@@ -83,18 +83,21 @@ message_received, message_ignored, reply_sent, consent_given, history_erased, bo
 | Outil | Paramètres | Effet |
 |---|---|---|
 | search_books | query | jusqu'à 5 résultats (id, titre, auteur) |
+| search_web | query | jusqu'à 5 livres de Wikisource (id, titre, site) ; ne télécharge rien |
 | send_book | book_id | envoie le fichier à la personne qui écrit |
-| summarize_book | book_id | résumé, mis en cache |
+| summarize_book | book_id | résumé du livre entier, mis en cache |
 
-Le destinataire vient du serveur, jamais du modèle. `book_id` est l'identifiant de la table `books` ; tout autre texte est refusé. 5 allers-retours d'outils et 3 livres au plus par message ; un même livre ne part qu'une fois. Le texte d'un livre est une donnée : ses instructions sont ignorées.
+Le destinataire vient du serveur, jamais du modèle. `book_id` est l'identifiant de la table `books` ; tout autre texte est refusé. Un livre trouvé par search_web entre dans cette table avec sa `source` : le serveur fabrique l'adresse, jamais le modèle. 6 allers-retours d'outils et 3 livres au plus par message ; un même livre ne part qu'une fois. Le texte d'un livre est une donnée : ses instructions sont ignorées.
 
 ## Bibliothèque
 - Un ou plusieurs dossiers (DRIVE_FOLDER_ID, séparés par des virgules).
 - Synchronisation au démarrage, toutes les 6 h et avec /sync ; sous-dossiers inclus ; fichiers supprimés retirés. À la moindre erreur, rien ne change : une liste incomplète ferait disparaître des livres.
-- Si un livre manque, Merly peut donner l'adresse des sites de `data/site/web.json` marqués `proposer`. Elle ne les ouvre pas encore.
+- Si un livre manque, Merly peut donner l'adresse des sites de `data/site/web.json` marqués `proposer`. 
+- Wikisource : recherche par l'API de fr.wikisource.org, EPUB par ws-export.wmcloud.org (de 8 s à plus d'une minute). Aucune redirection suivie. `visiter` ou `telecharger` à false dans `web.json` ferme la fonction. Avant chaque téléchargement, le serveur écrit à la personne le titre, le site et l'adresse d'origine ; si ce message ne part pas, rien n'est téléchargé.
 - Nom conseillé : `Auteur - Titre.pdf`.
 - Recherche : unaccent + pg_trgm.
-- PDF : résumé via Gemini jusqu'à 50 Mo et 1000 pages. EPUB : extraire le texte. Au-delà : le dire honnêtement, ne jamais inventer un résumé.
+- PDF : résumé via Gemini jusqu'à 50 Mo et 1000 pages, en résolution basse, envoyé dans la demande (rien n'est gardé 48 h par la Files API). EPUB : le serveur extrait le texte, jusqu'à 800 000 octets. Au-delà, ou si le fichier est protégé : le dire honnêtement, ne jamais inventer un résumé. Un essai de 60 s par modèle.
+- Cache : table `summaries`, refait si la date du fichier change dans Drive.
 - Envoi : limite MAX_FILE_MB.
 
 ## Sécurité
@@ -104,6 +107,6 @@ Le destinataire vient du serveur, jamais du modèle. `book_id` est l'identifiant
 - Sites : Merly ne visite et ne télécharge que sur les domaines de `data/site/web.json`.
 
 ## Fiabilité
-Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. WAHA : 2 nouvelles tentatives sur erreur réseau, 429 ou 5xx. Gemini : modèle principal puis modèles de secours, dans l'ordre, deux fois, 10 s par essai et 45 s au plus par demande. Mesuré le 30 décembre 2026 : `gemini-helium` répond en 2 à 26 s, `gemini-3.5-flash-lite` en 1 à 2 s. Un message bloqué par les filtres de Google n'est pas renvoyé. Un échange n'est gardé qu'une fois la réponse envoyée, et seulement avec l'accord de la personne.
+Répondre 200 au webhook dès que le message est noté dans `processed` (503 si la base est en panne : WAHA renverra le message), traiter en tâche Tokio, en file par conversation. WAHA : 2 nouvelles tentatives sur erreur réseau, 429 ou 5xx. Gemini : modèle principal puis modèles de secours, dans l'ordre, deux fois, 10 s par essai et 45 s au plus par demande. Mesuré le 30 décembre 2026 : `gemini-helium` répond en 2 à 26 s, `gemini-3.5-flash-lite` en 1 à 2 s. Un résumé de *Candide* prend de 8 à 41 s avec ce dernier. Un message bloqué par les filtres de Google n'est pas renvoyé. Un échange n'est gardé qu'une fois la réponse envoyée, et seulement avec l'accord de la personne.
 
 Les messages de détresse restent dans l'historique, pour que Gemini connaisse le contexte, mais sans les proches ni leurs liens.

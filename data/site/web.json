@@ -1,5 +1,5 @@
 {
-  "lisezmoi": "Les seuls sites que Merly pourra ouvrir ou dont elle pourra télécharger un livre. Un domaine absent est refusé. Seulement des sources légales : lire leurs conditions avant d'en ajouter une. « visiter » : Merly peut lire une page. « proposer » : Merly peut donner l'adresse quand un livre manque. « telecharger » : Merly peut récupérer un fichier.",
+  "lisezmoi": "Les seuls sites que Merly pourra ouvrir ou dont elle pourra télécharger un livre. Un domaine absent est refusé. Seulement des sources légales : lire leurs conditions avant d'en ajouter une. « visiter » : Merly peut lire une page. « proposer » : Merly peut donner l'adresse quand un livre manque. « telecharger » : Merly peut récupérer un fichier. Aujourd'hui, seuls Wikisource et son export sont branchés : ajouter un autre site demande aussi du code.",
   "sites": [
     {
       "nom": "Wikisource en français",
@@ -23,9 +23,9 @@
       "nom": "Gallica, Bibliothèque nationale de France",
       "domaine": "gallica.bnf.fr",
       "proposer": true,
-      "visiter": true,
-      "telecharger": true,
-      "conditions": "Usage non commercial gratuit, avec la mention « Source gallica.bnf.fr / BnF ». Certains documents de partenaires ont d'autres règles.",
+      "visiter": false,
+      "telecharger": false,
+      "conditions": "Bloque les programmes (vérifié le 30 décembre 2026) : Merly donne seulement le lien. Usage non commercial gratuit, avec la mention « Source gallica.bnf.fr / BnF ».",
       "source": "https://gallica.bnf.fr/accueil/fr/html/conditions-dutilisation-de-gallica"
     },
     {

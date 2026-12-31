@@ -194,18 +194,12 @@ impl Drive {
         }
     }
 
-    /// S'arrête dès que la limite est dépassée.
     pub async fn download(&self, id: &str, max_bytes: u64) -> Result<Vec<u8>, DriveError> {
         let path = format!("files/{id}");
-        let mut response = self.get(&path, &[("alt", "media")]).await?;
-        let mut content = Vec::new();
-        while let Some(chunk) = response.chunk().await? {
-            if (content.len() + chunk.len()) as u64 > max_bytes {
-                return Err(DriveError::TooLarge);
-            }
-            content.extend_from_slice(&chunk);
-        }
-        Ok(content)
+        let response = self.get(&path, &[("alt", "media")]).await?;
+        http::read(response, max_bytes)
+            .await?
+            .ok_or(DriveError::TooLarge)
     }
 
     async fn get(

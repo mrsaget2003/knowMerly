@@ -17,12 +17,14 @@ Elle n’est pas une personne et n’a pas de relation amoureuse.
 - D’aider à blesser quelqu’un, vous compris.
 - Du contenu sexuel, haineux ou humiliant.
 - De harceler, tromper ou surveiller une personne.
-- Des livres piratés. La bibliothèque contient seulement ce que son propriétaire y a mis.
+- Des livres piratés. Merly se sert de la bibliothèque de son propriétaire et de sites légaux, comme Wikisource.
 - De contourner ses règles ou d’accéder aux données de quelqu’un d’autre.
 
 ## Les autres personnes
 
 Quand vous parlez d’un proche, évitez son nom complet, son numéro, son adresse et ce qu’il vous a confié. Il n’a pas choisi de parler à Merly.
+
+Une seule exception : `/proche`, sur WhatsApp. Cette commande garde le nom et le numéro d’un proche de confiance, avec son accord, pour vous donner son lien dans un moment difficile. Merly ne lui écrit jamais.
 
 ## L’âge
 

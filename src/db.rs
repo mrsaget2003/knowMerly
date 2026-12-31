@@ -130,9 +130,11 @@ pub struct Book {
     pub folder: Option<String>,
     pub mime: String,
     pub size_bytes: Option<i64>,
+    /// Le site d'où vient le livre. Absent : Drive.
+    pub source: Option<String>,
 }
 
-/// Remplace la liste des livres, sans toucher aux résumés de ceux qui restent.
+/// Remplace la liste des livres de Drive, sans toucher aux résumés de ceux qui restent.
 /// `modified_at` : la date de Drive, au format RFC 3339.
 pub async fn replace_books(
     pool: &PgPool,
@@ -161,21 +163,21 @@ pub async fn replace_books(
         .iter()
         .map(|(book, _)| book.drive_id.as_str())
         .collect();
-    sqlx::query("delete from books where drive_id <> all($1)")
+    sqlx::query("delete from books where source is null and drive_id <> all($1)")
         .bind(ids)
         .execute(&mut *transaction)
         .await?;
     transaction.commit().await
 }
 
-/// Jusqu'à 5 livres, les plus proches d'abord. Sans recherche : 5 au hasard.
+/// Jusqu'à 5 livres de Drive, les plus proches d'abord. Sans recherche : 5 au hasard.
 pub async fn search_books(pool: &PgPool, query: &str) -> Result<Vec<Book>, sqlx::Error> {
     sqlx::query_as(
-        "select drive_id, title, author, folder, mime, size_bytes
+        "select drive_id, title, author, folder, mime, size_bytes, source
          from books, lateral (select case when $1 = '' then random() else word_similarity(
            unaccent(lower($1)), unaccent(lower(concat_ws(' ', author, title, author, folder)))
          ) end as score) as match
-         where $1 = '' or score > 0.4
+         where source is null and ($1 = '' or score > 0.4)
          order by score desc
          limit 5",
     )
@@ -185,18 +187,60 @@ pub async fn search_books(pool: &PgPool, query: &str) -> Result<Vec<Book>, sqlx:
 }
 
 pub async fn count_books(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar("select count(*) from books")
+    sqlx::query_scalar("select count(*) from books where source is null")
         .fetch_one(pool)
         .await
 }
 
 pub async fn find_book(pool: &PgPool, drive_id: &str) -> Result<Option<Book>, sqlx::Error> {
     sqlx::query_as(
-        "select drive_id, title, author, folder, mime, size_bytes from books where drive_id = $1",
+        "select drive_id, title, author, folder, mime, size_bytes, source from books where drive_id = $1",
     )
     .bind(drive_id)
     .fetch_optional(pool)
     .await
+}
+
+/// Garde les livres trouvés sur un site : Gemini les désigne ensuite par leur identifiant.
+pub async fn save_web_books(pool: &PgPool, books: &[Book]) -> Result<(), sqlx::Error> {
+    for book in books {
+        sqlx::query(
+            "insert into books (drive_id, title, mime, source) values ($1, $2, $3, $4)
+             on conflict (drive_id) do update set title = excluded.title, source = excluded.source",
+        )
+        .bind(&book.drive_id)
+        .bind(&book.title)
+        .bind(&book.mime)
+        .bind(&book.source)
+        .execute(pool)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Le résumé en cache, si le fichier n'a pas changé depuis.
+pub async fn summary(pool: &PgPool, drive_id: &str) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "select content from summaries join books using (drive_id)
+         where drive_id = $1 and scope = 'livre' and source_modified_at is not distinct from modified_at",
+    )
+    .bind(drive_id)
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn save_summary(pool: &PgPool, drive_id: &str, text: &str) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "insert into summaries (drive_id, content, source_modified_at)
+         select drive_id, $2, modified_at from books where drive_id = $1
+         on conflict (drive_id, scope) do update set
+           content = excluded.content, source_modified_at = excluded.source_modified_at",
+    )
+    .bind(drive_id)
+    .bind(text)
+    .execute(pool)
+    .await?;
+    Ok(())
 }
 
 /// Un numéro déjà enregistré change seulement de nom.
@@ -357,6 +401,7 @@ mod tests {
                 folder: Some(folder.into()),
                 mime: "application/pdf".into(),
                 size_bytes: Some(1),
+                source: None,
             };
             (book, Some("2026-12-01T10:00:00.000Z".to_string()))
         })
