@@ -23,8 +23,7 @@ const EVENEMENTS = [
 /** Ce que le graphique du tableau de bord montre jour par jour, dans cet ordre. */
 const SUIVIS = ['page', 'question', 'acces-envoye'];
 const MOIS_GARDES = 12;
-const DOSSIER = 'Merly, sauvegardes';
-const COPIES_GARDEES = 12;
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /** Apps Script ne donne pas l'adresse IP : les limites sont donc communes à tous les visiteurs. [nombre, secondes] */
 const LIMITES = {
@@ -266,6 +265,7 @@ function donnees(jours) {
     avant: recul > duree && premier && premier <= cles[0] ? serie.slice(0, duree) : null,
     evenements,
     sante,
+    sauvegardes: dossierId_() && `https://drive.google.com/drive/folders/${dossierId_()}`,
     tableur: SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')).getUrl(),
     pages,
     ecrans,
@@ -351,7 +351,7 @@ function nettoyer() {
 
 // Sauvegarde de l'application : livres, résumés, réglages. Ni personne ni message.
 
-/** Le 1er du mois. Peut aussi se lancer depuis l'éditeur. Demande la propriété SAUVEGARDE_CLE, la même que sur le site. */
+/** Le 1er du mois, ou à la main depuis l'éditeur. Demande deux propriétés : SAUVEGARDE_CLE, la même que sur le site, et DOSSIER_SAUVEGARDE, le lien du dossier Drive. */
 function sauvegarder() {
   try {
     console.log('Sauvegarde : ' + copier_());
@@ -370,43 +370,84 @@ function sauvegarder() {
   }
 }
 
-/** Range une copie dans le Drive et retire les plus vieilles. Rend son nom. */
+/** Une feuille Google par mois, rangée par année : Merly | Sauvegarde / 2027 / janvier2027. Rend son nom. */
 function copier_() {
   const cle = PropertiesService.getScriptProperties().getProperty('SAUVEGARDE_CLE');
   if (!cle) throw new Error('la propriété SAUVEGARDE_CLE manque dans Apps Script.');
-  const reponse = UrlFetchApp.fetch(`${SITE}/api/sauvegarde`, { headers: { Authorization: `Bearer ${cle.trim()}` }, muteHttpExceptions: true, followRedirects: false });
+  if (!dossierId_()) throw new Error('la propriété DOSSIER_SAUVEGARDE manque dans Apps Script.');
+  const copie = lireSite_(cle.trim());
+
+  let racine;
+  try {
+    racine = DriveApp.getFolderById(dossierId_());
+  } catch (err) {
+    throw new Error('le dossier de DOSSIER_SAUVEGARDE est introuvable, ou ce compte ne peut pas y écrire.');
+  }
+  const jour = jour_(new Date());
+  const annee = jour.slice(0, 4);
+  const nom = nomDuMois_(jour);
+  const connus = racine.getFoldersByName(annee);
+  const dossier = connus.hasNext() ? connus.next() : racine.createFolder(annee);
+  const anciennes = [];
+  for (const memes = dossier.getFilesByName(nom); memes.hasNext();) anciennes.push(memes.next());
+
+  const classeur = SpreadsheetApp.create(nom);
+  const fichier = DriveApp.getFileById(classeur.getId());
+  try {
+    [['Livres', copie.livres], ['Résumés', copie.resumes], ['Réglages', copie.reglages]]
+      .filter(([, lignes]) => lignes.length)
+      .forEach(([titre, lignes], i) => remplir_(i ? classeur.insertSheet(titre) : classeur.getSheets()[0].setName(titre), lignes));
+    SpreadsheetApp.flush();
+    fichier.moveTo(dossier);
+  } catch (err) {
+    fichier.setTrashed(true);
+    throw err;
+  }
+  // Seulement une fois la nouvelle en place. La corbeille de Drive les garde encore 30 jours.
+  anciennes.filter((f) => f.getMimeType() === 'application/vnd.google-apps.spreadsheet').forEach((f) => f.setTrashed(true));
+  return `${annee}/${nom}`;
+}
+
+/** Le contenu rendu par le site, ou une erreur qui dit quoi réparer. */
+function lireSite_(cle) {
+  const reponse = UrlFetchApp.fetch(`${SITE}/api/sauvegarde`, { headers: { Authorization: `Bearer ${cle}` }, muteHttpExceptions: true, followRedirects: false });
   const code = reponse.getResponseCode();
   if (code === 401) throw new Error('la clé n’est pas la même sur le site et dans Apps Script.');
   if (code === 503) throw new Error('le site n’a pas SAUVEGARDE_CLE ou les variables du tableau de bord.');
   if (code !== 200) throw new Error(`le site a répondu ${code}.`);
-  const texte = reponse.getContentText('UTF-8');
   let copie = null;
   try {
-    copie = JSON.parse(texte);
+    copie = JSON.parse(reponse.getContentText('UTF-8'));
   } catch (err) {
     // Une page à la place des données : traitée juste après.
   }
-  // Une copie vide pousserait dehors une bonne copie.
+  // Une copie vide remplacerait la bonne copie du mois.
   if (!copie || copie.version !== 1 || !Array.isArray(copie.livres) || !copie.livres.length) throw new Error('la réponse du site ne contient aucun livre.');
-
-  const nom = `merly-${jour_(new Date())}.json`;
-  const dossier = dossier_();
-  const { id } = Drive.Files.create({ name: nom, mimeType: 'application/json', parents: [dossier] }, Utilities.newBlob(texte, 'application/json', nom), { fields: 'id' });
-  const autres = Drive.Files.list({ q: `'${dossier}' in parents and trashed = false`, pageSize: 100, fields: 'files(id, name)' }).files
-    .filter((f) => f.id !== id && /^merly-\d{4}-\d\d-\d\d\.json$/.test(f.name))
-    .sort((a, b) => (a.name < b.name ? 1 : -1));
-  const memeJour = autres.filter((f) => f.name === nom);
-  const tropVieilles = autres.filter((f) => f.name !== nom).slice(COPIES_GARDEES - 1);
-  // À la corbeille, où Drive les garde encore 30 jours.
-  [...memeJour, ...tropVieilles].forEach((f) => Drive.Files.update({ trashed: true }, f.id));
-  return nom;
+  return copie;
 }
 
-/** La permission drive.file ne montre au script que ses propres fichiers : un autre dossier du même nom reste invisible. */
-function dossier_() {
-  const type = 'application/vnd.google-apps.folder';
-  const [connu] = Drive.Files.list({ q: `name = '${DOSSIER}' and mimeType = '${type}' and trashed = false`, fields: 'files(id)' }).files;
-  return (connu || Drive.Files.create({ name: DOSSIER, mimeType: type }, null, { fields: 'id' })).id;
+/** L'apostrophe garde chaque valeur en texte : Sheets changerait sinon une date, un grand nombre ou un titre en « = ». */
+function remplir_(feuille, lignes) {
+  const colonnes = Object.keys(lignes[0]);
+  const texte = (colonne, valeur) => (colonne === 'value' ? JSON.stringify(valeur) : valeur === null || valeur === undefined ? '' : String(valeur));
+  const cases = lignes.map((l) => colonnes.map((c) => texte(c, l[c])).map((v) => (v ? `'${v}` : '')));
+  const manque = cases.length + 1 - feuille.getMaxRows();
+  if (manque > 0) feuille.insertRowsAfter(feuille.getMaxRows(), manque);
+  feuille.getRange(1, 1, cases.length + 1, colonnes.length).setValues([colonnes, ...cases]);
+  feuille.setFrozenRows(1);
+}
+
+/** « 2027-01-01 » donne « janvier2027 ». */
+function nomDuMois_(jour) {
+  const [annee, mois] = jour.split('-');
+  return `${MOIS[Number(mois) - 1]}${annee}`;
+}
+
+/** DOSSIER_SAUVEGARDE : le lien du dossier, ou son identifiant. */
+function dossierId_() {
+  const valeur = (PropertiesService.getScriptProperties().getProperty('DOSSIER_SAUVEGARDE') || '').trim();
+  const lien = /\/folders\/([\w-]+)/.exec(valeur);
+  return lien ? lien[1] : valeur;
 }
 
 // Outils

@@ -26,7 +26,7 @@ La réponse change à chaque fois. Si la personne a ajouté un proche, elle reç
 « /proche Marie +509 … » → lien à toucher pour vérifier le numéro. « /proche » → la liste. « /proche retirer Marie » → retiré. 3 au plus.
 
 ## Mémoire
-Chaque soir à 22 h → faits durables retenus. « /memoire » → la liste numérotée. « /oublier 3 » → « C'est oublié : … ». Sans numéro connu, Merly montre la liste et ne retire rien.
+Chaque soir à 22 h → faits durables retenus, et façon de parler que la personne aime (« Vous préférez les réponses courtes. »). Merly s'y adapte dès le lendemain. « /memoire » → les deux listes numérotées. « /oublier 3 » → « C'est oublié : … ». Sans numéro connu, Merly montre la liste et ne retire rien.
 
 ## Rappel
 Demande → Merly redit le jour, la date et l'heure → oui → enregistré → message à l'heure. S'il manque l'heure, elle la demande. « Quels sont mes rappels ? », « annule le deuxième ».

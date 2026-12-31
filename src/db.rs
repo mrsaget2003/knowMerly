@@ -144,7 +144,7 @@ pub async fn save_exchange(
     Ok(())
 }
 
-/// Un fait durable sur la personne.
+/// Un fait durable sur la personne, ou la façon dont elle aime qu'on lui parle.
 #[derive(Debug, Default, PartialEq, sqlx::FromRow)]
 pub struct Memory {
     /// Donné par la base : la personne s'en sert avec /oublier.
@@ -153,17 +153,21 @@ pub struct Memory {
     pub keywords: Vec<String>,
     /// Accompagne chaque message.
     pub core: bool,
+    /// Une façon de parler, pas un fait. Accompagne aussi chaque message.
+    pub style: bool,
 }
 
 /// Du plus ancien au plus récent.
 pub async fn memories(pool: &PgPool, chat_id: &str) -> Result<Vec<Memory>, sqlx::Error> {
-    sqlx::query_as("select id, fact, keywords, core from memories where chat_id = $1 order by id")
-        .bind(chat_id)
-        .fetch_all(pool)
-        .await
+    sqlx::query_as(
+        "select id, fact, keywords, core, style from memories where chat_id = $1 order by id",
+    )
+    .bind(chat_id)
+    .fetch_all(pool)
+    .await
 }
 
-/// Jusqu'à 5 souvenirs où l'un des mots se trouve, malgré les fautes. `words` : sans accents.
+/// Jusqu'à 5 faits où l'un des mots se trouve, malgré les fautes. `words` : sans accents.
 pub async fn search_memories(
     pool: &PgPool,
     chat_id: &str,
@@ -174,7 +178,7 @@ pub async fn search_memories(
            select max(word_similarity(word, unaccent(lower(concat_ws(' ', fact, array_to_string(keywords, ' '))))))
              as score from unnest($2::text[]) as word
          ) as match
-         where chat_id = $1 and score > 0.5
+         where chat_id = $1 and not style and score > 0.5
          order by score desc, id desc
          limit 5",
     )
@@ -240,13 +244,16 @@ pub async fn save_memories(
         return Ok(());
     }
     for memory in memories {
-        sqlx::query("insert into memories (chat_id, fact, keywords, core) values ($1, $2, $3, $4)")
-            .bind(chat_id)
-            .bind(&memory.fact)
-            .bind(&memory.keywords)
-            .bind(memory.core)
-            .execute(&mut *transaction)
-            .await?;
+        sqlx::query(
+            "insert into memories (chat_id, fact, keywords, core, style) values ($1, $2, $3, $4, $5)",
+        )
+        .bind(chat_id)
+        .bind(&memory.fact)
+        .bind(&memory.keywords)
+        .bind(memory.core)
+        .bind(memory.style)
+        .execute(&mut *transaction)
+        .await?;
     }
     transaction.commit().await
 }

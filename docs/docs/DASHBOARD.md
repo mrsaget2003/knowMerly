@@ -44,4 +44,4 @@ Relancer la commande change le mot de passe et ferme les sessions ouvertes. Il n
 ## Apps Script
 Sauvegarde mensuelle vers un Drive privé : livres, résumés et réglages. Ni personne, ni message, ni souvenir, ni tâche : une copie hors de la base ne s'effacerait pas avec /effacer. Jamais le webhook WhatsApp.
 
-Le 1er du mois, `sauvegarder` lit `/api/sauvegarde` sur le site, avec la clé SAUVEGARDE_CLE, et range un fichier dans le dossier « Merly, sauvegardes ». Il garde les 12 derniers. En cas d'échec, il écrit à l'administrateur. Installation et restauration : [SETUP.md](SETUP.md#8-sauvegarde).
+Le 1er du mois, `sauvegarder` lit `/api/sauvegarde` sur le site, avec la clé SAUVEGARDE_CLE, et crée une feuille Google dans le dossier Drive « Merly | Sauvegarde », rangée par année : `2027/janvier2027`. Le tableau de bord d'Apps Script a un lien « Sauvegardes » vers ce dossier. En cas d'échec, il écrit à l'administrateur. Installation et restauration : [SETUP.md](SETUP.md#8-sauvegarde).

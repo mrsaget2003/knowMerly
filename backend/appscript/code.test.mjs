@@ -23,15 +23,18 @@ function modele(nom, ctx) {
 }
 
 function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
-  const m = { props: {}, drive: [], demandes: [], feuilles: {}, mails: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
-  const feuille = (nom) => {
-    const rows = (m.feuilles[nom] = []);
+  const m = { props: {}, drive: { dossiers: {}, fichiers: [] }, classeurs: [], demandes: [], feuilles: {}, mails: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
+  const feuille = (nom, ou = m.feuilles) => {
+    const rows = (ou[nom] = []);
     return {
+      getMaxRows: () => rows.max ?? 1000,
+      insertRowsAfter: (n, k) => (rows.max = n + k),
+      setName(n) { delete ou[nom]; ou[n] = rows; return this; },
       getLastRow: () => rows.length,
       setFrozenRows() {},
       deleteRow: (n) => rows.splice(n - 1, 1),
       deleteRows: (n, k) => rows.splice(n - 1, k),
-      getRange: (r, c, h, w) => ({
+      getRange: (r, c, h, w) => assert.ok(r - 1 + h <= (rows.max ?? 1000), "hors de la feuille") ?? ({
         // Comme Sheets : l'apostrophe de tête disparaît, un = de tête devient une formule.
         setValues: (v) => v.forEach((l, i) => { assert.equal(l.length, w); l.forEach((x, j) => { (rows[r - 1 + i] ??= [])[c - 1 + j] = typeof x === "string" && x[0] === "'" ? x.slice(1) : typeof x === "string" && x[0] === "=" ? "#FORMULE" : x; }); }),
         getValues: () => rows.slice(r - 1, r - 1 + h).map((l) => l.slice(c - 1, c - 1 + w)),
@@ -40,6 +43,20 @@ function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
   };
   const tabs = {};
   const classeur = { getId: () => "s1", getUrl: () => "url", setSpreadsheetTimeZone() {}, getSheetByName: (n) => tabs[n] ?? null, insertSheet: (n) => (tabs[n] = feuille(n)) };
+  const iterer = (liste) => ({ hasNext: () => liste.length > 0, next: () => liste.shift() });
+  const dossierDrive = (d) => ({
+    fichiers: d.fichiers,
+    getFoldersByName: (n) => iterer(d.dossiers[n] ? [dossierDrive(d.dossiers[n])] : []),
+    createFolder: (n) => dossierDrive((d.dossiers[n] = { dossiers: {}, fichiers: [] })),
+    getFilesByName: (n) => iterer(d.fichiers.filter((f) => f.nom === n && !f.corbeille)),
+  });
+  /** Un classeur neuf : dans « Mon Drive », avec une feuille vide. */
+  const nouveau = (nom) => {
+    const f = { id: `c${m.classeurs.length + 1}`, nom, onglets: {}, corbeille: false, getMimeType: () => "application/vnd.google-apps.spreadsheet", moveTo: (d) => d.fichiers.push(f), setTrashed: (v) => (f.corbeille = v) };
+    const premiere = feuille("Feuille 1", f.onglets);
+    m.classeurs.push(f);
+    return { getId: () => f.id, getSheets: () => [premiere], insertSheet: (n) => { if (m.panneFeuille) throw new Error("panne de Sheets"); return feuille(n, f.onglets); } };
+  };
   const log = (...a) => m.logs.push(a.join(" "));
   let uuid = 0;
   const ctx = vm.createContext({
@@ -50,15 +67,13 @@ function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => m.props[k] ?? null, setProperty: (k, v) => (m.props[k] = v) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => m.cache[k] ?? null, put: (k, v) => (m.cache[k] = v) }) },
     LockService: { getScriptLock: () => ({ waitLock() { assert.equal(m.verrou, false, "verrou imbriqué"); m.verrou = true; }, releaseLock() { m.verrou = false; } }) },
-    SpreadsheetApp: { create: () => classeur, openById: () => classeur, flush() {} },
+    SpreadsheetApp: { create: (nom) => (nom.startsWith("Merly") ? classeur : nouveau(nom)), openById: () => classeur, flush() {} },
     ScriptApp: { getProjectTriggers: () => m.triggers, newTrigger: (f) => ({ timeBased() { return this; }, everyDays() { return this; }, onMonthDay(j) { this.jour = j; return this; }, atHour() { return this; }, create: () => m.triggers.push({ getHandlerFunction: () => f }) }) },
     UrlFetchApp: { fetch: (url, options) => { m.demandes.push({ url, options }); return { getResponseCode: () => m.site?.code ?? 200, getContentText: () => m.site?.texte ?? "" }; } },
-    // Comme Drive avec la permission drive.file : seulement les fichiers créés par le script.
-    Drive: { Files: {
-      create: (f, blob) => { const id = `f${m.drive.length + 1}`; m.drive.push({ ...plat(f), id, trashed: false, contenu: blob?.octets }); return { id }; },
-      list: ({ q }) => { const parent = /'([^']+)' in parents/.exec(q)?.[1]; const nom = /name = '([^']+)'/.exec(q)?.[1]; return { files: m.drive.filter((f) => !f.trashed && (parent ? f.parents?.includes(parent) : f.name === nom)).reverse() }; },
-      update: (f, id) => Object.assign(m.drive.find((x) => x.id === id), plat(f)),
-    } },
+    DriveApp: {
+      getFolderById: (id) => { if (id !== "dossier-du-test") throw new Error("introuvable"); return dossierDrive(m.drive); },
+      getFileById: (id) => m.classeurs.find((f) => f.id === id),
+    },
     MailApp: { sendEmail: (x) => { if (m.panneMail) throw new Error("quota"); m.mails.push(x); }, getRemainingDailyQuota: () => m.quota ?? 100 },
     Utilities: { base64Decode: (t) => Buffer.from(t, "base64"), newBlob: (octets, type, nom) => ({ octets, type, nom }), getUuid: () => `id-${++uuid}`, formatDate: (d, tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d) },
   });
@@ -326,51 +341,82 @@ test("la mise en page des e-mails est dans Email.html, pas dans le script", () =
   assert.doesNotMatch(modele, /<\?=/);
 });
 
-const copie = (livres = [{ drive_id: "a", title: "Été" }]) => ({ code: 200, texte: JSON.stringify({ version: 1, livres, resumes: [], reglages: [] }) });
-const copies = (m) => m.drive.filter((f) => f.parents && !f.trashed);
-
-test("la sauvegarde du mois va dans un seul dossier du Drive", () => {
+const livre = { drive_id: "a", title: "=Été", author: null, size_bytes: 12345678901, modified_at: "2026-12-01T00:00:00+00:00" };
+const copie = (livres = [livre], resumes = [{ drive_id: "a", scope: "livre", content: "Ligne 1\nLigne « 2 »" }]) => ({ code: 200, texte: JSON.stringify({ version: 1, livres, resumes, reglages: [{ key: "paused", value: true }] }) });
+const pret = (site = copie()) => {
   const m = monde();
+  Object.assign(m.props, { SAUVEGARDE_CLE: "cle-de-test", DOSSIER_SAUVEGARDE: "https://drive.google.com/drive/folders/dossier-du-test?usp=sharing" });
+  m.site = site;
+  return m;
+};
+const mois = () => new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "America/Port-au-Prince" }).format(new Date());
+const annee = () => new Intl.DateTimeFormat("en-CA", { year: "numeric", timeZone: "America/Port-au-Prince" }).format(new Date());
+const gardes = (m) => (m.drive.dossiers[annee()]?.fichiers ?? []).filter((f) => !f.corbeille);
+
+test("la sauvegarde fait une feuille par mois, dans le dossier de l'année", () => {
+  const m = pret();
   assert.deepEqual(m.triggers.map((t) => t.getHandlerFunction()), ["nettoyer", "sauvegarder"]);
-  m.props.SAUVEGARDE_CLE = "cle-de-test";
-  m.site = copie();
   m.ctx.sauvegarder();
-  // Le même jour, la nouvelle copie remplace la première.
-  m.ctx.sauvegarder();
-  assert.equal(m.drive.filter((f) => f.mimeType.endsWith("folder")).length, 1);
-  assert.equal(copies(m).length, 1);
-  assert.match(copies(m)[0].name, /^merly-\d{4}-\d\d-\d\d\.json$/);
-  assert.equal(copies(m)[0].contenu, m.site.texte);
+  assert.deepEqual(gardes(m).map((f) => f.nom), [`${mois()}${annee()}`]);
+  assert.deepEqual(plat(gardes(m)[0].onglets), {
+    Livres: [["drive_id", "title", "author", "size_bytes", "modified_at"], ["a", "=Été", "", "12345678901", "2026-12-01T00:00:00+00:00"]],
+    "Résumés": [["drive_id", "scope", "content"], ["a", "livre", "Ligne 1\nLigne « 2 »"]],
+    "Réglages": [["key", "value"], ["paused", "true"]],
+  });
   assert.match(m.demandes[0].url, /^https:.*\/api\/sauvegarde$/);
   assert.equal(m.demandes[0].options.headers.Authorization, "Bearer cle-de-test");
   assert.equal(m.mails.length, 0);
+  assert.equal(m.ctx.nomDuMois_("2027-08-01"), "août2027");
 });
 
-test("seules les 12 dernières sauvegardes restent, et rien d'autre n'est touché", () => {
-  const m = monde();
-  m.props.SAUVEGARDE_CLE = "cle-de-test";
-  m.site = copie();
+test("relancée le même mois, la nouvelle feuille remplace l'ancienne et rien d'autre", () => {
+  const m = pret();
   m.ctx.sauvegarder();
-  const dossier = m.drive[0].id;
-  for (let i = 1; i <= 12; i++) m.drive.push({ id: `v${i}`, name: `merly-2020-${String(i).padStart(2, "0")}-01.json`, parents: [dossier], trashed: false });
-  m.drive.push({ id: "perso", name: "mes notes.txt", parents: [dossier], trashed: false });
+  const autre = { nom: "mes notes", corbeille: false };
+  m.drive.dossiers[annee()].fichiers.push(autre);
   m.ctx.sauvegarder();
-  const noms = copies(m).map((f) => f.name);
-  assert.equal(noms.filter((n) => n.startsWith("merly-")).length, 12);
-  assert.ok(!noms.includes("merly-2020-01-01.json"));
-  assert.ok(noms.includes("merly-2020-12-01.json"));
-  assert.ok(noms.includes("mes notes.txt"));
+  assert.deepEqual(gardes(m).map((f) => f.nom).sort(), ["mes notes", `${mois()}${annee()}`].sort());
+  assert.deepEqual(Object.keys(m.drive.dossiers), [annee()]);
+  assert.deepEqual(m.classeurs.map((f) => f.corbeille), [true, false]);
 });
 
-test("une sauvegarde ratée se dit par e-mail et garde les anciennes copies", () => {
-  for (const [cle, site] of [[undefined, copie()], ["cle-de-test", { code: 401, texte: "" }], ["cle-de-test", { code: 200, texte: "<html>" }], ["cle-de-test", copie([])], ["cle-de-test", { code: 200, texte: "null" }]]) {
-    const m = monde();
-    if (cle) m.props.SAUVEGARDE_CLE = cle;
-    m.site = site;
+test("une grande bibliothèque tient dans la feuille, un onglet vide n'est pas créé", () => {
+  const m = pret(copie(Array.from({ length: 1500 }, (_, i) => ({ ...livre, drive_id: `d${i}` })), []));
+  m.ctx.sauvegarder();
+  assert.equal(gardes(m)[0].onglets.Livres.length, 1501);
+  assert.deepEqual(Object.keys(gardes(m)[0].onglets), ["Livres", "Réglages"]);
+});
+
+test("une sauvegarde ratée se dit par e-mail et garde l'ancienne feuille", () => {
+  const cas = [
+    (m) => delete m.props.SAUVEGARDE_CLE,
+    (m) => delete m.props.DOSSIER_SAUVEGARDE,
+    (m) => (m.props.DOSSIER_SAUVEGARDE = "autre"),
+    (m) => (m.site = { code: 401, texte: "" }),
+    (m) => (m.site = { code: 200, texte: "<html>" }),
+    (m) => (m.site = { code: 200, texte: "null" }),
+    (m) => (m.site = copie([])),
+    (m) => (m.panneFeuille = true),
+  ];
+  for (const casser of cas) {
+    const m = pret();
+    m.ctx.sauvegarder();
+    const [avant] = gardes(m);
+    casser(m);
     assert.throws(() => m.ctx.sauvegarder());
     assert.equal(m.mails.length, 1);
     assert.equal(m.mails[0].to, "moi@exemple.test");
-    assert.equal(copies(m).length, 0);
+    assert.deepEqual(gardes(m), [avant]);
+    // Rien ne traîne dans « Mon Drive ».
+    assert.ok(m.classeurs.every((f) => f === avant || f.corbeille));
     assert.doesNotMatch(JSON.stringify([m.mails, m.logs]), /cle-de-test/);
   }
+});
+
+test("le tableau de bord donne le lien du dossier des sauvegardes", () => {
+  const m = pret();
+  m.visiteur = "moi@exemple.test";
+  assert.equal(m.ctx.donnees(30).sauvegardes, "https://drive.google.com/drive/folders/dossier-du-test");
+  delete m.props.DOSSIER_SAUVEGARDE;
+  assert.equal(m.ctx.donnees(30).sauvegardes, "");
 });

@@ -6,7 +6,7 @@ import { getMigrations } from "better-auth/db/migration";
 import pg from "pg";
 import { creerAuth, definirMotDePasse } from "./auth.ts";
 import * as requetes from "./requetes.ts";
-import { repondre, restaurer, sauvegarder } from "./sauvegarde.ts";
+import { lireOnglets, repondre, restaurer, sauvegarder } from "./sauvegarde.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 const nom = `merly_web_${process.pid}`;
@@ -146,6 +146,27 @@ test("une sauvegarde relue remet ce qui manque, sans rien écraser", options, as
   assert.deepEqual(apres.livres.map((l) => l.title), ["Plus récent", "W"]);
   assert.deepEqual([apres.livres[1], apres.resumes], [copie.livres[1], copie.resumes]);
   assert.deepEqual(await restaurer(pool, copie), { livres: 0, resumes: 0, reglages: 0 });
+});
+
+/** Comme Google Sheets : tout est du texte, et une case vide ne dit pas si elle valait null. */
+const csv = (lignes) => {
+  const colonnes = Object.keys(lignes[0]);
+  const cases = lignes.map((l) => colonnes.map((c) => (c === "value" ? JSON.stringify(l[c]) : l[c] ?? "")));
+  return [colonnes, ...cases].map((l) => l.map((v) => (/[",\n]/.test(v) ? `"${String(v).replaceAll('"', '""')}"` : v)).join(",")).join("\r\n");
+};
+
+test("les onglets téléchargés de Google Sheets se relisent à l'identique", options, async () => {
+  await pool.query("update books set author = 'Dupont, \"Jo\"', size_bytes = 12345678901, modified_at = '2026-12-01' where drive_id = 'w'");
+  await pool.query("update summaries set content = E'Ligne 1\nLigne « 2 », \"fin\"' where drive_id = 'w'");
+  const copie = JSON.parse(JSON.stringify(await sauvegarder(pool)));
+  // Dans le désordre : ce sont les colonnes qui disent quel onglet c'est.
+  const relue = lireOnglets([csv(copie.reglages), "\ufeff" + csv(copie.resumes), csv(copie.livres)]);
+  await pool.query("delete from books; delete from settings");
+  assert.deepEqual(await restaurer(pool, relue), { livres: 2, resumes: 1, reglages: 1 });
+  const apres = JSON.parse(JSON.stringify(await sauvegarder(pool)));
+  assert.deepEqual({ ...apres, le: "" }, { ...copie, le: "" });
+  assert.throws(() => lireOnglets(["a,b\r\n1,2"]), /sauvegarde de Merly/);
+  assert.throws(() => lireOnglets([]), /sauvegarde de Merly/);
 });
 
 test("un fichier abîmé ne change rien", options, async () => {

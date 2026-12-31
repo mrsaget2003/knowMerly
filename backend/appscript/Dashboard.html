@@ -210,7 +210,7 @@ th:not(:first-child), td:not(:first-child) { text-align: right; }
   .panneau, .fiche { padding: 20px; }
   header { gap: 4px 16px; }
   #heure { order: 1; margin-right: auto; }
-  #tableur { order: 2; }
+  #tableur, #sauvegardes { order: 2; }
   header h1 { flex: 1; }
   #actualiser { order: 0; }
   header::after { content: ""; order: 0; width: 100%; }
@@ -248,6 +248,7 @@ th:not(:first-child), td:not(:first-child) { text-align: right; }
     </h1>
     <p id="heure" role="status"></p>
     <a class="lien" id="tableur" hidden>Ouvrir le tableur</a>
+    <a class="lien" id="sauvegardes" hidden>Sauvegardes</a>
     <button class="bouton" type="button" id="actualiser">Actualiser</button>
   </header>
   <section class="attente" id="attente" aria-labelledby="attente-titre" hidden>
@@ -725,6 +726,8 @@ async function charger(tout) {
     $('heure').textContent = `À jour à ${new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date())}`;
     $('tableur').href = vue.tableur;
     $('tableur').hidden = false;
+    if (vue.sauvegardes) $('sauvegardes').href = vue.sauvegardes;
+    $('sauvegardes').hidden = !vue.sauvegardes;
     if (premiere && vue.nouvelles) filtre = 'nouveau';
     if (tout || premiere) { accueillir(); ausculter(); lister(); }
     mesurer();

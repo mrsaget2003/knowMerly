@@ -12,7 +12,7 @@ Deux adultes, pour usage personnel.
 3. Bibliothèque : chercher, lister, recevoir un livre, résumer un livre. Si un livre manque : le chercher sur un site légal, dire d'où il vient, puis le télécharger si la personne le demande.
 4. Détresse : message sérieux, lien WhatsApp des proches de confiance ajoutés par la personne, ressources d'aide.
 5. Commandes : /aide, /effacer, /proche, /memoire, /oublier, /sync (créateur seulement).
-6. Mémoire longue : faits importants résumés avec mots-clés.
+6. Mémoire longue : faits importants résumés avec mots-clés, et façon de parler que chaque personne aime.
 7. Tâches et rappels, à l'heure d'Haïti.
 8. Bonjour quotidien, désactivé par défaut.
 9. Tableau de bord réservé à l'admin technique.

@@ -156,23 +156,31 @@ Tant que ALLOWED_CHAT_IDS est vide, Merly ne répond à personne.
 Le site est sur Netlify : ajouter dans ses variables celles de [DASHBOARD.md](DASHBOARD.md), puis relancer un déploiement. Pour DATABASE_URL, prendre l'adresse « Transaction pooler » de Supabase : l'adresse directe demande l'IPv6. Créer ensuite le compte avec `npm run admin`. Sur Vercel, c'est pareil, avec Root Directory = web.
 
 ## 8. Sauvegarde
-Le 1er de chaque mois, une copie des livres, des résumés et des réglages va dans le Drive du compte qui a installé Apps Script. Il faut d'abord le tableau de bord (étape 7).
+Les sauvegardes sont dans le dossier Drive privé **« Merly | Sauvegarde »** : un sous-dossier par année, une feuille Google par mois.
+```
+Merly | Sauvegarde
+└── 2027
+    ├── janvier2027      onglets Livres, Résumés, Réglages
+    └── février2027
+```
+Le lien du dossier est dans le tableau de bord d'Apps Script, bouton « Sauvegardes ». Il n'est pas écrit ici, car ce dépôt est public. Il faut d'abord le tableau de bord de l'application (étape 7).
 
 1. Inventer une clé : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 2. Netlify → variables du site : SAUVEGARDE_CLE = cette clé. Relancer un déploiement.
-3. Apps Script → **Paramètres du projet → Propriétés du script** : SAUVEGARDE_CLE = la même clé. Cocher aussi « Afficher le fichier manifeste appsscript.json ».
-4. Dans l'éditeur, remplacer `Code.gs` et `appsscript.json` par ceux de [`backend/appscript/`](../../backend/appscript/), puis enregistrer.
-5. Lancer `installer` et accepter les deux nouvelles permissions : contacter le site, et gérer dans Drive les fichiers créés par ce script. Il ne voit pas le reste du Drive.
-6. Lancer `sauvegarder`. Un dossier « Merly, sauvegardes » apparaît dans Drive, avec un fichier du jour.
-7. Publier une **nouvelle version** du déploiement, seulement après l'étape 5.
+3. Le compte Google d'Apps Script doit être propriétaire du dossier, ou y être **Éditeur**. Personne d'autre n'en a besoin.
+4. Apps Script → **Paramètres du projet**. Dans **Propriétés du script**, ajouter SAUVEGARDE_CLE = la même clé et DOSSIER_SAUVEGARDE = le lien du dossier. Cocher aussi « Afficher le fichier manifeste appsscript.json ».
+5. Dans l'éditeur, remplacer `Code.gs`, `Dashboard.html` et `appsscript.json` par ceux de [`backend/appscript/`](../../backend/appscript/), puis enregistrer.
+6. Lancer `installer` et accepter les nouvelles permissions : contacter le site, et gérer les fichiers Drive. Google ne permet pas de limiter l'accès à un seul dossier déjà créé ; le script, lui, n'ouvre que celui-ci.
+7. Lancer `sauvegarder`. Le sous-dossier de l'année apparaît, avec la feuille du mois.
+8. Publier une **nouvelle version** du déploiement, seulement après l'étape 6.
 
-Les 12 dernières copies restent. Si une copie échoue, un e-mail dit pourquoi. Pour arrêter : supprimer le déclencheur `sauvegarder`.
+La sauvegarde se fait ensuite toute seule le 1er du mois, entre 4 h et 5 h. Relancée le même mois, elle remplace la feuille du mois ; l'ancienne va à la corbeille. Les autres mois ne sont jamais touchés. Si elle échoue, un e-mail dit pourquoi. Pour arrêter : supprimer le déclencheur `sauvegarder`.
 
-**Restaurer.** Télécharger la copie voulue, mettre DATABASE_URL dans `web/.env.local`, puis dans `web/` :
+**Restaurer.** Dans la feuille du mois voulu, ouvrir chaque onglet et faire Fichier → Télécharger → CSV. Mettre DATABASE_URL dans `web/.env.local`, puis dans `web/` :
 ```
-npm run restaurer -- "C:\chemin\merly-2027-01-01.json"
+npm run restaurer -- "janvier2027 - Livres.csv" "janvier2027 - Résumés.csv" "janvier2027 - Réglages.csv"
 ```
-La commande ajoute ce qui manque et n'écrase rien. Sur une base neuve, démarrer d'abord le serveur une fois : il crée les tables.
+La commande ajoute ce qui manque et n'écrase rien. Sur une base neuve, démarrer d'abord le serveur une fois : il crée les tables. Ne pas modifier la feuille à la main : une case changée serait restaurée telle quelle.
 
 Les conversations, souvenirs, tâches et rappels ne sont **pas** dans la copie : ils sont privés, et `/effacer` doit vraiment tout effacer.
 

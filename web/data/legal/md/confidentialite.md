@@ -40,10 +40,10 @@ Avant le premier échange, chaque personne invitée sera informée de ceci et de
 - Merly est une IA.
 - Avec Gemini gratuit, des personnes chez Google peuvent lire les échanges.
 - Le créateur a techniquement accès à la base de données.
-- Chaque soir, Merly retient ce qui compte dans vos messages.
+- Chaque soir, Merly retient ce qui compte dans vos messages et comment vous aimez qu’on vous parle.
 - `/effacer` supprime votre historique.
 
-Pour cela, vos messages du jour sont relus par Gemini, sauf ceux où Merly reconnaît une détresse. Elle garde quelques phrases courtes, comme « Vous avez un chien, Rex », et s’en sert dans vos conversations. `/memoire` les montre toutes, `/oublier` en retire une, `/effacer` les supprime toutes.
+Pour cela, vos messages du jour sont relus par Gemini, sauf ceux où Merly reconnaît une détresse. Elle garde quelques phrases courtes, comme « Vous avez un chien, Rex », et s’en sert dans vos conversations. Elle note aussi comment vous aimez qu’on vous parle, comme « Vous préférez les réponses courtes », pour s’y adapter avec vous seulement. `/memoire` les montre toutes, `/oublier` en retire une, `/effacer` les supprime toutes.
 
 Vos tâches et vos rappels sont gardés dans la base de données, et passent par Gemini quand vous en parlez. `/effacer` les supprime et arrête le bonjour quotidien.
 

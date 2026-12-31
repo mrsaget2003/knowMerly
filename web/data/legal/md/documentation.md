@@ -27,7 +27,7 @@ Elle ne répond ni aux autres numéros, ni dans les groupes.
 
 Écrivez comme cela vient. Vous pouvez envoyer plusieurs messages de suite : elle attend quelques secondes, puis répond une fois. Elle répond en 2 à 4 phrases et vous vouvoie, sauf si vous préférez le tu.
 
-Chaque soir, elle retient ce qui compte dans ce que vous lui avez dit, comme un prénom, un projet ou un goût.
+Chaque soir, elle retient ce qui compte dans ce que vous lui avez dit, comme un prénom, un projet ou un goût. Elle retient aussi comment vous aimez qu’on vous parle, par exemple en peu de mots, et s’y adapte avec vous.
 
 ### Trouver un livre
 

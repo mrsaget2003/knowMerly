@@ -19,9 +19,38 @@ export async function sauvegarder(pool: Pool): Promise<Sauvegarde> {
   return rows[0].copie;
 }
 
+const ABIME = "Ce fichier n'est pas une sauvegarde de Merly.";
+
+/** Un onglet de Google Sheets téléchargé en CSV. Une case vide vaut null. */
+function lireCsv(texte: string): Record<string, string | null>[] {
+  const lignes: string[][] = [[]];
+  // Une case, entre guillemets ou non, puis ce qui la suit : virgule, fin de ligne ou fin du fichier.
+  for (const [, entre, simple, suite] of texte.replace(/^\ufeff/, "").matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r?\n|$)/g)) {
+    lignes[lignes.length - 1].push(entre?.replaceAll('""', '"') ?? simple);
+    if (!suite) break;
+    if (suite !== ",") lignes.push([]);
+  }
+  const [colonnes, ...cases] = lignes.filter((l) => l.some(Boolean));
+  return (cases ?? []).map((l) => Object.fromEntries(colonnes.map((c, i) => [c, l[i] || null])));
+}
+
+/** Les onglets, dans n'importe quel ordre : une colonne propre à chacun le reconnaît. */
+export function lireOnglets(textes: string[]): Sauvegarde {
+  const copie = { version: 1, le: "", livres: [], resumes: [], reglages: [] } as Sauvegarde;
+  for (const lignes of textes.map(lireCsv)) {
+    const premiere = lignes[0] ?? {};
+    if ("mime" in premiere) copie.livres = lignes as Sauvegarde["livres"];
+    else if ("scope" in premiere) copie.resumes = lignes as Sauvegarde["resumes"];
+    else if ("value" in premiere) copie.reglages = lignes.map((l) => ({ ...l, value: JSON.parse(l.value!) })) as unknown as Sauvegarde["reglages"];
+    else throw new Error(ABIME);
+  }
+  if (!textes.length) throw new Error(ABIME);
+  return copie;
+}
+
 /** Remet ce qui manque et n'écrase rien. Tout passe, ou rien ne change. Rend le nombre de lignes ajoutées. */
 export async function restaurer(pool: Pool, copie: Sauvegarde) {
-  if (copie?.version !== 1 || ![copie.livres, copie.resumes, copie.reglages].every(Array.isArray)) throw new Error("Ce fichier n'est pas une sauvegarde de Merly.");
+  if (copie?.version !== 1 || ![copie.livres, copie.resumes, copie.reglages].every(Array.isArray)) throw new Error(ABIME);
   const base = await pool.connect();
   try {
     await base.query("begin");
