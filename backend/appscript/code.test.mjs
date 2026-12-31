@@ -7,6 +7,21 @@ import vm from "node:vm";
 const source = readFileSync(new URL("./Code.gs", import.meta.url), "utf8");
 const plat = (v) => JSON.parse(JSON.stringify(v));
 
+const lire = (nom) => readFileSync(new URL(`./${nom}`, import.meta.url), "utf8");
+
+/** Comme HtmlService : le modèle devient du code, et ses propriétés deviennent des variables. */
+function modele(nom, ctx) {
+  const t = {};
+  const morceaux = lire(`${nom}.html`).split(/<\?([\s\S]*?)\?>/);
+  const code = morceaux.map((m, i) => (i % 2 === 0 ? `sortie += ${JSON.stringify(m)};` : m.startsWith("!=") ? `sortie += (${m.slice(2)});` : m.startsWith("=") ? `sortie += html_(${m.slice(1)});` : `${m};`));
+  t.evaluate = () => {
+    const { evaluate, ...variables } = t;
+    const contenu = vm.runInContext(`(({ ${Object.keys(variables)} }) => { let sortie = ""; ${code.join("\n")} return sortie; })`, ctx)(variables);
+    return { getContent: () => contenu };
+  };
+  return t;
+}
+
 function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
   const m = { props: {}, feuilles: {}, mails: [], logs: [], triggers: [], cache: {}, visiteur, verrou: false };
   const feuille = (nom) => {
@@ -30,7 +45,7 @@ function monde({ visiteur = "", compte = "moi@exemple.test" } = {}) {
   const ctx = vm.createContext({
     console: { log, warn: log, error: log },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (t) => ({ t, setMimeType() { return this; } }) },
-    HtmlService: { createHtmlOutputFromFile: (f) => ({ page: f, setTitle() { return this; }, addMetaTag() { return this; } }) },
+    HtmlService: { createTemplateFromFile: (f) => modele(f, ctx), createHtmlOutputFromFile: (f) => ({ page: f, setTitle() { return this; }, addMetaTag() { return this; } }) },
     Session: { getActiveUser: () => ({ getEmail: () => m.visiteur }), getEffectiveUser: () => ({ getEmail: () => m.executant ?? compte }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => m.props[k] ?? null, setProperty: (k, v) => (m.props[k] = v) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => m.cache[k] ?? null, put: (k, v) => (m.cache[k] = v) }) },
@@ -293,4 +308,13 @@ test("le compte par statut porte sur toutes les demandes", () => {
   const d = plat(m.ctx.donnees(7));
   assert.equal(d.demandes.length, 200);
   assert.deepEqual(d.comptes, { nouveau: 0, "en attente": 202, "contacté": 0, "accepté": 3, "refusé": 0 });
+});
+
+test("la mise en page des e-mails est dans Email.html, pas dans le script", () => {
+  assert.doesNotMatch(source, /<table|<td|<style/);
+  const modele = lire("Email.html");
+  assert.match(modele, /<table role="presentation"/);
+  // « <?= » protégerait aussi l'adresse mailto: à sa façon. Tout passe par html_ ou phrase, sans exception.
+  for (const [, code] of modele.matchAll(/<\?!=([\s\S]*?)\?>/g)) assert.match(code.trim(), /^(html_|phrase|police|trait)\b/, code);
+  assert.doesNotMatch(modele, /<\?=/);
 });

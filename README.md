@@ -124,7 +124,7 @@ Faille de sécurité : [SECURITY.md](SECURITY.md), jamais d'issue publique.
 | API | Rust, axum, tokio, sqlx | `src/` |
 | Base de données | PostgreSQL (Supabase) | `migrations/` |
 | Site | Next.js 16, React 19, TypeScript, GSAP | [`web/`](web/README.md) |
-| Demandes d'accès et mesures du site | Google Apps Script | [`backend/appscript/`](backend/appscript/README.md) |
+| Demandes d'accès et mesures du site | Google Apps Script | [`backend/appscript/`](backend/appscript/) |
 | WhatsApp | WAHA | prévu |
 | IA | Gemini | sur le site et dans `src/llm.rs` |
 
