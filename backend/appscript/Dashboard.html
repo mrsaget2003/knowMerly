@@ -359,9 +359,9 @@ const REPERES = {
 };
 /** Statut : [bouton, objet, message]. L'e-mail s'ouvre prêt à relire : rien ne part tout seul. */
 const COURRIERS = {
-  'accepté': ['Accepter', 'Votre place dans le pilote de Merly', (d) => `Une place est ouverte pour vous dans le pilote de Merly.\n\n${d.whatsapp ? `Vous nous avez donné ce numéro WhatsApp : ${d.whatsapp}. Répondez « oui » s’il est toujours bon, ou envoyez-nous le bon.` : 'Répondez à ce message avec votre numéro WhatsApp et l’indicatif du pays, par exemple +509. Merly ne répond qu’aux numéros invités.'}\n\nNous vous écrirons ensuite pour vous donner le numéro de Merly. À votre premier message, elle vous expliquera ce que deviennent vos échanges, et attendra votre « OUI » avant de commencer.`],
-  'en attente': ['Mettre en attente', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande. Le pilote est complet pour le moment. Nous la gardons, et nous vous écrirons si une place s’ouvre.\n\nSi vous changez d’avis, répondez à ce message et nous l’effacerons.'],
-  'refusé': ['Refuser', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande et pour l’intérêt que vous portez à Merly. Nous ne pouvons pas vous proposer de place dans ce pilote : il est très petit.\n\nVous pouvez suivre les nouveautés sur https://knowmerly.netlify.app/changelog, et nous demander à tout moment d’effacer votre demande.'],
+  'accepté': ['Accepter', 'Votre place dans le pilote de Merly', (d) => `Une place est ouverte pour vous dans le pilote de Merly.\n\n${d.whatsapp ? `Vous avez donné ce numéro WhatsApp : ${d.whatsapp}. Répondez « oui » s’il est toujours bon, ou envoyez-moi le bon.` : 'Répondez à ce message avec votre numéro WhatsApp et l’indicatif du pays, par exemple +509. Merly ne répond qu’aux numéros invités.'}\n\nJe vous écrirai ensuite pour vous donner le numéro de Merly. À votre premier message, elle vous expliquera ce que deviennent vos échanges, et attendra votre « OUI » avant de commencer.`],
+  'en attente': ['Mettre en attente', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande. Le pilote est complet pour le moment. Je garde la vôtre, et je vous écrirai si une place s’ouvre.\n\nSi vous changez d’avis, répondez à ce message et je l’effacerai.'],
+  'refusé': ['Refuser', 'Votre demande d’accès à Merly', () => 'Merci pour votre demande et pour l’intérêt que vous portez à Merly. Je ne peux pas vous proposer de place dans ce pilote : il est très petit.\n\nVous pouvez suivre les nouveautés sur https://knowmerly.netlify.app/changelog, et me demander à tout moment d’effacer votre demande.'],
 };
 const PAR_PAGE = 20;
 /** Le tableur dit « nouveau », la page dit ce qu'il y a à faire. */
@@ -467,7 +467,7 @@ function carte(d) {
   notes.addEventListener('change', garder);
 
   const courriers = Object.entries(COURRIERS).map(([s, [nom, objet, message]], i) => {
-    const corps = `Bonjour ${d.prenom},\n\n${message(d)}\n\nÀ bientôt,\nMerly`;
+    const corps = `Bonjour ${d.prenom},\n\n${message(d)}\n\nÀ bientôt,\nLe créateur de Merly`;
     const lien = el('a', { className: i ? 'bouton' : 'bouton principal', href: `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps.replace(/\n/g, '\r\n'))}`, textContent: nom });
     lien.addEventListener('click', () => { statut.value = s; garder(); });
     return lien;

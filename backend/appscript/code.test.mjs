@@ -159,7 +159,7 @@ test("la même adresse met à jour la demande, sans toucher au suivi", () => {
   const [d] = plat(m.ctx.donnees(30)).demandes.filter((x) => x.id === "id-1");
   assert.equal(m.feuilles.Demandes.length, 3);
   assert.deepEqual([d.prenom, d.statut, d.notes, d.whatsapp], ["Anna", "en attente", "à rappeler", "+50934567890"]);
-  assert.match(m.mails.at(-1).subject, /de nouveau/);
+  assert.match(m.mails.at(-1).subject, /^Demande renvoyée/);
 });
 
 test("une demande acceptée ne peut plus être modifiée du dehors", () => {
@@ -239,7 +239,7 @@ test("une valeur changée en date ou en nombre par Sheets n'empêche pas l'affic
   assert.match(d.date, /^\d{4}-\d\d-\d\d$/);
 });
 
-test("les e-mails ont le logo en image jointe, le nom en texte et une version sans mise en forme", () => {
+test("les e-mails sont sobres, lisibles sans images et signés par une personne", () => {
   const m = monde({ compte: "knowmerly@gmail.com" });
   m.poster(personne);
   assert.equal(m.mails.length, 2);
@@ -252,11 +252,22 @@ test("les e-mails ont le logo en image jointe, le nom en texte et une version sa
     assert.equal(octets.subarray(1, 4).toString(), "PNG");
     assert.ok(octets.length < 10000);
     // Si la messagerie bloque les images, le nom reste lisible.
-    assert.match(mail.htmlBody, />Merly</);
+    assert.match(mail.htmlBody, /alt="Merly"/);
+    // Lecteurs d'écran : langue sur <html> et sur le contenu, un seul titre, tableaux de mise en page signalés.
+    assert.equal(mail.htmlBody.match(/lang="fr" dir="ltr"/g).length, 2);
+    assert.equal(mail.htmlBody.match(/<h1/g).length, 1);
+    assert.equal(mail.htmlBody.match(/<table/g).length, mail.htmlBody.match(/<table role="presentation"/g).length);
+    assert.match(mail.htmlBody, /prefers-color-scheme:dark/);
     assert.ok(mail.body.length > 100);
+    assert.ok(mail.subject.length <= 50, mail.subject);
+    assert.doesNotMatch(mail.subject, /^Merly :/);
   }
   const confirmation = m.mails.find((x) => x.to === "ana@exemple.test");
-  for (const mot of ["bien arrivée", "effacer", "WhatsApp"]) assert.ok(confirmation.htmlBody.includes(mot), mot);
+  // Les deux versions disent la même chose.
+  for (const version of [confirmation.htmlBody, confirmation.body]) {
+    for (const mot of ["bien reçu", "effacer", "WhatsApp", "Le créateur de Merly"]) assert.ok(version.includes(mot), mot);
+  }
+  assert.equal(confirmation.replyTo, "knowmerly@gmail.com");
 });
 
 test("ce qu'un visiteur écrit n'est jamais du HTML dans l'e-mail du créateur", () => {

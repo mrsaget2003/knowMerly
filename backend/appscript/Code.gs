@@ -104,8 +104,8 @@ function enregistrer_(d) {
 
 // E-mails
 
-/** Le symbole sur fond bleu, 132 px pour 44 affichés, tiré de branding/logos/creux/symbole-deux-tons.svg. */
-const LOGO = 'iVBORw0KGgoAAAANSUhEUgAAAIQAAACECAMAAABmmnOVAAAA/1BMVEUAAAD///98xOj///////////////////+BzPH///////9///97w+d7w+d7w+d7w+eE0fh7w+d6x+oA//99vvV6xOl/f/9/v79/f3+q//9Vqqp4vuRVqv+qqv8AAP+Syvh1rNV/1P8Af39wuNttyNF4v+hV1NRmmcw/f78AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAuaGj/AAAAQHRSTlMA/v4EjnDOL/5OrALQjXCt/0wUAQktAgQCAwMrAwMBDAwGAhIJRAYFBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEiKeMQAABQ5JREFUeNrtmoly4jgQhhvL8n2BbY4ASWZ2dmbf/wlXApwBWy21JcHUVPmvSlJJiP2l7xYGWLRo0aJFixYtWrRo0aJFixYtWuSi9/x03nXd4ZS3f4hgmz98u89fj8A68Wmzrsq6rsuy6gXC26sxcklQB0GQSImvRdUDHF5qBoFQFY28+ZeaoDwKH5Ev4KoTwLpIHhBuGJ/wH4HgKldX/FNOEaSS4gg7qhWcKM5wLJQIkiJYGy4ufst4GIYpAwdjbKFHGaQqbXiKW/NoJRWl9nZoodMyBMIWuS4cstUgbhsY7/tvtZ4hCXo8RxgLV7+VWsbFDio9g4zOwxZ1RnzHsIrsTLFlm8CsCnMIg3tDCIdYmYJB2RgZkmKzRRoaix4gIrtKeSQYIkgqrFqw1aNiC1McoE4oFMEHEptjCAt/tN9N6TmYYg1vFHfYhOYO1iQ7BEmJXSJ09scHVA2NotghMcWd/bGl5MZVGwQiHUFkc93B4CcxLgNRNZm5WF2CYqYp9kCMy0sD2avbV+QYFDn0AVXqoikgshFEOhvi6B8inB2XmyIgu0MJwSCbRCbMjIkfBT0w92qIcBqZM+eZtqanaEtpo0Jz02NHrhPFhtbLLdLDvWwrIOamBxORSWtg/2INbAoxu3B31Fa+Uc9WzAfEd5o/kvKQYwP/OEVFoZg/1xBMkQQdoBCRO0Te9qTp7gxPhBDxVppH/u6dNvJfS+Z8CJZ3Rof06GWn84RdTLSmNBXzZYfnOKdByNFTN34y0dA1FE2p7BqDJsmhStHh7hqKvfZooMrPOm+uCBDi+zgNQx7rzjDEIQkSF412JVeGxLRsi+i9VbRQ19zO8KtSuCQJ6h4p12jRnkIIhq80jnTdTfymL+XJ3T1BUK9BZwcZadEUYnSf0YtiTVy0J3l+VxdB0zRJ0ogGX5Q96BnU3hjPE6ME0idw/j4cphZ1WVXHaz01NGGFNyKmr6mGPbHNL4dT7ebbZQA9MeMgoMgNUTD1NdVcy7bdhyxMb58/3ijTCF8ZM3TqMtLK3FIXOWVYjpNjCsF9HP/qDTFJDsWiyLxRqPNzsosqmn3ozxSIIcJpvXSexzWGiFUMqqI9KSaZL4cwRf9UOlw1fHmKTXWxVI5VKlwvDlGNdcPx9tRx3Bi+lpmRqSGUF1cUVg9hoWwaipqteXUIjhRIdmJ7qNp3bsHJcAakGKqdx11sgSUG/t8hf2FPobEDOjYhFV4/ctoyoE0BrSpWb94xwPLimp9z9pNh8GWzzYDVB0O8o8VN5NM8l4gXpxHOoJ0THt+we3BJDEAfo8SHxhWGxMdNIUs9EUO+TmcGYyHWJLZ4W5cQoJeVOs1WWsXGt7M1F8jS4T7YAwHyqwnBfHCIFYvBGtIpoHj6YPgJ4yYESlfUOeRmjvj+SYi7ByJYbDSCacU09t47Dp7GY0vEPIxWFJFOcfEp5NExWRZyngpxHmYRDYDelg1h4SbygKKrFo6aMao9jWLW0GpMkRcwPMkWs4f3J1BYLBDeKayWmPvjPB+5ySwfX2GhNwZu+5SZ+CvuiSG1XxyYJ5dksdMi58Ul3HWvNkysNDM47/bM0RgcgHk55YA4c/CEpzMnW4yQgS+G24Ok6UyMKIx9InxZg9NDNEuZb4SvvSomDZLDTA7+dRuKDBNtdHkT7UkI9yBitudZpLr/dQpnTyR42HLkYTGXjx4Lyak7/v3zJxPcPQCuJ3yZGJsuYYv+fv0P9+Y5Fd7EFHoAAAAASUVORK5CYII=';
+/** Le symbole sur une tuile bleue, 144 px pour 48 affichés, tiré de branding/logos/creux/symbole-deux-tons.svg. Lisible sur fond clair ou sombre. */
+const LOGO = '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';
 
 /** Tous les e-mails passent ici, pour que l'image parte avec eux. */
 function envoyer_(message, contenu) {
@@ -122,18 +122,23 @@ function prevenir_(d, ancien) {
     ['E-mail', d.email],
     ['WhatsApp', d.whatsapp || 'pas donné'],
   ];
+  const qui = `${d.prenom} ${d.nom}`;
+  const objet = `${ancien ? 'Demande renvoyée' : 'Nouvelle demande'} : ${qui}`;
+  const consigne = 'Répondre à cet e-mail lui écrit directement.';
   envoyer_({
     to: Session.getEffectiveUser().getEmail(),
     replyTo: d.email,
-    subject: ancien ? 'Merly : une demande envoyée de nouveau' : 'Merly : nouvelle demande d’accès',
-    body: `${d.prenom} ${d.nom} demande un accès.${suite ? `\n${suite}` : ''}\n\n${lignes.map(([nom, valeur]) => `${nom} : ${valeur}`).join('\n')}\n\nRépondre à ce message lui écrit directement.`,
+    name: 'Merly',
+    subject: objet.length > 50 ? `${objet.slice(0, 49)}…` : objet,
+    body: `${qui} demande un accès au pilote.${suite ? `\n${suite}` : ''}\n\n${lignes.map(([nom, valeur]) => `${nom} : ${valeur}`).join('\n')}\n\n${consigne}`,
   }, {
-    resume: 'Une demande attend votre réponse.',
-    titre: `${d.prenom} ${d.nom} demande un accès.`,
-    textes: suite ? [suite] : [],
+    resume: `${d.occupation}. Aimerait : ${d.envies || 'à voir'}.`,
+    titre: ancien ? 'Demande renvoyée' : 'Nouvelle demande d’accès',
+    textes: [`${qui} demande un accès au pilote.`, suite].filter(Boolean),
     lignes,
     bouton: [`Répondre à ${d.prenom}`, `mailto:${encodeURIComponent(d.email)}`],
-    notes: ['Répondre à ce message lui écrit aussi directement.'],
+    fin: [consigne],
+    pied: ['Envoyé par le formulaire du site, à vous seulement.'],
   });
 }
 
@@ -151,28 +156,30 @@ function confirmer_(email) {
 }
 
 function envoyerConfirmation_(email) {
-  const intro = 'Merci. Le pilote est petit : nous ne pourrons pas accueillir tout le monde, mais chaque demande est lue.';
-  const etapes = [
-    'Une vraie personne lit votre demande.',
-    'Elle vous répond à cette adresse. Cela peut prendre un peu de temps.',
-    'Si une place s’ouvre, vous recevez de quoi commencer sur WhatsApp.',
+  const textes = [
+    'Bonjour,',
+    'J’ai bien reçu votre demande d’accès au pilote de Merly. Je lis chaque demande moi-même et je vous répondrai à cette adresse. Cela peut prendre un peu de temps.',
+    'Le pilote est très petit, je ne pourrai donc pas accueillir tout le monde. Si une place se libère, je vous enverrai de quoi commencer sur WhatsApp.',
+    'En attendant, la documentation explique ce que Merly sait faire et ce que deviennent vos messages.',
   ];
-  const notes = [
-    'Pour corriger votre demande ou la faire effacer, répondez à ce message.',
-    'Vous n’avez rien demandé ? Quelqu’un a peut-être écrit votre adresse par erreur. Répondez « effacer » et nous supprimerons la demande.',
-  ];
+  const fin = ['Pour corriger votre demande ou la faire effacer, répondez simplement à ce message.'];
+  const pied = ['Vous recevez cet e-mail parce que cette adresse a été donnée dans le formulaire d’accès. Ce n’était pas vous ? Répondez « effacer » et la demande sera supprimée.'];
+  const signature = ['À bientôt,', 'Le créateur de Merly'];
+  const lien = `${SITE}/documentation`;
   envoyer_({
     to: email,
+    replyTo: CONTACT,
     name: 'Merly',
-    subject: 'Merly : votre demande est bien arrivée',
-    body: `Bonjour,\n\nVotre demande d’accès à Merly est bien arrivée. ${intro}\n\nLa suite :\n${etapes.map((e, i) => `${i + 1}. ${e}`).join('\n')}\n\n${notes.join('\n\n')}\n\nMerly\n${SITE}`,
+    subject: 'Votre demande d’accès à Merly',
+    body: `${textes.join('\n\n')}\n${lien}\n\n${fin[0]}\n\n${signature.join('\n')}\n\n--\n${pied[0]}\n${SITE}`,
   }, {
-    resume: 'Une vraie personne la lira et vous répondra.',
-    titre: 'Votre demande est bien arrivée.',
-    textes: [intro],
-    etapes,
-    bouton: ['Découvrir Merly', `${SITE}/documentation`],
-    notes,
+    resume: 'Je l’ai bien reçue. Voici la suite.',
+    titre: 'Votre demande est bien reçue',
+    textes,
+    bouton: ['Lire la documentation', lien],
+    fin,
+    signature,
+    pied,
   });
 }
 
@@ -185,32 +192,42 @@ function essayerCourriels() {
 }
 
 /**
- * Un e-mail aux couleurs de Merly. En tableaux et en styles sur place : c'est ce que les messageries savent lire.
- * Le symbole est une image jointe : Gmail, Outlook et Yahoo retirent un SVG. Le nom est en texte, au cas où les images sont bloquées.
+ * Un e-mail sobre, écrit comme une lettre. En tableaux et en styles sur place : c'est ce que les messageries savent lire.
+ * Le symbole est une image jointe : Gmail, Outlook et Yahoo retirent un SVG. Son texte de remplacement donne le nom.
+ * Les classes servent seulement au thème sombre et au téléphone, là où la messagerie les accepte.
  */
-function courriel_({ resume, titre, textes = [], etapes = [], lignes = [], bouton, notes = [] }) {
-  const sans = 'font-family:-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;';
-  const serif = 'font-family:Fraunces,Georgia,\'Times New Roman\',serif;font-weight:400;';
-  const paragraphe = (t) => `<p style="margin:0 0 20px;${sans}font-size:17px;line-height:27px;color:#0a0a0a">${html_(t)}</p>`;
-  const etape = (t, i) => `<tr><td width="48" valign="top" style="padding:14px 0;border-top:1px solid #e2e2e2;${serif}font-size:26px;line-height:28px;color:#2b5970">${i + 1}</td><td valign="top" style="padding:14px 0;border-top:1px solid #e2e2e2;${sans}font-size:16px;line-height:26px;color:#0a0a0a">${html_(t)}</td></tr>`;
-  const ligne = ([nom, valeur]) => `<tr><td width="124" valign="top" style="padding:12px 16px 12px 0;border-top:1px solid #e2e2e2;${sans}font-size:15px;line-height:24px;color:#525252">${html_(nom)}</td><td valign="top" style="padding:12px 0;border-top:1px solid #e2e2e2;${sans}font-size:16px;line-height:24px;color:#0a0a0a;word-break:break-word">${html_(valeur)}</td></tr>`;
-  const tableau = (contenu) => (contenu ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 32px;border-bottom:1px solid #e2e2e2">${contenu}</table>` : '');
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${html_(titre)}</title></head>
-<body style="margin:0;padding:0;background:#f5f5f5">
+function courriel_({ resume, titre, textes, lignes = [], bouton, fin = [], signature = [], pied }) {
+  const police = 'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;';
+  // Les espaces insécables évitent un « ? » seul en début de ligne.
+  const phrase = (t) => html_(t).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+  const paragraphe = (contenu) => `<p class="texte" style="margin:0 0 20px;${police}font-size:16px;line-height:26px;color:#1f1f1f">${contenu}</p>`;
+  const petit = (contenu) => `<p class="doux" style="margin:0 0 8px;${police}font-size:14px;line-height:22px;color:#5c5c5c">${contenu}</p>`;
+  const ligne = ([nom, valeur], i) => {
+    const trait = i ? 'border-top:1px solid #e2e2e2;' : '';
+    return `<tr><td class="doux trait" width="112" valign="top" style="padding:12px 12px 12px 16px;${trait}${police}font-size:14px;line-height:22px;color:#5c5c5c">${html_(nom)}</td><td class="texte trait" valign="top" style="padding:12px 16px 12px 0;${trait}${police}font-size:16px;line-height:22px;color:#1f1f1f;word-break:break-word">${html_(valeur)}</td></tr>`;
+  };
+  const encadre = lignes.length
+    ? `<table role="presentation" class="trait" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 28px;border:1px solid #e2e2e2;border-radius:8px;border-collapse:separate">${lignes.map(ligne).join('')}</table>`
+    : '';
+  return `<!DOCTYPE html><html lang="fr" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${html_(titre)}</title>
+<style>
+:root{color-scheme:light dark}
+@media (prefers-color-scheme:dark){.fond{background:#121212!important}.texte{color:#f2f2f2!important}.doux{color:#b0b0b0!important}.trait{border-color:#3a3a3a!important}.lien{color:#7cc4e8!important}}
+@media (max-width:480px){.marge{padding:32px 20px!important}.large{width:100%!important}.large a{display:block!important;text-align:center!important}}
+</style></head>
+<body class="fond" style="margin:0;padding:0;background:#ffffff"><div lang="fr" dir="ltr">
 <div style="display:none;max-height:0;overflow:hidden">${html_(resume)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f5f5f5" style="background:#f5f5f5"><tr><td align="center" style="padding:32px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:24px;overflow:hidden">
-<tr><td bgcolor="#2b5970" style="padding:36px 32px 44px;background:#2b5970;border-radius:24px 24px 0 0">
-<div style="${serif}font-size:30px;line-height:44px;color:#ffffff"><img src="cid:logo" width="44" height="44" alt="" style="vertical-align:middle;margin-right:12px;border:0"><span style="vertical-align:middle">Merly</span></div>
-<h1 style="margin:56px 0 0;${serif}font-size:40px;line-height:46px;letter-spacing:-0.02em;color:#ffffff;word-break:break-word">${html_(titre)}</h1>
-</td></tr>
-<tr><td style="padding:36px 32px 40px">
-${textes.map(paragraphe).join('')}${tableau(etapes.map(etape).join('') + lignes.map(ligne).join(''))}
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#2b5970" style="background:#2b5970;border-radius:12px"><a href="${html_(bouton[1])}" style="display:inline-block;padding:14px 28px;${sans}font-size:16px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none">${html_(bouton[0])}</a></td></tr></table>
-</td></tr>
-<tr><td bgcolor="#dceaf3" style="padding:28px 32px 32px;background:#dceaf3;border-radius:0 0 24px 24px">
-${notes.map((t) => `<p style="margin:0 0 12px;${sans}font-size:14px;line-height:22px;color:#0a0a0a">${html_(t)}</p>`).join('')}<p style="margin:16px 0 0;${sans}font-size:14px;line-height:22px"><a href="${SITE}" style="color:#2b5970">${SITE.replace('https://', '')}</a></p>
-</td></tr></table></td></tr></table></body></html>`;
+<table role="presentation" class="fond" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background:#ffffff"><tr><td class="marge" align="center" style="padding:48px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td align="left">
+<img class="texte" src="cid:logo" width="48" height="48" alt="Merly" style="display:block;border:0;${police}font-size:18px;font-weight:600;color:#1f1f1f">
+<h1 class="texte" style="margin:28px 0 20px;${police}font-size:24px;line-height:32px;font-weight:600;color:#1f1f1f">${html_(titre)}</h1>
+${textes.map((t) => paragraphe(phrase(t))).join('')}${encadre}
+<table role="presentation" class="large" cellpadding="0" cellspacing="0" style="margin:4px 0 28px"><tr><td bgcolor="#2b5970" style="background:#2b5970;border-radius:8px"><a href="${html_(bouton[1])}" style="display:inline-block;padding:13px 24px;${police}font-size:16px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none">${html_(bouton[0])}</a></td></tr></table>
+${fin.map((t) => paragraphe(phrase(t))).join('')}${signature.length ? paragraphe(signature.map(html_).join('<br>')) : ''}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr><td class="trait" style="padding-top:20px;border-top:1px solid #e2e2e2">
+${pied.map((t) => petit(phrase(t))).join('')}${petit(`<a class="lien" href="${SITE}" style="color:#2b5970">Site de Merly</a> &nbsp;·&nbsp; <a class="lien" href="${SITE}/confidentialite" style="color:#2b5970">Confidentialité</a>`)}
+</td></tr></table>
+</td></tr></table></td></tr></table></div></body></html>`;
 }
 
 function html_(texte) {
