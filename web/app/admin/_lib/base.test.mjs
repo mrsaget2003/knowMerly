@@ -6,6 +6,7 @@ import { getMigrations } from "better-auth/db/migration";
 import pg from "pg";
 import { creerAuth, definirMotDePasse } from "./auth.ts";
 import * as requetes from "./requetes.ts";
+import { compter, empreinteVisiteur } from "../../api/questions/quota.ts";
 import { lireOnglets, repondre, restaurer, sauvegarder } from "./sauvegarde.ts";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -198,7 +199,7 @@ test("les personnes autorisées s'ajoutent et se retirent, sans montrer leur num
   await requetes.autoriser(pool, { prenom: "Marie L.", numero: "50934567890" });
   await pool.query("update access set chat_id = '333@lid'");
   const liste = await requetes.personnes(pool);
-  assert.deepEqual(liste.map(({ id, ...reste }) => reste), [{ prenom: "Marie L.", fin: "7890", venue: true }]);
+  assert.deepEqual(liste.map(({ prenom, fin, venue }) => ({ prenom, fin, venue })), [{ prenom: "Marie L.", fin: "7890", venue: true }]);
   assert.ok(!JSON.stringify(liste).includes("50934567890"));
   await requetes.retirer(pool, liste[0].id);
   assert.deepEqual(await requetes.personnes(pool), []);
@@ -207,4 +208,12 @@ test("les personnes autorisées s'ajoutent et se retirent, sans montrer leur num
   await pool.query("alter table access rename to access_absente");
   assert.equal(await requetes.personnes(pool), null);
   await pool.query("alter table access_absente rename to access");
+});
+
+test("le quota du site se compte en base, par visiteur et en tout, sans garder d'adresse", options, async () => {
+  const prendre = (cle, max, total) => compter(pool, cle, "2027-01-01", max, total);
+  assert.deepEqual([await prendre("a", 2, 3), await prendre("a", 2, 3), await prendre("a", 2, 3)], [1, 0, null]);
+  assert.deepEqual([await prendre("b", 2, 3), await prendre("c", 2, 3)], [1, null]);
+  assert.equal(empreinteVisiteur("sel", "2027-01-01", "203.0.113.7").includes("203"), false);
+  assert.notEqual(empreinteVisiteur("sel", "2027-01-01", "203.0.113.7"), empreinteVisiteur("sel", "2027-01-02", "203.0.113.7"));
 });

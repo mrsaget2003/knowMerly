@@ -17,6 +17,7 @@ const poser = (corps, entetes = {}) =>
 const erreur = async (reponse) => [reponse.status, (await reponse.json()).erreur];
 
 beforeEach(() => {
+  delete process.env.DATABASE_URL;
   process.env.GEMINI_API_KEY = "secret";
   appels = [];
   logs = [];
@@ -28,7 +29,7 @@ afterEach(() => mock.restoreAll());
 
 test("la conversation part à Gemini avec ses tours et ses instructions", async () => {
   const reponse = await poser({ question: " Et\naprès ? ", avant: [{ q: "Qui est Merly ?", a: "Une confidente IA." }, null, { q: 3 }] });
-  assert.deepEqual(await reponse.json(), { reponse: "Bonjour." });
+  assert.deepEqual(await reponse.json(), { reponse: "Bonjour.", restantes: 9 });
   const { url, init } = appels[0];
   const corps = JSON.parse(String(init.body));
   assert.ok(!url.includes("secret"));
@@ -63,10 +64,15 @@ test("les entrées invalides et les autres sites sont refusés", async () => {
   assert.equal(appels.length, 0);
 });
 
-test("une rafale est arrêtée, pour ce visiteur seulement", async () => {
-  const statuts = [];
-  for (let i = 0; i < 14; i++) statuts.push((await poser({ question: "Bonjour" }, { "x-nf-client-connection-ip": "rafale" })).status);
-  assert.deepEqual(statuts.slice(11), [200, 429, 429]);
+test("10 questions par jour, puis une rafale est arrêtée, pour ce visiteur seulement", async () => {
+  const reponses = [];
+  for (let i = 0; i < 13; i++) {
+    const reponse = await poser({ question: "Bonjour" }, { "x-nf-client-connection-ip": "rafale" });
+    const corps = await reponse.json();
+    reponses.push(corps.erreur ?? corps.restantes);
+  }
+  assert.deepEqual(reponses, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, "quota", "quota", "trop"]);
+  assert.equal(appels.length, 10);
   assert.equal((await poser({ question: "Bonjour" })).status, 200);
 });
 

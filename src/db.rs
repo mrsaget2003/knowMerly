@@ -699,7 +699,7 @@ pub async fn remove_contact(pool: &PgPool, id: i64) -> Result<(), sqlx::Error> {
 mod tests {
     use super::*;
 
-    const TABLES: [&str; 15] = [
+    const TABLES: [&str; 16] = [
         "_sqlx_migrations",
         "access",
         "books",
@@ -711,6 +711,7 @@ mod tests {
         "refusals",
         "reminders",
         "settings",
+        "site_quota",
         "summaries",
         "tasks",
         "trusted_contacts",

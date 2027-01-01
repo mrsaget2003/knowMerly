@@ -18,6 +18,10 @@ node_modules/
 .vercel/
 .netlify/
 
+# Fichiers locaux : adresse Supabase et réglages d'outils
+docs/docs/LINK_SUPABASE.md
+.impeccable/
+
 # Captures de test
 .playwright-mcp/
 

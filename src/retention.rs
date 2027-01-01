@@ -36,6 +36,7 @@ async fn sweep(pool: &PgPool, history_days: i32) -> Result<u64, sqlx::Error> {
     for query in [
         "delete from processed where created_at < now() - interval '7 days'",
         "delete from refusals where sent_at < now() - interval '2 days'",
+        "delete from site_quota where jour < current_date - 2",
         "delete from events where created_at < now() - interval '90 days'",
         // Le tableau de bord y note l'adresse IP de l'administrateur.
         "delete from web_auth.session where \"expiresAt\" < now()",

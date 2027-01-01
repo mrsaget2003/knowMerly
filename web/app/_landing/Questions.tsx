@@ -12,7 +12,7 @@ import { usePref } from "./prefs";
 import { sfx } from "./sound";
 import styles from "./Questions.module.css";
 
-type Tour = { id: number; q: string; a?: string; kind?: "aide" | "mail" | "trop" | "refus" };
+type Tour = { id: number; q: string; a?: string; kind?: "aide" | "mail" | "trop" | "refus" | "quota" };
 
 /** Une personne en détresse peut écrire ici : la réponse est immédiate et la phrase ne quitte pas l'appareil. */
 const DANGER = /suicid|me tuer|me faire (du )?mal|en finir|envie de mourir|veux mourir|plus envie de vivre|mettre fin a (mes jours|ma vie)|touye tet mwen|vle mouri|kill myself|want to die|end my life/;
@@ -45,6 +45,7 @@ export function Questions({ ia }: { ia: boolean }) {
   const [tours, setTours] = useState<Tour[]>([]);
   const [text, setText] = useState("");
   const [etat, setEtat] = useState<Etat>("repos");
+  const [restantes, setRestantes] = useState<number>();
   const motion = usePref("motion", "off");
 
   useGSAP(
@@ -83,13 +84,15 @@ export function Questions({ ia }: { ia: boolean }) {
     if (!ia) return void fall.then(() => answer({ kind: "mail" }));
     try {
       const avant = tours.flatMap((t) => (t.a ? [{ q: t.q, a: t.a }] : [])).slice(-8);
-      const [reponse] = await Promise.all([askQuestion(q, avant), fall]);
+      const [{ reponse, restantes }] = await Promise.all([askQuestion(q, avant), fall]);
       mesure("reponse");
+      setRestantes(restantes);
       answer({ a: reponse });
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
-      mesure(code === "trop" ? "reponse-limite" : code === "refus" ? "reponse-refus" : "reponse-panne");
-      answer({ kind: code === "trop" || code === "refus" ? code : "mail" });
+      if (code === "quota") setRestantes(0);
+      mesure(code === "trop" || code === "quota" ? "reponse-limite" : code === "refus" ? "reponse-refus" : "reponse-panne");
+      answer({ kind: code === "trop" || code === "refus" || code === "quota" ? code : "mail" });
     }
   };
 
@@ -135,6 +138,11 @@ export function Questions({ ia }: { ia: boolean }) {
                       </p>
                     ) : t.kind === "trop" ? (
                       <p>{fr("Beaucoup de messages arrivent en même temps. Réessayez dans une minute.")}</p>
+                    ) : t.kind === "quota" ? (
+                      <p>
+                        {fr("Vous avez atteint la limite de questions pour aujourd’hui. Revenez demain, ou écrivez-nous :")}{" "}
+                        <a href={mailto("Une question sur Merly", t.q)}>envoyer cette question</a>
+                      </p>
                     ) : t.kind === "refus" ? (
                       <p>{fr("Je ne peux pas répondre à ce message. Vous pouvez m’en écrire un autre.")}</p>
                     ) : t.a ? (
@@ -170,6 +178,7 @@ export function Questions({ ia }: { ia: boolean }) {
           </form>
           <p className={styles.note} id="questions-note">
             {ia ? "Merly répond avec une IA, Gemini de Google : elle peut se tromper. N’écrivez rien de personnel ici." : "N’écrivez rien de personnel ici."}
+            {restantes !== undefined && ` ${restantes > 1 ? `Il vous reste ${restantes} questions` : restantes === 1 ? "Il vous reste 1 question" : "Plus de question"} aujourd’hui.`}
           </p>
         </div>
       </div>

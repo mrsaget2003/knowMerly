@@ -1,5 +1,20 @@
 import help from "../../../data/aide/help.json" with { type: "json" };
 import instruction from "../../../data/ai-web/instruction.json" with { type: "json" };
+import type { Pool } from "pg";
+import { ouvrir } from "../../admin/_lib/pool.ts";
+import { prendre } from "./quota.ts";
+
+let base: Pool | undefined;
+/** La base du tableau de bord, si elle est réglée. */
+function pool() {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) return null;
+  if (!base) {
+    base = ouvrir(url, 2);
+    base.on("error", () => console.warn("quota : connexion perdue"));
+  }
+  return base;
+}
 
 /* La clé reste sur le serveur. Aucun texte de visiteur n'est écrit dans les journaux. */
 
@@ -41,7 +56,8 @@ export async function POST(request: Request) {
   // Une page d'un autre site ne peut pas se servir de la clé.
   const origine = request.headers.get("sec-fetch-site");
   if (origine && origine !== "same-origin") return refus("interdit", 403);
-  if (trop(request.headers.get("x-nf-client-connection-ip") ?? "local")) return refus("trop", 429);
+  const ip = request.headers.get("x-nf-client-connection-ip") ?? "local";
+  if (trop(ip)) return refus("trop", 429);
 
   const brut = await request.text();
   if (brut.length > 20_000) return refus("invalide", 413);
@@ -57,6 +73,9 @@ export async function POST(request: Request) {
     .slice(-8)
     .map((t: Partial<Tour> | null) => ({ q: texte(t?.q, 500), a: texte(t?.a, 1200) }))
     .filter(({ q, a }) => q && a);
+
+  const restantes = await prendre(pool(), process.env.BETTER_AUTH_SECRET || cle, ip);
+  if (restantes === null) return refus("quota", 429);
 
   const modele = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   try {
@@ -90,7 +109,7 @@ export async function POST(request: Request) {
     // Réponse coupée par la limite : on garde les phrases entières.
     if (resultat?.status === "incomplete") dit = /^[\s\S]*[.!?…]/.exec(dit)?.[0] ?? "";
     else if (resultat?.status !== "completed") dit = "";
-    return dit ? Response.json({ reponse: dit.slice(0, 1200) }) : refus("indisponible", 502);
+    return dit ? Response.json({ reponse: dit.slice(0, 1200), restantes }) : refus("indisponible", 502);
   } catch (erreur) {
     // Le nom de l'erreur seulement : son message pourrait contenir un texte saisi.
     console.warn(`Gemini : ${erreur instanceof Error ? erreur.name : "erreur"}`);
