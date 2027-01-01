@@ -144,6 +144,8 @@ impl Config {
                     .collect(),
                 debounce: Duration::from_secs(debounce.into()),
                 max_file_bytes: u64::from(max_file_mb) << 20,
+                web_search: truthy(get("WEB_SEARCH")),
+                web_search_daily: number("WEB_SEARCH_DAILY", get("WEB_SEARCH_DAILY"), 20u32)?,
             },
             timezone: get("TIMEZONE")
                 .map_or_else(|| DEFAULT_TIMEZONE.into(), |zone| zone.trim().into()),
@@ -179,6 +181,14 @@ fn number<T: FromStr>(
     value.map_or(Ok(default), |value| {
         value.trim().parse().map_err(|_| ConfigError::Invalid(name))
     })
+}
+
+/// Vrai pour « true » ou « 1 », insensible à la casse.
+fn truthy(value: Option<String>) -> bool {
+    matches!(
+        value.map(|v| v.trim().to_ascii_lowercase()).as_deref(),
+        Some("true" | "1")
+    )
 }
 
 /// Des valeurs séparées par des virgules.
@@ -333,6 +343,17 @@ mod tests {
         assert_eq!(load(&[])?.settings.models, ["principal"]);
         let config = load(&[("GEMINI_FALLBACK_MODEL", " un, deux ,")])?;
         assert_eq!(config.settings.models, ["principal", "un", "deux"]);
+        Ok(())
+    }
+
+    #[test]
+    fn les_valeurs_de_recherche_web() -> Result<(), ConfigError> {
+        assert!(!load(&[])?.settings.web_search);
+        assert_eq!(load(&[])?.settings.web_search_daily, 20);
+        let config = load(&[("WEB_SEARCH", "true"), ("WEB_SEARCH_DAILY", "5")])?;
+        assert!(config.settings.web_search);
+        assert_eq!(config.settings.web_search_daily, 5);
+        assert!(!load(&[("WEB_SEARCH", "non")])?.settings.web_search);
         Ok(())
     }
 

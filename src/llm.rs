@@ -485,6 +485,8 @@ pub mod fake {
                 models: vec!["principal".into(), "secours".into()],
                 debounce: Duration::from_millis(400),
                 max_file_bytes: 40 << 20,
+                web_search: false,
+                web_search_daily: 20,
             }),
         )?;
         Ok((gemini, requests))
