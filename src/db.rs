@@ -702,6 +702,23 @@ pub async fn remove_contact(pool: &PgPool, id: i64) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+/// Incrémente le compteur du jour pour `cle` et rend vrai tant qu'on reste sous `limite`.
+/// Réutilise `site_quota` (nettoyée par `retention`). Même requête que le site.
+// `allow(dead_code)` retiré en Task 5, quand search_info l'appelle.
+#[allow(dead_code)]
+pub async fn bump_quota(pool: &PgPool, cle: &str, limite: i32) -> Result<bool, sqlx::Error> {
+    let n: Option<i32> = sqlx::query_scalar(
+        "insert into site_quota (cle, jour) values ($1, current_date)
+         on conflict (cle, jour) do update set n = site_quota.n + 1 where site_quota.n < $2
+         returning n",
+    )
+    .bind(cle)
+    .bind(limite)
+    .fetch_optional(pool)
+    .await?;
+    Ok(n.is_some())
+}
+
 /// Ces tests demandent une base PostgreSQL, donc `cargo test` les saute :
 /// `DATABASE_URL=… cargo test -- --ignored`. sqlx crée une base jetable par test.
 #[cfg(test)]
@@ -754,6 +771,18 @@ mod tests {
             let mode = options(url)?.get_ssl_mode();
             assert_eq!(format!("{mode:?}"), expected, "{url}");
         }
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn le_quota_quotidien_s_incremente_et_se_bloque(pool: PgPool) -> Result<(), sqlx::Error> {
+        // Limite 2 : deux passages, puis blocage.
+        assert!(bump_quota(&pool, "web:111@lid", 2).await?);
+        assert!(bump_quota(&pool, "web:111@lid", 2).await?);
+        assert!(!bump_quota(&pool, "web:111@lid", 2).await?);
+        // Une autre personne a son propre compte.
+        assert!(bump_quota(&pool, "web:222@lid", 2).await?);
         Ok(())
     }
 
