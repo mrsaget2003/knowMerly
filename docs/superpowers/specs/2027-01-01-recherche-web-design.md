@@ -103,3 +103,56 @@ Trop lourd et trop fragile (sites qui changent, qui bloquent) pour un pilote à
 
 Rien n'est construit avant que ce doc soit approuvé. Étape suivante après
 approbation : la skill `superpowers:writing-plans`, et elle seule.
+
+## Forme grounding confirmée (Tâche 1)
+
+Source : https://ai.google.dev/gemini-api/docs/interactions/google-search
+(vérifiée le 2027-01-01). Modèles `helium` et `3.5 flash-lite` éligibles.
+
+**Requête** (sous-appel dédié, mêmes en-têtes que `llm::ask`) :
+
+```json
+{
+  "model": "<helium | gemini-3.5-flash-lite>",
+  "store": false,
+  "input": [ { "type": "user_input", "content": [ { "type": "text", "text": "<question>" } ] } ],
+  "tools": [ { "type": "google_search" } ]
+}
+```
+
+`tools` est un **tableau** (le code envoie déjà `tools` ainsi) ; ici un seul
+outil intégré, sans fonction, pour un sous-appel de recherche pur.
+
+**Réponse** — les sources sont des annotations sur le texte du `model_output` :
+
+```json
+{
+  "status": "completed",
+  "steps": [
+    { "type": "thought", "summary": [ ... ] },
+    { "type": "google_search_call", "arguments": { "queries": ["..."] } },
+    { "type": "google_search_result", "call_id": "search_001", "result": [ { "search_suggestions": "..." } ] },
+    { "type": "model_output", "content": [
+      { "type": "text", "text": "Spain won Euro 2024...",
+        "annotations": [
+          { "type": "url_citation", "url": "https://www.aljazeera.com/...", "title": "aljazeera.com", "start_index": 0, "end_index": 56 }
+        ] }
+    ] }
+  ]
+}
+```
+
+**Extraction** : texte = concat des `text` des étapes `model_output` (comme
+`llm::read`, même gestion de `status` completed/incomplete) ; sources = les
+annotations `type == "url_citation"` de ces blocs, chacune `{ title, url }`,
+dédupliquées. `title` est souvent le domaine ; l'`url` peut être un lien de
+redirection Google — on prend `url`/`title` tels quels.
+
+**Décisions de mise en œuvre :**
+- La méthode vit sur `Gemini` (`Gemini::search`), comme `summarize`/`answer` —
+  pas de module `websearch` séparé ni de `&AppState` : backend gratuit décidé,
+  testable avec le faux `llm::fake::gemini` existant. L'outil `Shelf` appelle
+  `self.state.gemini.search(query)`.
+- **Facturation** : le grounding (Gemini 3+) exige le Tier payant (facturation
+  activée), mais 5 000 requêtes/mois sont gratuites. À notre volume (~1 200/mois),
+  0 € facturé. À activer sur le projet Google avant de mettre `web_search` à vrai.
