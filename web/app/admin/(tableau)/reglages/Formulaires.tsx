@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { changerReglages, mettreEnPause, rendreAuServeur, type Retour } from "../../_lib/actions";
+import { basculerRecherche, changerReglages, mettreEnPause, rendreAuServeur, type Retour } from "../../_lib/actions";
 import type { Champ } from "../../_lib/calculs";
 import styles from "../../admin.module.css";
 
@@ -31,6 +31,26 @@ export function Pause({ pause, applique }: { pause: boolean; applique: boolean }
   );
 }
 
+export function Recherche({ actif, applique }: { actif: boolean; applique: boolean }) {
+  const [retour, action, attend] = useActionState<Retour, FormData>(basculerRecherche, {});
+  return (
+    <form action={action}>
+      <h2>{actif ? "Recherche web activée" : "Recherche web désactivée"}</h2>
+      <p className={styles.sous}>
+        Activée, Merly peut chercher une information à jour sur le web, avec ses sources, pour une question de fait ou d’actualité. Elle ne cherche jamais sur un message personnel.
+        {!applique && " Le serveur n’a pas encore appliqué ce choix."}
+      </p>
+      <input type="hidden" name="recherche" value={actif ? "non" : "oui"} />
+      <div className={styles.actions}>
+        <button className={styles.second} disabled={attend}>
+          {actif ? "Désactiver la recherche" : "Activer la recherche"}
+        </button>
+        <Message retour={retour} />
+      </div>
+    </form>
+  );
+}
+
 export type Depart = Record<Champ, string>;
 
 const CHAMPS: [Champ, string, string][] = [
@@ -39,6 +59,7 @@ const CHAMPS: [Champ, string, string][] = [
   ["attente", "Attente avant de répondre, en secondes", "Pour regrouper des messages rapprochés. De 0 à 60."],
   ["taille", "Taille maximale d’un livre envoyé, en Mo", "De 1 à 100."],
   ["budget", "Budget de tokens par jour", "Un repère pour la page Usage. Merly répond même s’il est dépassé."],
+  ["quota", "Recherches web par jour et par personne", "De 1 à 1000, ou rien pour la valeur du serveur."],
 ];
 
 export function Reglages({ depart }: { depart: Depart }) {
