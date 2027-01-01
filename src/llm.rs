@@ -52,8 +52,6 @@ pub enum Document<'a> {
 }
 
 /// Une source citée par la recherche web.
-// `allow(dead_code)` retiré en Task 5, quand l'outil search_info l'utilise.
-#[allow(dead_code)]
 #[derive(Debug, PartialEq, Eq)]
 pub struct WebSource {
     pub title: String,
@@ -61,7 +59,6 @@ pub struct WebSource {
 }
 
 /// Le résultat d'une recherche web : une réponse et ses sources.
-#[allow(dead_code)]
 #[derive(Debug, PartialEq, Eq)]
 pub struct WebAnswer {
     pub text: String,
@@ -147,8 +144,6 @@ impl Gemini {
 
     /// Une recherche web : une réponse courte et ses sources, via le grounding Google.
     /// Chaque modèle est essayé une fois.
-    // `allow(dead_code)` retiré en Task 5, quand l'outil search_info l'appelle.
-    #[allow(dead_code)]
     pub async fn search(&self, query: &str) -> Result<WebAnswer, LlmError> {
         let input = [step("user_input", query)];
         let tools = json!([{ "type": "google_search" }]);
@@ -392,7 +387,6 @@ fn read(body: &Value) -> Option<Answer> {
 }
 
 /// La réponse et ses sources, à partir d'une réponse avec grounding Google.
-#[allow(dead_code)]
 fn read_grounded(body: &Value) -> Option<WebAnswer> {
     let text = match read(body)? {
         Answer::Text(text) => text,

@@ -704,8 +704,6 @@ pub async fn remove_contact(pool: &PgPool, id: i64) -> Result<(), sqlx::Error> {
 
 /// Incrémente le compteur du jour pour `cle` et rend vrai tant qu'on reste sous `limite`.
 /// Réutilise `site_quota` (nettoyée par `retention`). Même requête que le site.
-// `allow(dead_code)` retiré en Task 5, quand search_info l'appelle.
-#[allow(dead_code)]
 pub async fn bump_quota(pool: &PgPool, cle: &str, limite: i32) -> Result<bool, sqlx::Error> {
     let n: Option<i32> = sqlx::query_scalar(
         "insert into site_quota (cle, jour) values ($1, current_date)

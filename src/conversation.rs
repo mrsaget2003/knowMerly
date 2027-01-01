@@ -900,6 +900,122 @@ mod tests {
         Ok(())
     }
 
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn la_recherche_web_rend_reponse_et_sources(pool: PgPool) -> TestResult {
+        let grounded = json!({ "status": "completed", "steps": [
+            { "type": "model_output", "content": [
+                { "type": "text", "text": "Le cedi ghanéen.", "annotations": [
+                    { "type": "url_citation", "url": "https://x.test/cedi", "title": "x.test", "start_index": 0, "end_index": 16 }
+                ] }
+            ] }
+        ]});
+        let (gemini, _r) = fake::gemini(move |_, _| (200, grounded.clone())).await?;
+        let state = AppState::for_tests(pool, "http://127.0.0.1:1", gemini)?;
+        state.settings.change(|s| s.web_search = true);
+        let mut shelf = Shelf::new(&state, CHAT);
+        let result = shelf
+            .call("search_info", &json!({ "query": "monnaie du Ghana" }))
+            .await;
+        assert_eq!(result["reponse"], "Le cedi ghanéen.");
+        assert_eq!(result["sources"][0]["url"], "https://x.test/cedi");
+        assert_eq!(result["sources"][0]["titre"], "x.test");
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn la_recherche_web_sans_source_ne_ment_pas(pool: PgPool) -> TestResult {
+        let (gemini, _r) =
+            fake::gemini(|_, _| fake::says("completed", "Je n'ai rien trouvé.")).await?;
+        let state = AppState::for_tests(pool, "http://127.0.0.1:1", gemini)?;
+        state.settings.change(|s| s.web_search = true);
+        let mut shelf = Shelf::new(&state, CHAT);
+        let result = shelf.call("search_info", &json!({ "query": "x" })).await;
+        assert_eq!(result["reponse"], "Je n'ai rien trouvé.");
+        assert_eq!(result["sources"], json!([]));
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn le_quota_de_recherche_bloque(pool: PgPool) -> TestResult {
+        let grounded = json!({ "status": "completed", "steps": [
+            { "type": "model_output", "content": [ { "type": "text", "text": "Réponse." } ] }
+        ]});
+        let (gemini, mut requests) = fake::gemini(move |_, _| (200, grounded.clone())).await?;
+        let state = AppState::for_tests(pool, "http://127.0.0.1:1", gemini)?;
+        state.settings.change(|s| {
+            s.web_search = true;
+            s.web_search_daily = 1;
+        });
+        let mut shelf = Shelf::new(&state, CHAT);
+        assert!(shelf.call("search_info", &json!({ "query": "a" })).await["reponse"].is_string());
+        let blocked = shelf.call("search_info", &json!({ "query": "b" })).await;
+        assert!(
+            blocked["erreur"]
+                .as_str()
+                .is_some_and(|e| e.contains("limite")),
+            "{blocked}"
+        );
+        // Gemini n'a été appelé qu'une fois : le blocage vient avant l'appel.
+        requests.try_recv()?;
+        assert!(requests.try_recv().is_err());
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn une_panne_de_recherche_est_gracieuse(pool: PgPool) -> TestResult {
+        let (gemini, _r) = fake::gemini(|_, _| (503, json!({}))).await?;
+        let state = AppState::for_tests(pool, "http://127.0.0.1:1", gemini)?;
+        state.settings.change(|s| s.web_search = true);
+        let mut shelf = Shelf::new(&state, CHAT);
+        let result = shelf.call("search_info", &json!({ "query": "x" })).await;
+        assert!(
+            result["erreur"]
+                .as_str()
+                .is_some_and(|e| e.contains("ne répond pas")),
+            "{result}"
+        );
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn la_recherche_web_vide_ou_desactivee_est_refusee(pool: PgPool) -> TestResult {
+        let (gemini, _r) = fake::echo().await?;
+        let state = AppState::for_tests(pool, "http://127.0.0.1:1", gemini)?;
+        // Désactivée par défaut : pas proposée, et l'appel direct est refusé.
+        let shelf = Shelf::new(&state, CHAT);
+        assert!(
+            !shelf
+                .declarations()
+                .iter()
+                .any(|t| t["name"] == "search_info")
+        );
+        let mut shelf = Shelf::new(&state, CHAT);
+        let off = shelf.call("search_info", &json!({ "query": "x" })).await;
+        assert!(
+            off["erreur"]
+                .as_str()
+                .is_some_and(|e| e.contains("activée")),
+            "{off}"
+        );
+        // Activée : proposée, mais une requête vide est refusée.
+        state.settings.change(|s| s.web_search = true);
+        let mut shelf = Shelf::new(&state, CHAT);
+        assert!(
+            shelf
+                .declarations()
+                .iter()
+                .any(|t| t["name"] == "search_info")
+        );
+        let vide = shelf.call("search_info", &json!({ "query": "   " })).await;
+        assert!(vide["erreur"].is_string(), "{vide}");
+        Ok(())
+    }
+
     #[test]
     fn les_outils_et_les_consignes_suivent_ce_qui_marche() -> TestResult {
         let aide = Aide::load()?;
