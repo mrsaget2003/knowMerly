@@ -20,7 +20,14 @@ mod waha;
 mod webhook;
 mod wikisource;
 
-use std::{collections::HashMap, error::Error, net::Ipv6Addr, sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    error::Error,
+    net::Ipv6Addr,
+    sync::Arc,
+    sync::{Mutex, PoisonError},
+    time::Duration,
+};
 
 use axum::{
     Json, Router,
@@ -40,7 +47,7 @@ use crate::{
 
 const MIGRATION_RETRY: Duration = Duration::from_secs(10);
 
-type Turns = Arc<HashMap<String, Turn>>;
+type Turns = Arc<Mutex<HashMap<String, Arc<Turn>>>>;
 
 #[derive(Clone)]
 struct AppState {
@@ -53,10 +60,11 @@ struct AppState {
     admin_chat_id: Option<Arc<str>>,
     hmac_key: Arc<str>,
     allowed_chat_ids: Arc<[String]>,
+    access_contact: Option<Arc<str>>,
     settings: Live,
     /// Le fuseau des rappels, comme « America/Port-au-Prince ».
     timezone: Arc<str>,
-    /// Une par personne autorisée.
+    /// Une par personne autorisée, créée à son premier message.
     turns: Turns,
     /// Tenu en lecture par chaque message en cours : l'arrêt du serveur les attend.
     busy: Arc<RwLock<()>>,
@@ -80,8 +88,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .max_connections(5)
         .acquire_timeout(Duration::from_secs(3))
         .connect_lazy_with(db::options(&config.database_url)?);
-    if config.allowed_chat_ids.is_empty() {
-        tracing::warn!("ALLOWED_CHAT_IDS est vide : Merly ne répondra à personne");
+    if config.access_contact.is_none() {
+        tracing::warn!("ACCESS_CONTACT est vide : les inconnus n'auront aucune réponse");
     }
     let library = match config.drive {
         Some(drive) => Some(Arc::new(Library::new(Drive::new(drive)?))),
@@ -104,7 +112,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
         aide: Arc::new(Aide::load()?),
         gemini: Arc::new(gemini),
         hmac_key: config.waha_hmac_key.into(),
-        turns: turns(&config.allowed_chat_ids),
+        turns: Turns::default(),
+        access_contact: config.access_contact.map(Into::into),
         allowed_chat_ids: config.allowed_chat_ids.into(),
         busy: Arc::default(),
     };
@@ -125,9 +134,18 @@ async fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn turns(chat_ids: &[String]) -> Turns {
-    let turns = chat_ids.iter().map(|id| (id.clone(), Turn::default()));
-    Arc::new(turns.collect())
+impl AppState {
+    /// La file d'une conversation.
+    fn turn(&self, chat_id: &str) -> Arc<Turn> {
+        let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
+        turns.entry(chat_id.into()).or_default().clone()
+    }
+
+    /// Vrai si cette conversation a déjà été admise depuis le démarrage.
+    fn has_turn(&self, chat_id: &str) -> bool {
+        let turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
+        turns.contains_key(chat_id)
+    }
 }
 
 #[cfg(test)]
@@ -150,7 +168,8 @@ impl AppState {
             admin_chat_id: None,
             timezone: "America/Port-au-Prince".into(),
             hmac_key: "my-secret-key".into(),
-            turns: turns(&allowed),
+            turns: Turns::default(),
+            access_contact: None,
             allowed_chat_ids: allowed.into(),
             busy: Arc::default(),
         })

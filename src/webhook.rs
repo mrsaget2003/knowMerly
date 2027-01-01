@@ -8,7 +8,7 @@ use axum::{
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
 use serde_json::json;
-use sha2::Sha512;
+use sha2::{Digest, Sha256, Sha512};
 use tokio::sync::Mutex;
 
 use crate::{
@@ -81,16 +81,30 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
     let Ok(message) = serde_json::from_value::<Message>(event.payload) else {
         return StatusCode::BAD_REQUEST;
     };
-    if !is_accepted(&message, &state.allowed_chat_ids) {
-        if !message.from_me {
-            let reason = if is_private(&message.from) {
-                "not_allowed"
-            } else {
-                "group"
-            };
-            events::note(&state.pool, "message_ignored", json!({ "reason": reason }));
-        }
+    // Les messages de Merly, les groupes, les statuts et les chaînes n'ont jamais de réponse.
+    if message.from_me {
         return StatusCode::OK;
+    }
+    if !is_private(&message.from) {
+        events::note(&state.pool, "message_ignored", json!({ "reason": "group" }));
+        return StatusCode::OK;
+    }
+    match is_accepted(&state, &message.from).await {
+        Ok(true) => {}
+        Ok(false) => {
+            events::note(
+                &state.pool,
+                "message_ignored",
+                json!({ "reason": "not_allowed" }),
+            );
+            let busy = state.busy.clone().read_owned().await;
+            tokio::spawn(async move {
+                refuse(&state, &message).await;
+                drop(busy);
+            });
+            return StatusCode::OK;
+        }
+        Err(()) => return StatusCode::SERVICE_UNAVAILABLE,
     }
 
     let distress = message.body.as_deref().is_some_and(is_distress);
@@ -127,7 +141,8 @@ pub async fn receive(State(state): State<AppState>, headers: HeaderMap, body: By
 /// et /effacer oublie aussi ce qui attendait.
 async fn queue(state: &AppState, message: &Message) -> Option<usize> {
     let text = message.text()?;
-    let mut waiting = state.turns.get(&message.from)?.waiting.lock().await;
+    let turn = state.turn(&message.from);
+    let mut waiting = turn.waiting.lock().await;
     if let Some((name, _)) = conversation::command(text) {
         if name == "effacer" {
             waiting.texts.clear();
@@ -166,9 +181,7 @@ async fn help(state: &AppState, chat_id: &str, question: &str) {
 
 /// `rank` : le rang d'un message de conversation, donné par `queue`.
 async fn answer(state: AppState, message: Message, rank: Option<usize>) {
-    let Some(turn) = state.turns.get(&message.from) else {
-        return;
-    };
+    let turn = state.turn(&message.from);
     // Avant l'accord, chaque réponse compte : rien n'est regroupé.
     let agreed = db::has_consented(&state.pool, &message.from).await;
     if rank.is_some() && matches!(agreed, Ok(Some(true))) {
@@ -229,8 +242,67 @@ fn is_private(chat_id: &str) -> bool {
     chat_id.ends_with("@c.us") || chat_id.ends_with("@lid")
 }
 
-fn is_accepted(message: &Message, allowed: &[String]) -> bool {
-    !message.from_me && is_private(&message.from) && allowed.contains(&message.from)
+/// Autorisé par ALLOWED_CHAT_IDS ou par le tableau de bord. `Err` : impossible à savoir
+/// pour l'instant, WAHA renverra le message.
+async fn is_accepted(state: &AppState, chat_id: &str) -> Result<bool, ()> {
+    if state.allowed_chat_ids.iter().any(|id| id == chat_id) {
+        return Ok(true);
+    }
+    let failed = |error: &dyn std::fmt::Display| {
+        tracing::error!(%error, "autorisation illisible");
+        // Une personne déjà admise reste servie pendant une panne : la détresse n'attend pas.
+        state.has_turn(chat_id).then_some(true).ok_or(())
+    };
+    match db::is_granted(&state.pool, chat_id).await {
+        Ok(true) => return Ok(true),
+        Ok(false) => {}
+        Err(error) => return failed(&error),
+    }
+    // Premier message d'un numéro ajouté au tableau de bord.
+    let phone = match chat_id.strip_suffix("@c.us") {
+        Some(phone) => Some(phone.to_string()),
+        None => match state.waha.phone_of(chat_id).await {
+            Ok(phone) => phone,
+            Err(error) => return failed(&error),
+        },
+    };
+    let Some(phone) = phone else {
+        return Ok(false);
+    };
+    match db::grant(&state.pool, &phone, chat_id).await {
+        Ok(granted) => Ok(granted),
+        Err(error) => failed(&error),
+    }
+}
+
+/// Dit à un inconnu comment demander l'accès. Son message n'est ni lu par Gemini ni gardé.
+async fn refuse(state: &AppState, message: &Message) {
+    let Some(contact) = &state.access_contact else {
+        return;
+    };
+    let access = format!(
+        "Bonjour, je suis Merly. Ce numéro n'a pas encore accès. Pour le demander, écrivez à {contact}."
+    );
+    // En détresse, les numéros d'aide partent tout de suite, même à un inconnu.
+    let text = if message.body.as_deref().is_some_and(is_distress) {
+        format!("{}\n\n{access}", state.aide.distress_message(&[]))
+    } else {
+        if state.settings.get().paused {
+            return;
+        }
+        let sender: String = Sha256::digest(&message.from)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        match db::refusal_due(&state.pool, &sender).await {
+            Ok(true) => access,
+            Ok(false) => return,
+            Err(error) => return tracing::error!(%error, "réponse d'accès non comptée"),
+        }
+    };
+    if let Err(error) = state.waha.send_text(&message.from, &text).await {
+        tracing::error!(%error, "réponse d'accès non envoyée");
+    }
 }
 
 #[cfg(test)]
@@ -243,7 +315,11 @@ mod tests {
         time::Duration,
     };
 
-    use axum::{Json, Router, routing::post};
+    use axum::{
+        Json, Router,
+        extract::Path,
+        routing::{get, post},
+    };
     use serde_json::{Value, json};
     use sqlx::PgPool;
     use tokio::{
@@ -284,36 +360,12 @@ mod tests {
         }
     }
 
-    fn message(from: &str, from_me: bool) -> Message {
-        Message {
-            id: "m1".into(),
-            from: from.into(),
-            from_me,
-            body: None,
-            has_media: false,
-        }
-    }
-
     #[test]
-    fn seule_une_personne_autorisee_est_acceptee() {
-        // Un groupe est refusé même s'il est autorisé par erreur.
-        let allowed = [
-            ALLOWED,
-            "509@c.us",
-            "9@g.us",
-            "status@broadcast",
-            "7@newsletter",
-        ]
-        .map(String::from);
-        let accepted = |from, from_me| is_accepted(&message(from, from_me), &allowed);
-
-        assert!(accepted(ALLOWED, false));
-        assert!(accepted("509@c.us", false));
-        assert!(!accepted(ALLOWED, true));
-        for from in ["222@lid", "9@g.us", "status@broadcast", "7@newsletter", ""] {
-            assert!(!accepted(from, false), "{from}");
+    fn seules_les_conversations_privees_comptent() {
+        assert!(is_private("111@lid") && is_private("509@c.us"));
+        for from in ["9@g.us", "status@broadcast", "7@newsletter", ""] {
+            assert!(!is_private(from), "{from}");
         }
-        assert!(!is_accepted(&message(ALLOWED, false), &[]));
     }
 
     struct Bench {
@@ -468,6 +520,122 @@ mod tests {
         assert_eq!(sent, Some((Some("cle".to_string()), expected)));
         let expected = json!({ "session": "default", "chatId": ALLOWED });
         assert_eq!(bench.typing.try_recv().ok(), Some(expected));
+        Ok(())
+    }
+
+    const CONTACT: &str = "acces@exemple.test";
+
+    /// Un WAHA qui connaît le numéro derrière l'identifiant masqué « 333 ».
+    async fn guarded(
+        pool: PgPool,
+    ) -> Result<(String, mpsc::UnboundedReceiver<(String, String)>), Box<dyn std::error::Error>>
+    {
+        let (sender, sent) = mpsc::unbounded_channel();
+        let waha = Router::new()
+            .route(
+                "/api/sendText",
+                post(async move |Json(body): Json<Value>| {
+                    let field = |name: &str| body[name].as_str().unwrap_or_default().to_string();
+                    let _ = sender.send((field("chatId"), field("text")));
+                }),
+            )
+            .route(
+                "/api/default/lids/{lid}",
+                get(async move |Path(lid): Path<String>| {
+                    let pn = (lid == "333").then_some("50933330000@c.us");
+                    Json(json!({ "lid": format!("{lid}@lid"), "pn": pn }))
+                }),
+            );
+        let (gemini, _) = fake::echo().await?;
+        let mut state = AppState::for_tests(pool, &serve(waha).await?, gemini)?;
+        state.access_contact = Some(CONTACT.into());
+        Ok((serve(app(state)).await?, sent))
+    }
+
+    async fn deliver(url: &str, id: &str, from: &str, body: &str) -> Result<u16, reqwest::Error> {
+        let body = incoming(id, from, body).to_string();
+        let response = reqwest::Client::new()
+            .post(format!("{url}/webhooks/waha"))
+            .header("X-Webhook-Hmac", sign(body.as_bytes()))
+            .body(body)
+            .send()
+            .await?;
+        Ok(response.status().as_u16())
+    }
+
+    async fn next(
+        sent: &mut mpsc::UnboundedReceiver<(String, String)>,
+    ) -> Option<(String, String)> {
+        timeout(Duration::from_secs(2), sent.recv()).await.ok()?
+    }
+
+    async fn grant(pool: &PgPool, phone: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("insert into access (phone, name) values ($1, 'Amie')")
+            .bind(phone)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn un_numero_ajoute_au_tableau_de_bord_recoit_une_reponse(pool: PgPool) -> TestResult {
+        grant(&pool, "50933330000").await?;
+        grant(&pool, "50944440000").await?;
+        let (url, mut sent) = guarded(pool.clone()).await?;
+
+        for (id, from) in [("m1", "333@lid"), ("m2", "50944440000@c.us")] {
+            assert_eq!(deliver(&url, id, from, "bonsoir").await?, 200);
+            let (to, text) = next(&mut sent).await.ok_or("aucune réponse")?;
+            assert_eq!(to, from);
+            assert!(!text.contains(CONTACT), "{text}");
+        }
+        let allowed = db::allowed(&pool, &[ALLOWED.to_string()]).await?;
+        assert_eq!(allowed, ["111@lid", "333@lid", "50944440000@c.us"]);
+
+        // Retiré du tableau de bord : de nouveau un inconnu.
+        sqlx::query("delete from access").execute(&pool).await?;
+        assert_eq!(deliver(&url, "m3", "333@lid", "encore").await?, 200);
+        let (_, text) = next(&mut sent).await.ok_or("aucune réponse")?;
+        assert!(text.contains(CONTACT), "{text}");
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "demande une base PostgreSQL"]
+    async fn un_inconnu_apprend_une_fois_par_jour_comment_demander_l_acces(
+        pool: PgPool,
+    ) -> TestResult {
+        let (url, mut sent) = guarded(pool.clone()).await?;
+        assert_eq!(deliver(&url, "m1", "999@lid", "bonjour").await?, 200);
+        let (to, text) = next(&mut sent).await.ok_or("aucune réponse")?;
+        assert_eq!(to, "999@lid");
+        assert!(text.contains(CONTACT), "{text}");
+
+        for (id, from) in [
+            ("m2", "999@lid"),
+            ("m3", "9@g.us"),
+            ("m4", "status@broadcast"),
+        ] {
+            assert_eq!(deliver(&url, id, from, "allô ?").await?, 200);
+        }
+        assert_eq!(next(&mut sent).await, None);
+
+        // La détresse n'attend pas le lendemain, et reçoit les numéros d'aide.
+        assert_eq!(deliver(&url, "m5", "999@lid", "je veux mourir").await?, 200);
+        let (_, text) = next(&mut sent).await.ok_or("aucune aide")?;
+        assert!(
+            text.contains("en sécurité") && text.contains(CONTACT),
+            "{text}"
+        );
+
+        // Rien de ce qu'il a écrit ni de son identifiant n'est gardé.
+        let kept: Vec<String> = sqlx::query_scalar(
+            "select sender from refusals union all select chat_id from messages",
+        )
+        .fetch_all(&pool)
+        .await?;
+        assert!(kept.iter().all(|row| !row.contains("999")), "{kept:?}");
         Ok(())
     }
 

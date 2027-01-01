@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
-import { TYPES, type Etat, type Reglages, type Statut } from "./calculs.ts";
+import { TYPES, type Etat, type Personne, type Reglages, type Statut } from "./calculs.ts";
 
-/** Des comptes et des dates seulement. Aucune requête ne lit un message, un souvenir, une tâche, un rappel ni un numéro. */
+/** Des comptes et des dates seulement. Aucune requête ne lit un message, un souvenir, une tâche ni un rappel. D'un numéro autorisé, seuls les 4 derniers chiffres sortent. */
 
 export const PAR_PAGE = 25;
 const LIVRES = "('library_synced', 'library_error')";
@@ -101,4 +101,25 @@ export async function journal(pool: Pool, type: string, page: number): Promise<{
     pool.query("select count(*)::int as n from events where kind = any($1)", [types]),
   ]);
   return { lignes: lignes.rows, total: total.rows[0].n };
+}
+
+export type Autorisee = { id: string; prenom: string; fin: string; venue: boolean };
+
+/** Nulle : la table n'existe pas encore, le serveur ne l'a pas créée. */
+export async function personnes(pool: Pool): Promise<Autorisee[] | null> {
+  try {
+    const { rows } = await pool.query("select id, name as prenom, right(phone, 4) as fin, chat_id is not null as venue from access order by name, id");
+    return rows;
+  } catch (erreur) {
+    if ((erreur as { code?: string }).code === "42P01") return null;
+    throw erreur;
+  }
+}
+
+export async function autoriser(pool: Pool, { prenom, numero }: Personne) {
+  await pool.query("insert into access (phone, name) values ($1, $2) on conflict (phone) do update set name = excluded.name", [numero, prenom]);
+}
+
+export async function retirer(pool: Pool, id: string) {
+  await pool.query("delete from access where id = $1", [id]);
 }

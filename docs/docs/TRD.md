@@ -82,7 +82,7 @@ Clés de `settings` :
 
 **Rappels.** Boucle toutes les 30 s, fuseau America/Port-au-Prince. Marquer sent_at pour éviter les doublons. Après une panne, envoyer en précisant le retard. Le bonjour utilise la même boucle.
 
-Les calculs de date sont faits par PostgreSQL, avec TIMEZONE. `next_due` (migrations/0007_daily_hello.sql) donne la prochaine date d'un rappel répété et garde l'heure locale au changement d'heure. La ligne reste verrouillée pendant l'envoi : deux serveurs n'envoient pas le même rappel, et un arrêt ou une panne de WAHA le laisse à envoyer. Retard dit à partir de 5 min ; un rappel répété manqué plusieurs fois part une fois. Bonjour : `users.daily_hello_at` et `hello_sent_on`, phrases écrites dans scheduler.rs, avec 5 tâches au plus ; après 2 h de retard, il attend le lendemain. Rien ne part sans accord, ni vers un identifiant retiré de ALLOWED_CHAT_IDS. 50 tâches et 50 rappels au plus par personne.
+Les calculs de date sont faits par PostgreSQL, avec TIMEZONE. `next_due` (migrations/0007_daily_hello.sql) donne la prochaine date d'un rappel répété et garde l'heure locale au changement d'heure. La ligne reste verrouillée pendant l'envoi : deux serveurs n'envoient pas le même rappel, et un arrêt ou une panne de WAHA le laisse à envoyer. Retard dit à partir de 5 min ; un rappel répété manqué plusieurs fois part une fois. Bonjour : `users.daily_hello_at` et `hello_sent_on`, phrases écrites dans scheduler.rs, avec 5 tâches au plus ; après 2 h de retard, il attend le lendemain. Rien ne part sans accord, ni vers un identifiant retiré de ALLOWED_CHAT_IDS ou du tableau de bord. 50 tâches et 50 rappels au plus par personne.
 
 Gemini reçoit à chaque message la date, les 7 jours suivants et les rappels envoyés depuis 12 h.
 
@@ -131,8 +131,10 @@ Le destinataire vient du serveur, jamais du modèle. `book_id` est l'identifiant
 ## Sécurité
 - Base : une adresse distante sans `sslmode` est chiffrée ou refusée, jamais en clair.
 - Réseau : merly-api n'a pas d'adresse publique ; WAHA, seulement le temps du QR.
+- Autorisés : ALLOWED_CHAT_IDS, ou la table `access` remplie par le tableau de bord. Un numéro est relié à son identifiant `@lid` par `GET /api/{session}/lids/{lid}` de WAHA, au premier message.
+- Inconnu : message fixe avec ACCESS_CONTACT, une fois par jour et 30 fois par jour en tout ; numéros d'aide en cas de détresse. La table `refusals` garde une empreinte de l'identifiant, 2 jours au plus.
 - HMAC SHA-512 du corps brut, comparaison à temps constant, sinon 401.
-- Ignorer : fromMe, groupes, statuts, chaînes, doublons, numéros non autorisés. Seuls les identifiants en `@c.us` ou `@lid` peuvent passer, même si un groupe est ajouté par erreur à ALLOWED_CHAT_IDS.
+- Ignorer : fromMe, groupes, statuts, chaînes, doublons, numéros non autorisés (ils reçoivent au plus le message d'accès, voir ci-dessous). Seuls les identifiants en `@c.us` ou `@lid` peuvent passer, même si un groupe est ajouté par erreur à ALLOWED_CHAT_IDS.
 - Détresse : détection par mots-clés (safety.rs) ET consigne au modèle. Messages variés mais écrits à l'avance dans `data/aide/aide.json`, jamais par le modèle : ils partent même si Gemini ou la base est en panne. Seuls les numéros avec une date `verifie` sont envoyés. Aucun numéro de proche dans ce fichier : le dépôt est public.
 - Sites : Merly ne visite et ne télécharge que sur les domaines de `data/site/web.json`.
 

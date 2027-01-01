@@ -37,12 +37,13 @@ async fn tick(state: &AppState) -> Result<(), sqlx::Error> {
     if state.settings.get().paused {
         return Ok(());
     }
-    for id in db::due_reminders(&state.pool, &state.allowed_chat_ids).await? {
+    let allowed = db::allowed(&state.pool, &state.allowed_chat_ids).await?;
+    for id in db::due_reminders(&state.pool, &allowed).await? {
         if let Err(error) = remind(state, id).await {
             tracing::error!(%error, "rappel non envoyé, nouvel essai bientôt");
         }
     }
-    for chat_id in db::due_hellos(&state.pool, &state.allowed_chat_ids, &state.timezone).await? {
+    for chat_id in db::due_hellos(&state.pool, &allowed, &state.timezone).await? {
         if let Err(error) = hello(state, &chat_id).await {
             tracing::error!(%error, "bonjour non envoyé, nouvel essai bientôt");
         }

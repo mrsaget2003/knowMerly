@@ -55,6 +55,8 @@ Quand vous cherchez un livre qui n’est pas dans la bibliothèque, Merly envoie
 
 Pour un résumé, le texte du livre est envoyé à Gemini. Le résumé est ensuite gardé pour les prochaines demandes, sans votre nom ni votre numéro.
 
+Pour donner accès à quelqu'un, l'administrateur enregistre son prénom et son numéro WhatsApp. Si un numéro non autorisé écrit à Merly, son message n'est ni gardé ni envoyé à Gemini : une empreinte de l'identifiant reste 2 jours au plus, pour ne pas répéter la réponse.
+
 Votre numéro a été ajouté sans votre accord ? Écrivez à [knowmerly@gmail.com](mailto:knowmerly@gmail.com?subject=Retirer%20mon%20num%C3%A9ro) pour le faire retirer.
 
 Aucune conversation ne servira d’exemple ou de publicité.

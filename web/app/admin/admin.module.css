@@ -154,6 +154,30 @@
   display: inline-block;
 }
 
+.personnes {
+  margin-bottom: 8px;
+  border-top: 1px solid var(--line-strong);
+  list-style: none;
+}
+
+.personnes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.personnes span {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.personnes form {
+  margin-left: auto;
+}
+
 .tableau {
   width: 100%;
   border-collapse: collapse;

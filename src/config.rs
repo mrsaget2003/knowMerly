@@ -31,8 +31,10 @@ pub struct Config {
     pub history_days: i32,
     /// Peut lancer /sync.
     pub admin_chat_id: Option<String>,
-    /// Vide : personne ne reçoit de réponse.
+    /// Ceux-là, et ceux du tableau de bord, reçoivent une réponse.
     pub allowed_chat_ids: Vec<String>,
+    /// L'adresse donnée aux inconnus pour demander l'accès. Absente : ils n'ont aucune réponse.
+    pub access_contact: Option<String>,
 }
 
 #[derive(Clone)]
@@ -149,6 +151,7 @@ impl Config {
             wikisource_contact: get("WIKISOURCE_CONTACT").map(|value| value.trim().into()),
             admin_chat_id: get("ADMIN_CHAT_ID").map(|id| id.trim().into()),
             allowed_chat_ids: list(&get("ALLOWED_CHAT_IDS").unwrap_or_default()).collect(),
+            access_contact: get("ACCESS_CONTACT").map(|value| value.trim().into()),
         })
     }
 }

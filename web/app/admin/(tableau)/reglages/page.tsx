@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import { base } from "../../_lib/acces";
-import { reglages } from "../../_lib/requetes";
+import { personnes, reglages } from "../../_lib/requetes";
 import { Pause, Reglages } from "./Formulaires";
+import { Personnes } from "./Personnes";
 
 export const metadata: Metadata = { title: "Réglages" };
 
 export default async function PageReglages() {
-  const { valeurs, statut } = await reglages(await base());
+  const pool = await base();
+  const [{ valeurs, statut }, liste] = await Promise.all([reglages(pool), personnes(pool)]);
   const pause = valeurs.paused ?? false;
   // Sans réglage ici, la valeur est celle que le serveur dit utiliser.
   const [modele = "", ...secours] = valeurs.models ?? statut?.models ?? [];
   return (
     <>
       <Pause pause={pause} applique={statut?.paused === pause} />
+      <Personnes liste={liste} />
       <Reglages
         depart={{
           modele,

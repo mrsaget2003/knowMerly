@@ -131,3 +131,15 @@ export function lireReglages(formulaire: FormData): { erreurs: Partial<Record<Ch
   if (Object.keys(erreurs).length) return { erreurs, valeurs: null };
   return { erreurs, valeurs: { models: [modele, ...secours], debounce_seconds: attente, max_file_mb: taille, daily_tokens: texte("budget") ? limite : null } };
 }
+
+export type Personne = { prenom: string; numero: string };
+
+/** Un numéro à autoriser : prénom, puis numéro avec l'indicatif, chiffres seulement. */
+export function lireNumero(formulaire: Pick<FormData, "get">): { valeurs?: Personne; erreurs?: Partial<Record<keyof Personne, string>> } {
+  const prenom = String(formulaire.get("prenom") ?? "").trim();
+  const numero = String(formulaire.get("numero") ?? "").replace(/[\s+().-]/g, "");
+  const erreurs: Partial<Record<keyof Personne, string>> = {};
+  if (!prenom || prenom.length > 40) erreurs.prenom = "Un prénom de 40 caractères au plus.";
+  if (!/^\d{10,15}$/.test(numero)) erreurs.numero = "Avec l’indicatif du pays, par exemple +509 34 56 78 90.";
+  return Object.keys(erreurs).length ? { erreurs } : { valeurs: { prenom, numero } };
+}

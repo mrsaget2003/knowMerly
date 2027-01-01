@@ -14,7 +14,7 @@ Next.js sur Vercel (dossier web/), Better Auth, Postgres de Supabase. Pas de Sup
 | État | session WhatsApp, dernière activité, base, Drive, Gemini |
 | Usage | requêtes et tokens (jour, mois), budget restant, erreurs, quotas atteints |
 | Bibliothèque | nombre de livres, consultations (totaux), dernière synchro, bouton « Synchroniser » |
-| Réglages | modèle, modèle de secours, regroupement, limite de fichier, budget, pause de Merly |
+| Réglages | personnes autorisées (prénom et numéro ; seuls les 4 derniers chiffres sont montrés), modèle, modèle de secours, regroupement, limite de fichier, budget, pause de Merly |
 | Journal | événements techniques, sans contenu de message ; ni détresse, ni accord, ni heure des messages |
 
 Aucune conversation, mémoire, tâche ni rappel personnel n'est affiché.

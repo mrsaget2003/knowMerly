@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { budget, evenement, ilya, lireReglages, nombre, verdict } from "./calculs.ts";
+import { budget, evenement, ilya, lireReglages, nombre, verdict, lireNumero } from "./calculs.ts";
 
 const maintenant = new Date("2026-12-31T15:00:00Z");
 const il_y_a = (minutes) => new Date(maintenant - minutes * 60000);
@@ -88,4 +88,11 @@ test("chaque erreur est dite sous son champ", () => {
     assert.deepEqual(Object.keys(erreurs), [champ], `${champ} ${valeur}`);
     assert.equal(valeurs, null);
   }
+});
+
+test("un numéro se donne avec son indicatif, et un prénom", () => {
+  const lire = (prenom, numero) => lireNumero(new Map([["prenom", prenom], ["numero", numero]]));
+  assert.deepEqual(lire("  Marie ", "+509 34-56 (78) 90"), { valeurs: { prenom: "Marie", numero: "50934567890" } });
+  for (const numero of ["34567890", "509 34 56 78 90 12 34 56", "abc50934567890", ""]) assert.ok(lire("Marie", numero).erreurs.numero, numero);
+  for (const prenom of ["  ", "x".repeat(41)]) assert.ok(lire(prenom, "50934567890").erreurs.prenom, prenom);
 });

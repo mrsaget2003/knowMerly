@@ -36,6 +36,51 @@ pub async fn claim_message(pool: &PgPool, message_id: &str) -> Result<bool, sqlx
     Ok(result.rows_affected() == 1)
 }
 
+/// Les identifiants qui ont droit à une réponse : ceux du serveur, puis ceux du tableau de bord.
+pub async fn allowed(pool: &PgPool, fixed: &[String]) -> Result<Vec<String>, sqlx::Error> {
+    let added: Vec<String> =
+        sqlx::query_scalar("select chat_id from access where chat_id is not null order by chat_id")
+            .fetch_all(pool)
+            .await?;
+    let mut allowed = fixed.to_vec();
+    allowed.extend(added.into_iter().filter(|id| !fixed.contains(id)));
+    Ok(allowed)
+}
+
+/// Vrai si cet identifiant a déjà été reconnu.
+pub async fn is_granted(pool: &PgPool, chat_id: &str) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("select exists (select 1 from access where chat_id = $1)")
+        .bind(chat_id)
+        .fetch_one(pool)
+        .await
+}
+
+/// Relie un numéro autorisé à l'identifiant sous lequel WhatsApp le montre.
+/// Faux si ce numéro n'est pas autorisé.
+pub async fn grant(pool: &PgPool, phone: &str, chat_id: &str) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query("update access set chat_id = $2 where phone = $1")
+        .bind(phone)
+        .bind(chat_id)
+        .execute(pool)
+        .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Vrai une fois par jour et par inconnu, 30 fois par jour en tout : au-delà, WhatsApp
+/// pourrait bloquer le numéro de Merly.
+pub async fn refusal_due(pool: &PgPool, sender: &str) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query(
+        "insert into refusals (sender)
+         select $1 where (select count(*) from refusals where sent_at > now() - interval '1 day') < 30
+         on conflict (sender) do update set sent_at = now()
+           where refusals.sent_at < now() - interval '1 day'",
+    )
+    .bind(sender)
+    .execute(pool)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
 #[derive(sqlx::FromRow)]
 pub struct Contact {
     pub id: i64,
@@ -654,14 +699,16 @@ pub async fn remove_contact(pool: &PgPool, id: i64) -> Result<(), sqlx::Error> {
 mod tests {
     use super::*;
 
-    const TABLES: [&str; 13] = [
+    const TABLES: [&str; 15] = [
         "_sqlx_migrations",
+        "access",
         "books",
         "events",
         "llm_usage",
         "memories",
         "messages",
         "processed",
+        "refusals",
         "reminders",
         "settings",
         "summaries",

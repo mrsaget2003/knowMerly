@@ -190,3 +190,19 @@ test("la sauvegarde demande la bonne clé", options, async () => {
   assert.match(r.headers.get("cache-control"), /no-store/);
   assert.equal((await r.json()).livres.length, 2);
 });
+
+test("les personnes autorisées s'ajoutent et se retirent, sans montrer leur numéro", options, async () => {
+  await requetes.autoriser(pool, { prenom: "Marie", numero: "50934567890" });
+  await requetes.autoriser(pool, { prenom: "Marie L.", numero: "50934567890" });
+  await pool.query("update access set chat_id = '333@lid'");
+  const liste = await requetes.personnes(pool);
+  assert.deepEqual(liste.map(({ id, ...reste }) => reste), [{ prenom: "Marie L.", fin: "7890", venue: true }]);
+  assert.ok(!JSON.stringify(liste).includes("50934567890"));
+  await requetes.retirer(pool, liste[0].id);
+  assert.deepEqual(await requetes.personnes(pool), []);
+
+  // Le site est publié avant que le serveur ait créé la table : la page Réglages doit tenir.
+  await pool.query("alter table access rename to access_absente");
+  assert.equal(await requetes.personnes(pool), null);
+  await pool.query("alter table access_absente rename to access");
+});

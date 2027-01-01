@@ -72,6 +72,35 @@ impl Waha {
         Ok(())
     }
 
+    /// Le numéro, chiffres seulement, derrière un identifiant masqué « …@lid ».
+    /// `None` si WAHA ne le connaît pas.
+    /// https://waha.devlike.pro/docs/how-to/contacts/#api---lids
+    pub async fn phone_of(&self, lid: &str) -> Result<Option<String>, reqwest::Error> {
+        let Some(lid) = lid.strip_suffix("@lid").filter(|id| is_digits(id)) else {
+            return Ok(None);
+        };
+        let url = format!(
+            "{}/api/{}/lids/{lid}",
+            self.config.base_url, self.config.session
+        );
+        let response = self
+            .client
+            .get(url)
+            .header("X-Api-Key", &self.config.api_key)
+            .send()
+            .await?;
+        // « Je ne le connais pas » : inutile de redemander le message à WAHA.
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let body: serde_json::Value = response.error_for_status()?.json().await?;
+        Ok(body["pn"]
+            .as_str()
+            .and_then(|pn| pn.strip_suffix("@c.us"))
+            .filter(|phone| is_digits(phone))
+            .map(String::from))
+    }
+
     /// Le statut donné par WAHA, comme « WORKING » ou « SCAN_QR_CODE ».
     /// https://waha.devlike.pro/docs/how-to/sessions
     pub async fn status(&self) -> String {
@@ -108,6 +137,10 @@ impl Waha {
             .error_for_status()?;
         Ok(())
     }
+}
+
+pub fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 fn is_temporary(error: &reqwest::Error) -> bool {

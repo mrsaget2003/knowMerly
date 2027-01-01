@@ -137,11 +137,11 @@ Ne pas donner de domaine public à `merly-api` : seul WAHA lui parle, par le ré
 4. Sur le téléphone de Merly : WhatsApp → **Appareils connectés → Connecter un appareil**, puis scanner. La session passe à `WORKING`.
 
 ## 6. Premier test
-Tant que ALLOWED_CHAT_IDS est vide, Merly ne répond à personne.
+Merly répond aux identifiants d'ALLOWED_CHAT_IDS et aux numéros ajoutés sur `/admin`, page **Réglages → Personnes autorisées** (avec l'indicatif du pays). Les autres reçoivent, une fois par jour, un message qui leur dit d'écrire à l'adresse d'ACCESS_CONTACT. Sans ACCESS_CONTACT, ils n'ont aucune réponse.
 
 1. Dans le tableau de bord de WAHA, ouvrir **Event Monitor**.
 2. Depuis son propre WhatsApp, envoyer « Bonsoir » à Merly et copier la valeur de `from` (elle finit par `@lid` ou `@c.us`). Merly ne journalise jamais cet identifiant.
-3. Carte `merly-api` → **Variables → New Variable** : ALLOWED_CHAT_IDS (plusieurs personnes : séparer par des virgules) et ADMIN_CHAT_ID (la sienne seulement). **Deploy**.
+3. Carte `merly-api` → **Variables → New Variable** : ALLOWED_CHAT_IDS (plusieurs personnes : séparer par des virgules) et ADMIN_CHAT_ID (la sienne seulement), puis ACCESS_CONTACT. **Deploy**.
 4. Réécrire « Bonsoir » : Merly répond. Puis `/sync` : elle donne le nombre de livres.
 5. **Supprimer le domaine de `waha`** dans Settings → Networking. Tant qu'il existe, tout Internet peut essayer d'ouvrir WAHA. Merly continue sans lui.
 
