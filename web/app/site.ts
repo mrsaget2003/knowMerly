@@ -10,6 +10,8 @@ export const portfolioUrl = "https://mrsaget2003.netlify.app";
 /** Backend Apps Script (backend/appscript). Vide : le site passe par l'e-mail et ne mesure rien. */
 export const appscriptUrl = process.env.NEXT_PUBLIC_APPSCRIPT_URL ?? "";
 export const hasBackend = appscriptUrl !== "";
+/** Clé publique de Cloudflare Turnstile, contrôle anti-robot du formulaire d'accès. Vide : pas de contrôle. */
+export const turnstileCle = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 /** Numéros d'aide, tous en Haïti : data/aide/help.json. Un numéro non vérifié n'est jamais montré. */
 export const helpMessage = help.message;
 /** Espaces insécables : un numéro ne se coupe jamais en deux lignes. */

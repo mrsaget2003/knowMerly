@@ -8,7 +8,9 @@
   NODE_VERSION = "24"
   # Ces trois valeurs sont publiques : Next.js les écrit dans les pages. Marquées « secret » chez Netlify,
   # elles font échouer la construction. GEMINI_API_KEY, elle, reste surveillée : ne jamais l'ajouter ici.
-  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_WHATSAPP_NUMBER,NEXT_PUBLIC_APPSCRIPT_URL"
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_WHATSAPP_NUMBER,NEXT_PUBLIC_APPSCRIPT_URL,NEXT_PUBLIC_TURNSTILE_SITE_KEY"
+  # Clé publique du contrôle anti-robot. La clé secrète va dans Apps Script, propriété TURNSTILE_SECRET.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAHMzpl68IY6fjtSH"
 
 # L'adaptateur Next.js. Netlify ne l'ajoute pas seul, car package.json est dans web/ :
 # sans lui, le dossier .next est publié tel quel et l'accueil répond « Page not found ».

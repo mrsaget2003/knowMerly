@@ -4,6 +4,8 @@ Merly est un projet personnel, tenu par une seule personne. Pour toute question 
 
 ## La demande d’accès
 
+Avant l'envoi de ce formulaire, Cloudflare Turnstile vérifie que vous n'êtes pas un robot : Cloudflare reçoit alors des informations techniques sur votre navigateur et votre adresse IP.
+
 Vous donnez votre prénom, votre nom, ce que vous faites en ce moment, ce que vous aimeriez trouver et votre e-mail. Vous confirmez aussi avoir 18 ans ou plus. Votre numéro WhatsApp est facultatif : il sert seulement à vous inviter si une place s’ouvre. Le reste sert seulement à étudier votre demande et à vous répondre.
 
 Le dernier bouton du formulaire vous dit où ils vont :

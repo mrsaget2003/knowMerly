@@ -420,3 +420,24 @@ test("le tableau de bord donne le lien du dossier des sauvegardes", () => {
   delete m.props.DOSSIER_SAUVEGARDE;
   assert.equal(m.ctx.donnees(30).sauvegardes, "");
 });
+
+test("avec la clé Turnstile, une demande sans preuve valable est refusée, sans user le quota", () => {
+  const m = monde();
+  m.props.TURNSTILE_SECRET = "secret-du-test";
+  const reponse = (objet) => (m.site = { code: 200, texte: JSON.stringify(objet) });
+  const refuse = { ok: false, erreur: "robot" };
+
+  assert.deepEqual(m.poster(personne), refuse);
+  assert.equal(m.demandes.length, 0);
+  reponse({ success: false });
+  assert.deepEqual(m.poster({ ...personne, jeton: "faux" }), refuse);
+  reponse({ success: true, hostname: "pirate.example" });
+  assert.deepEqual(m.poster({ ...personne, jeton: "d-ailleurs" }), refuse);
+  assert.deepEqual(m.cache, {});
+
+  reponse({ success: true, hostname: "knowmerly.netlify.app" });
+  assert.deepEqual(m.poster({ ...personne, jeton: "bon" }), { ok: true });
+  const { url, options } = m.demandes.at(-1);
+  assert.equal(url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+  assert.deepEqual(plat(options.payload), { secret: "secret-du-test", response: "bon" });
+});

@@ -185,6 +185,9 @@ La commande ajoute ce qui manque et n'écrase rien. Sur une base neuve, démarre
 
 Les conversations, souvenirs, tâches et rappels ne sont **pas** dans la copie : ils sont privés, et `/effacer` doit vraiment tout effacer.
 
+## Anti-robot du formulaire d'accès
+Cloudflare Turnstile. La clé publique est dans `netlify.toml`. La clé secrète va dans Apps Script → **Paramètres du projet → Propriétés du script** : TURNSTILE_SECRET. Remplacer ensuite `Code.gs` et publier une **nouvelle version**, après le déploiement du site. Sans cette propriété, aucun contrôle.
+
 ## Coût
 Pour un an, prévoir le plan Hobby Railway (environ 5 $ par mois, plus si l'usage dépasse le crédit inclus) et la SIM. Fixer une limite sur railway.com/workspace/usage. Attention : à la « Hard limit », Railway arrête tout, donc Merly aussi. Mettre une alerte par e-mail plus basse.
 

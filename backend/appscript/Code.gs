@@ -76,6 +76,8 @@ function demande_(c) {
   // Merly est réservée aux adultes. Le numéro est facultatif, avec l'indicatif du pays.
   if (c.majeur !== true || (d.whatsapp && !/^\+[1-9]\d{7,14}$/.test(d.whatsapp))) return { ok: false, erreur: 'incomplet' };
   if (!d.prenom || !d.nom || !d.occupation || !/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:".]{2,}$/.test(d.email)) return { ok: false, erreur: 'incomplet' };
+  // Avant la limite commune : un robot ne doit pas l'user.
+  if (!humain_(c.jeton)) return { ok: false, erreur: 'robot' };
   if (!permis_('demande')) return { ok: false, erreur: 'trop' };
 
   const ancien = enregistrer_(d);
@@ -89,6 +91,28 @@ function demande_(c) {
   if (!ancien) confirmer_(d.email);
   // La même réponse dans tous les cas : personne ne peut savoir si une adresse est déjà connue.
   return { ok: true };
+}
+
+/**
+ * Cloudflare Turnstile, si la propriété TURNSTILE_SECRET existe. Le jeton ne sert qu'une fois.
+ * https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
+ */
+function humain_(jeton) {
+  const secret = PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET');
+  if (!secret) return true;
+  if (typeof jeton !== 'string' || !jeton || jeton.length > 2048) return false;
+  try {
+    const reponse = UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'post',
+      payload: { secret: secret.trim(), response: jeton },
+      muteHttpExceptions: true,
+    });
+    const verdict = JSON.parse(reponse.getContentText());
+    return verdict.success === true && verdict.hostname === SITE.replace('https://', '');
+  } catch (err) {
+    console.warn('Turnstile injoignable');
+    return false;
+  }
 }
 
 /** Une adresse, une demande. Rend l'ancien statut, ou '' pour une nouvelle demande. */

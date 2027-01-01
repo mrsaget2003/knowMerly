@@ -8,12 +8,21 @@ use sqlx::{
     postgres::{PgConnectOptions, PgSslMode},
 };
 
+const SUPABASE_CA: &[u8] = include_bytes!("../certs/supabase-ca.crt");
+
 /// Sans `sslmode` dans l'adresse, la connexion est chiffrée ou refusée, sauf sur cet ordinateur.
 /// Sinon, sqlx continuerait en clair si le serveur refuse le chiffrement.
 pub fn options(url: &str) -> Result<PgConnectOptions, sqlx::Error> {
     let options: PgConnectOptions = url.trim().parse()?;
     let is_local = ["localhost", "127.0.0.1", "::1", "[::1]"].contains(&options.get_host())
         || options.get_socket().is_some();
+    // Supabase signe avec son propre certificat : on le vérifie, nom du serveur compris.
+    let host = options.get_host();
+    if host.ends_with(".supabase.com") || host.ends_with(".supabase.co") {
+        return Ok(options
+            .ssl_mode(PgSslMode::VerifyFull)
+            .ssl_root_cert_from_pem(SUPABASE_CA.to_vec()));
+    }
     // `Prefer` est la valeur par défaut de sqlx.
     if is_local || !matches!(options.get_ssl_mode(), PgSslMode::Prefer) {
         return Ok(options);
@@ -723,12 +732,24 @@ mod tests {
         for (url, expected) in [
             (
                 "postgres://a:b@x.pooler.supabase.com:5432/postgres",
-                "Require",
+                "VerifyFull",
             ),
             ("postgres://a@localhost/merly", "Prefer"),
             ("postgres://a@127.0.0.1:5432/merly", "Prefer"),
             ("postgres://a@base/merly?sslmode=disable", "Disable"),
             ("postgres://a@base/merly?sslmode=verify-full", "VerifyFull"),
+            (
+                "postgres://a@x.pooler.supabase.com:5432/postgres",
+                "VerifyFull",
+            ),
+            (
+                "postgres://a@db.x.supabase.co/postgres?sslmode=require",
+                "VerifyFull",
+            ),
+            (
+                "postgres://a@supabase.com.pirate.example/postgres",
+                "Require",
+            ),
         ] {
             let mode = options(url)?.get_ssl_mode();
             assert_eq!(format!("{mode:?}"), expected, "{url}");

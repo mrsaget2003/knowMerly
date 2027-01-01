@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { SUPABASE_CA } from "./supabase-ca.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { budget, evenement, ilya, lireReglages, nombre, verdict, lireNumero } from "./calculs.ts";
@@ -95,4 +97,9 @@ test("un numéro se donne avec son indicatif, et un prénom", () => {
   assert.deepEqual(lire("  Marie ", "+509 34-56 (78) 90"), { valeurs: { prenom: "Marie", numero: "50934567890" } });
   for (const numero of ["34567890", "509 34 56 78 90 12 34 56", "abc50934567890", ""]) assert.ok(lire("Marie", numero).erreurs.numero, numero);
   for (const prenom of ["  ", "x".repeat(41)]) assert.ok(lire(prenom, "50934567890").erreurs.prenom, prenom);
+});
+
+test("le site et le serveur vérifient Supabase avec le même certificat", () => {
+  const fichier = readFileSync(new URL("../../../../certs/supabase-ca.crt", import.meta.url), "utf8");
+  assert.equal(SUPABASE_CA.trim(), fichier.replaceAll("\r", "").trim());
 });

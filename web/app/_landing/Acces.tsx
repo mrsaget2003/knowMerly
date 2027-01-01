@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { fr, hasBackend, mailto } from "../site";
+import { fr, hasBackend, mailto, turnstileCle } from "../site";
 import { type Demande, mesure, sendDemande } from "./api";
 import { gsap } from "./gsap";
 import { Icon, type IconName } from "./icons";
@@ -10,6 +10,7 @@ import { CURVE } from "./Logo";
 import { numero } from "./numero";
 import { usePref } from "./prefs";
 import { sfx } from "./sound";
+import { Turnstile } from "./Turnstile";
 import styles from "./Acces.module.css";
 
 const occupations: [string, IconName][] = [
@@ -63,6 +64,9 @@ export function Acces() {
   const [data, setData] = useState(empty);
   const [status, setStatus] = useState<"" | "envoi" | "erreur">("");
   const motion = usePref("motion", "off");
+  const [jeton, setJeton] = useState("");
+  const controle = hasBackend && turnstileCle !== "";
+  const [essai, setEssai] = useState(0);
   const set = (patch: Partial<Demande>) => setData((d) => ({ ...d, ...patch }));
 
   useEffect(() => {
@@ -127,12 +131,14 @@ export function Acces() {
     }
     setStatus("envoi");
     try {
-      await sendDemande({ ...data, whatsapp: numero(data.whatsapp) ?? "" });
+      await sendDemande({ ...data, whatsapp: numero(data.whatsapp) ?? "", jeton });
       mesure("acces-envoye");
       setStatus("");
       setStep(4);
       sfx("merci");
     } catch {
+      // Un jeton ne sert qu'une fois : le contrôle recommence.
+      setEssai((n) => n + 1);
       setStatus("erreur");
     }
   };
@@ -232,6 +238,7 @@ export function Acces() {
                 </label>
                 {/* Piège à robots : une personne ne voit pas ce champ. */}
                 <input className="visually-hidden" tabIndex={-1} aria-hidden="true" autoComplete="off" name="site" value={data.site} onChange={(e) => set({ site: e.target.value })} />
+                {controle && <Turnstile key={essai} cle={turnstileCle} jeton={setJeton} />}
                 <p id="acces-note" className={styles.note}>
                   Vos réponses servent seulement à étudier votre demande et à vous répondre. Elles arrivent chez le créateur de Merly, dans un tableur Google, et sont effacées sur demande.{" "}
                   <Link href="/confidentialite">En savoir plus</Link>
@@ -252,7 +259,7 @@ export function Acces() {
                   Retour
                 </button>
               )}
-              <button type="submit" className="button" disabled={status === "envoi"}>
+              <button type="submit" className="button" disabled={status === "envoi" || (step === 3 && controle && !jeton)}>
                 {step < 3 ? "Continuer" : status === "envoi" ? "Envoi en cours…" : hasBackend ? "Envoyer ma demande" : "Préparer l’e-mail"}
               </button>
             </div>

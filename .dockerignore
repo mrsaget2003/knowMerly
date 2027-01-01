@@ -5,6 +5,7 @@
 !build.rs
 !src
 !migrations
+!certs/supabase-ca.crt
 !data/aide/aide.json
 !data/site/web.json
 !docs/docs/PERSONNALITY.md
