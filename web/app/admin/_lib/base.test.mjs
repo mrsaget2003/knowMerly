@@ -24,6 +24,8 @@ before(async () => {
   const base = new URL(url);
   base.pathname = `/${nom}`;
   pool = new pg.Pool({ connectionString: base.href });
+  // « drop database … with (force) » peut couper une connexion encore en train de se fermer : sans écouteur, le test échoue au hasard.
+  pool.on("connect", (client) => client.on("error", () => {}));
   const dossier = new URL("../../../../migrations/", import.meta.url);
   await pool.query("create table _sqlx_migrations (version bigint)");
   for (const fichier of readdirSync(dossier).sort()) await pool.query(readFileSync(new URL(fichier, dossier), "utf8"));
