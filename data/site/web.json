@@ -61,7 +61,7 @@
       "proposer": true,
       "visiter": true,
       "telecharger": true,
-      "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",
+      "conditions": "Site non officiel : beaucoup d'ebooks sous droits, statut légal douteux. Vérifier les droits avant tout téléchargement ; privilégier le lien.",
       "source": "https://oceanofpdf.com/category/languages/french-language-books/"
     },
     {
@@ -70,7 +70,7 @@
       "proposer": true,
       "visiter": true,
       "telecharger": true,
-      "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",
+      "conditions": "Grande bibliothèque : domaine public et prêt numérique contrôlé. Les droits changent d'un ouvrage à l'autre : donner le lien, ne télécharger que le domaine public.",
       "source": "https://archive.org"
     },
     {
@@ -79,7 +79,7 @@
       "proposer": true,
       "visiter": true,
       "telecharger": false,
-      "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",
+      "conditions": "Patrimoine culturel du monde, numérisé par l'UNESCO et ses bibliothèques partenaires, en accès libre. Donner le lien.",
       "source": "https://www.wdl.org/fr/"
     }
     
