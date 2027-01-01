@@ -54,6 +54,34 @@
       "telecharger": false,
       "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",
       "source": "https://dloc.com"
+    },
+    {
+      "nom": "Ocean of PDF",
+      "domaine": "https://oceanofpdf.com",
+      "proposer": true,
+      "visiter": true,
+      "telecharger": true,
+      "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",
+      "source": "https://oceanofpdf.com/category/languages/french-language-books/"
+    },
+    {
+      "nom": "Internet Archive",
+      "domaine": "archive.org",
+      "proposer": true,
+      "visiter": true,
+      "telecharger": true,
+      "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",
+      "source": "https://archive.org"
+    },
+    {
+      "nom": "Bibliothèque numérique mondiale",
+      "domaine": "www.wdl.org",
+      "proposer": true,
+      "visiter": true,
+      "telecharger": false,
+      "conditions": "Beaucoup de documents haïtiens. Les droits changent d'un document à l'autre : donner le lien, ne pas copier.",
+      "source": "https://www.wdl.org/fr/"
     }
+    
   ]
 }
