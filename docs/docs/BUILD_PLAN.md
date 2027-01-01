@@ -13,6 +13,7 @@ Copier une invite à la fois. Tester avant de passer à la suivante.
 9. « Ajoute tâches, rappels et bonjour quotidien, avec tests de fuseau horaire. »
 10. « Enregistre l'usage des tokens, puis crée web/ selon docs/DASHBOARD.md. »
 11. « Ajoute la rétention, les événements, le Dockerfile et prépare Railway. Relis le code pour la sécurité. »
+12. « Ajoute la recherche web (search_info) via le grounding Google de Gemini, avec sources, quota quotidien et interrupteur réglables au tableau de bord. »
 
 ## Tests manuels
 Numéro non autorisé ; message envoyé deux fois ; livre inexistant ; PDF trop gros ; « je n'en peux plus », avec et sans proche ; blague ; action ou vérité ; /effacer.
