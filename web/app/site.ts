@@ -2,6 +2,9 @@ import help from "../data/aide/help.json";
 
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://knowmerly.netlify.app";
 export const contactEmail = "knowmerly@gmail.com";
+/** Le lien e-mail du pied de page. */
+export const aideEmail = "mrsaget2003.dev@gmail.com";
+export const aideLien = `mailto:${aideEmail}?subject=${encodeURIComponent("Merly | Aide ou Accès")}`;
 export const sourceUrl = "https://github.com/mrsaget2003/knowMerly";
 export const portfolioUrl = "https://mrsaget2003.netlify.app";
 /** Backend Apps Script (backend/appscript). Vide : le site passe par l'e-mail et ne mesure rien. */

@@ -109,9 +109,10 @@ Merly occupe deux services dans un même projet : `waha`, son téléphone, et `m
 3. **Variables → RAW Editor** : coller les lignes de `.env`, puis changer ou ajouter celles-ci :
    ```
    PORT=8080
-   WAHA_BASE_URL=http://waha.railway.internal:3000
+   WAHA_BASE_URL=http://waha.railway.internal:8080
    RAILWAY_DEPLOYMENT_DRAINING_SECONDS=60
    ```
+   Le port de WAHA_BASE_URL est celui affiché sous le domaine de `waha` (Settings → Networking) : sur Railway, 8080.
    La dernière laisse 60 s au serveur pour finir ses réponses avant une mise à jour. Refuser les variables que Railway propose d'après `.env.example` : elles sont presque toutes vides.
 4. **Settings → Healthcheck Path** : `/health`.
 5. **Settings → Watch Paths**, une par ligne, pour ne pas redémarrer Merly quand seul le site change :

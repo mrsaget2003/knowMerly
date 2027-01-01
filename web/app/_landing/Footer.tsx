@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { contactEmail, mailto, portfolioUrl, sourceUrl, whatsappUrl } from "../site";
+import { aideEmail, aideLien, portfolioUrl, sourceUrl, whatsappUrl } from "../site";
 import { gsap, ScrollTrigger, useGSAP } from "./gsap";
 import { Icon, type IconName } from "./icons";
 import { usePref } from "./prefs";
@@ -85,7 +85,7 @@ export function Footer() {
           <div className={styles.ridge} data-crete />
           <div className={styles.sun} data-soleil />
           <p className={styles.giant}>
-            <a href={mailto("Merly")} aria-label={`Écrivez-nous, à ${contactEmail}`} data-libelle="Ouvrir un e-mail" data-mesure="ecrire">
+            <a href={aideLien} aria-label={`Écrivez-nous, à ${aideEmail}`} data-libelle="Ouvrir un e-mail" data-mesure="ecrire">
               {Array.from("Écrivez-nous").map((letter, i) => (
                 <span key={i} data-lettre aria-hidden="true" style={{ "--i": i } as React.CSSProperties}>
                   {letter}
