@@ -57,7 +57,7 @@
     },
     {
       "nom": "Ocean of PDF",
-      "domaine": "https://oceanofpdf.com",
+      "domaine": "oceanofpdf.com",
       "proposer": true,
       "visiter": true,
       "telecharger": true,
