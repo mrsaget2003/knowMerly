@@ -30,12 +30,17 @@ export async function changerReglages(_: Retour, formulaire: FormData): Promise<
 }
 
 export async function rendreAuServeur(): Promise<Retour> {
-  return ecrire((pool) => enregistrer(pool, { models: null, debounce_seconds: null, max_file_mb: null }), `Valeurs du serveur rétablies. ${DELAI}`);
+  return ecrire((pool) => enregistrer(pool, { models: null, debounce_seconds: null, max_file_mb: null, web_search_daily: null }), `Valeurs du serveur rétablies. ${DELAI}`);
 }
 
 export async function mettreEnPause(_: Retour, formulaire: FormData): Promise<Retour> {
   const pause = formulaire.get("pause") === "oui";
   return ecrire((pool) => enregistrer(pool, { paused: pause }), `${pause ? "Pause demandée" : "Reprise demandée"}. ${DELAI}`);
+}
+
+export async function basculerRecherche(_: Retour, formulaire: FormData): Promise<Retour> {
+  const actif = formulaire.get("recherche") === "oui";
+  return ecrire((pool) => enregistrer(pool, { web_search: actif }), `${actif ? "Recherche web activée" : "Recherche web désactivée"}. ${DELAI}`);
 }
 
 export async function synchroniser(): Promise<Retour> {

@@ -2,7 +2,7 @@
 
 export type Ton = "bon" | "alerte" | "neutre";
 export type Point = { nom: string; ton: Ton; texte: string };
-export type Statut = { whatsapp?: string; library?: boolean; timezone?: string; paused?: boolean; models?: string[]; debounce_seconds?: number; max_file_mb?: number };
+export type Statut = { whatsapp?: string; library?: boolean; timezone?: string; paused?: boolean; models?: string[]; debounce_seconds?: number; max_file_mb?: number; web_search?: boolean; web_search_daily?: number };
 export type Etat = {
   statut: Statut | null;
   /** Le dernier signe de vie du serveur. */
@@ -16,6 +16,8 @@ export type Etat = {
 const SILENCE = 100_000;
 export const ZONE = "America/Port-au-Prince";
 export const MAX_SECOURS = 3;
+/** La même limite que MAX_DAILY_SEARCHES dans src/settings.rs. */
+export const MAX_RECHERCHES = 1000;
 
 export const nombre = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 export const heure = (date: Date, zone = ZONE) => new Intl.DateTimeFormat("fr-FR", { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(date);
@@ -111,8 +113,8 @@ export function evenement(kind: string, meta: Record<string, unknown>): { titre:
   return { titre: connu[0], detail, ton: ton ?? connu[1] };
 }
 
-export type Champ = "modele" | "secours" | "attente" | "taille" | "budget";
-export type Reglages = { models: string[]; debounce_seconds: number; max_file_mb: number; daily_tokens: number | null };
+export type Champ = "modele" | "secours" | "attente" | "taille" | "budget" | "quota";
+export type Reglages = { models: string[]; debounce_seconds: number; max_file_mb: number; daily_tokens: number | null; web_search_daily: number | null };
 
 /** Les mêmes limites que src/settings.rs : au-delà, le serveur ignorerait la valeur. */
 export function lireReglages(formulaire: FormData): { erreurs: Partial<Record<Champ, string>>; valeurs: Reglages | null } {
@@ -122,14 +124,15 @@ export function lireReglages(formulaire: FormData): { erreurs: Partial<Record<Ch
   const erreurs: Partial<Record<Champ, string>> = {};
   const modele = texte("modele");
   const secours = texte("secours").split(",").map((m) => m.trim()).filter(Boolean);
-  const [attente, taille, limite] = [entier("attente"), entier("taille"), entier("budget")];
+  const [attente, taille, limite, quota] = [entier("attente"), entier("taille"), entier("budget"), entier("quota")];
   if (!estModele(modele)) erreurs.modele = "Écrivez un seul nom de modèle, comme gemini-3.5-flash-lite.";
   if (!secours.every(estModele) || secours.length > MAX_SECOURS) erreurs.secours = `${MAX_SECOURS} modèles au plus, séparés par des virgules.`;
   if (!(attente >= 0 && attente <= 60)) erreurs.attente = "Un nombre entier de 0 à 60.";
   if (!(taille >= 1 && taille <= 100)) erreurs.taille = "Un nombre entier de 1 à 100.";
   if (texte("budget") && !(limite >= 1)) erreurs.budget = "Un nombre entier, ou rien pour ne pas fixer de budget.";
+  if (texte("quota") && !(quota >= 1 && quota <= MAX_RECHERCHES)) erreurs.quota = `Un nombre entier de 1 à ${MAX_RECHERCHES}, ou rien pour la valeur du serveur.`;
   if (Object.keys(erreurs).length) return { erreurs, valeurs: null };
-  return { erreurs, valeurs: { models: [modele, ...secours], debounce_seconds: attente, max_file_mb: taille, daily_tokens: texte("budget") ? limite : null } };
+  return { erreurs, valeurs: { models: [modele, ...secours], debounce_seconds: attente, max_file_mb: taille, daily_tokens: texte("budget") ? limite : null, web_search_daily: texte("quota") ? quota : null } };
 }
 
 export type Personne = { prenom: string; numero: string };

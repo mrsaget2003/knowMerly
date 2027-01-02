@@ -72,16 +72,16 @@ export async function bibliotheque(pool: Pool): Promise<Bibliotheque> {
   return { ...rows[0], derniere: derniere && { kind: derniere.kind, le: new Date(derniere.le) } };
 }
 
-export type Valeurs = Partial<Reglages> & { paused?: boolean };
+export type Valeurs = Partial<Reglages> & { paused?: boolean; web_search?: boolean };
 
 export async function reglages(pool: Pool): Promise<{ valeurs: Valeurs; statut: Statut | null }> {
-  const { rows } = await pool.query("select key, value from settings where key in ('paused', 'models', 'debounce_seconds', 'max_file_mb', 'daily_tokens', 'status')");
+  const { rows } = await pool.query("select key, value from settings where key in ('paused', 'models', 'debounce_seconds', 'max_file_mb', 'daily_tokens', 'web_search', 'web_search_daily', 'status')");
   const { status = null, ...valeurs } = Object.fromEntries(rows.map(({ key, value }) => [key, value]));
   return { valeurs, statut: status };
 }
 
 /** Une valeur nulle retire la ligne : le serveur reprend sa variable d'environnement. */
-export async function enregistrer(pool: Pool, valeurs: Partial<Record<keyof Reglages | "paused" | "sync", unknown>>) {
+export async function enregistrer(pool: Pool, valeurs: Partial<Record<keyof Reglages | "paused" | "web_search" | "sync", unknown>>) {
   const lignes = Object.entries(valeurs);
   const gardees = lignes.filter(([, v]) => v !== null);
   await pool.query(

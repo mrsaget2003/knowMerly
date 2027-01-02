@@ -77,15 +77,16 @@ const formulaire = (champs) => {
 };
 
 test("les réglages valides deviennent des lignes de la table settings", () => {
-  assert.deepEqual(lireReglages(formulaire({ secours: " un, deux ,", budget: "200 000" })), {
+  assert.deepEqual(lireReglages(formulaire({ secours: " un, deux ,", budget: "200 000", quota: "50" })), {
     erreurs: {},
-    valeurs: { models: ["gemini-helium", "un", "deux"], debounce_seconds: 6, max_file_mb: 40, daily_tokens: 200000 },
+    valeurs: { models: ["gemini-helium", "un", "deux"], debounce_seconds: 6, max_file_mb: 40, daily_tokens: 200000, web_search_daily: 50 },
   });
   assert.equal(lireReglages(formulaire({})).valeurs.daily_tokens, null);
+  assert.equal(lireReglages(formulaire({})).valeurs.web_search_daily, null);
 });
 
 test("chaque erreur est dite sous son champ", () => {
-  for (const [champ, valeur] of [["modele", ""], ["modele", "a, b"], ["modele", "../x"], ["secours", "a,b,c,d"], ["attente", "61"], ["attente", "-1"], ["attente", "1.5"], ["taille", "0"], ["taille", "101"], ["budget", "beaucoup"], ["budget", "0"]]) {
+  for (const [champ, valeur] of [["modele", ""], ["modele", "a, b"], ["modele", "../x"], ["secours", "a,b,c,d"], ["attente", "61"], ["attente", "-1"], ["attente", "1.5"], ["taille", "0"], ["taille", "101"], ["budget", "beaucoup"], ["budget", "0"], ["quota", "0"], ["quota", "1001"], ["quota", "beaucoup"]]) {
     const { erreurs, valeurs } = lireReglages(formulaire({ [champ]: valeur }));
     assert.deepEqual(Object.keys(erreurs), [champ], `${champ} ${valeur}`);
     assert.equal(valeurs, null);

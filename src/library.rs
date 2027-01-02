@@ -216,6 +216,14 @@ impl Tools for Shelf<'_> {
             "query",
             "Quelques mots simples, avec des synonymes : « chien animal ».",
         ));
+        if self.state.settings.get().web_search {
+            tools.push(tool(
+                "search_info",
+                "Cherche une information d'actualité ou un fait sur le web et rend une réponse avec ses sources.",
+                "query",
+                "La question, en quelques mots. Jamais rien d'intime sur la personne.",
+            ));
+        }
         tools.extend(agenda::declarations());
         tools
     }
@@ -225,6 +233,7 @@ impl Tools for Shelf<'_> {
         let result = match name {
             "search_books" => self.search(text("query")).await,
             "search_web" => self.search_web(text("query")).await,
+            "search_info" => self.search_info(text("query")).await,
             "send_book" => self.send(text("book_id")).await,
             "summarize_book" => self.summarize(text("book_id")).await,
             "recall_memory" => memory::recall(&self.state.pool, self.chat_id, text("query"))
@@ -278,6 +287,49 @@ impl Shelf<'_> {
             .map(|book| json!({ "book_id": book.drive_id, "titre": name(book), "site": book.source }))
             .collect();
         Ok(json!({ "livres": books }))
+    }
+
+    /// Une recherche web : réponse et sources, avec quota quotidien par personne.
+    async fn search_info(&self, query: &str) -> Result<Value, String> {
+        let settings = self.state.settings.get();
+        if !settings.web_search {
+            return Err("la recherche web n'est pas activée".into());
+        }
+        let query: String = query.trim().chars().take(MAX_QUERY).collect();
+        if query.is_empty() {
+            return Err("donner une question".into());
+        }
+        let cle = format!("web:{}", self.chat_id);
+        if !db::bump_quota(&self.state.pool, &cle, settings.web_search_daily as i32)
+            .await
+            .map_err(closed)?
+        {
+            return Err("limite de recherches atteinte pour aujourd'hui : réessayer demain".into());
+        }
+        let answer = self
+            .state
+            .gemini
+            .search(&query)
+            .await
+            .map_err(|error| match error {
+                LlmError::Quota => "trop de recherches pour le moment : réessayer plus tard",
+                LlmError::Unavailable | LlmError::Unreadable => {
+                    "la recherche ne répond pas pour le moment"
+                }
+                LlmError::Refused => "je ne peux pas chercher cela",
+            })?;
+        events::record(
+            &self.state.pool,
+            "web_searched",
+            json!({ "sources": answer.sources.len() }),
+        )
+        .await;
+        let sources: Vec<Value> = answer
+            .sources
+            .iter()
+            .map(|source| json!({ "titre": source.title, "url": source.url }))
+            .collect();
+        Ok(json!({ "reponse": answer.text, "sources": sources }))
     }
 
     /// Seul un identifiant de la table books mène à un fichier.

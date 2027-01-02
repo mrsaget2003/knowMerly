@@ -13,6 +13,8 @@ const MAX_MODELS: usize = 4;
 const MAX_DEBOUNCE: u64 = 60;
 /// La limite de WhatsApp pour un fichier, quand il passe en entier par la mémoire du serveur.
 const MAX_FILE_MB: u64 = 100;
+/// Plafond raisonnable de recherches web par personne et par jour.
+const MAX_DAILY_SEARCHES: u64 = 1000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
@@ -23,6 +25,10 @@ pub struct Settings {
     /// Le silence à attendre avant de répondre à des messages rapprochés.
     pub debounce: Duration,
     pub max_file_bytes: u64,
+    /// Merly peut chercher une information sur le web (grounding Gemini).
+    pub web_search: bool,
+    /// Recherches web autorisées par personne et par jour.
+    pub web_search_daily: u32,
 }
 
 impl Settings {
@@ -38,6 +44,11 @@ impl Settings {
             "max_file_mb" => {
                 let size = value.as_u64().filter(|n| (1..=MAX_FILE_MB).contains(n))?;
                 self.max_file_bytes = size << 20;
+            }
+            "web_search" => self.web_search = value.as_bool()?,
+            "web_search_daily" => {
+                let n = value.as_u64().filter(|n| *n <= MAX_DAILY_SEARCHES)?;
+                self.web_search_daily = n as u32;
             }
             _ => return None,
         }
@@ -83,7 +94,14 @@ impl Live {
     fn apply(&self, rows: &[(String, Value)]) {
         let mut settings = self.0.defaults.clone();
         for (key, value) in rows {
-            let known = ["paused", "models", "debounce_seconds", "max_file_mb"];
+            let known = [
+                "paused",
+                "models",
+                "debounce_seconds",
+                "max_file_mb",
+                "web_search",
+                "web_search_daily",
+            ];
             if settings.set(key, value).is_none() && known.contains(&key.as_str()) {
                 tracing::warn!(key, "réglage invalide, ignoré");
             }
@@ -160,6 +178,8 @@ async fn tick(state: &AppState, seen: &mut Seen) -> Result<(), sqlx::Error> {
         "models": settings.models,
         "debounce_seconds": settings.debounce.as_secs(),
         "max_file_mb": settings.max_file_bytes >> 20,
+        "web_search": settings.web_search,
+        "web_search_daily": settings.web_search_daily,
     });
     sqlx::query(
         "insert into settings (key, value) values ('status', $1::jsonb)
@@ -193,6 +213,8 @@ mod tests {
             models: vec!["principal".into(), "secours".into()],
             debounce: Duration::from_secs(6),
             max_file_bytes: 40 << 20,
+            web_search: false,
+            web_search_daily: 20,
         }
     }
 
@@ -208,6 +230,8 @@ mod tests {
             row("models", json!(["gemini-3.5-flash-lite"])),
             row("debounce_seconds", json!(0)),
             row("max_file_mb", json!(12)),
+            row("web_search", json!(true)),
+            row("web_search_daily", json!(50)),
         ]);
         assert_eq!(
             live.get(),
@@ -216,6 +240,8 @@ mod tests {
                 models: vec!["gemini-3.5-flash-lite".into()],
                 debounce: Duration::ZERO,
                 max_file_bytes: 12 << 20,
+                web_search: true,
+                web_search_daily: 50,
             }
         );
         // Une ligne retirée rend la valeur du serveur.
@@ -238,6 +264,9 @@ mod tests {
             ("debounce_seconds", json!(3600)),
             ("max_file_mb", json!(0)),
             ("max_file_mb", json!(5000)),
+            ("web_search", json!("oui")),
+            ("web_search_daily", json!(-1)),
+            ("web_search_daily", json!(5000)),
             ("daily_tokens", json!(1000)),
             ("inconnu", json!(1)),
         ] {
@@ -286,6 +315,7 @@ mod tests {
                 "whatsapp": "WORKING", "library": true, "timezone": "America/Port-au-Prince",
                 "paused": false, "models": ["principal", "secours"],
                 "debounce_seconds": 2, "max_file_mb": 40,
+                "web_search": false, "web_search_daily": 20,
             })
         );
         // Un événement par changement, pas toutes les 30 secondes.
